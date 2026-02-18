@@ -1,4 +1,4 @@
-import NavBar from "@/app/ui/user/projects/sidenav";
+import NavBar from "@/src/ui/user/projects/sidenav";
 
 function Header() {
   return (

@@ -1,5 +1,5 @@
-import NavLinks from "@/app/ui/user/projects/nav-links";
-import LogOut from "@/app/ui/user/projects/logout";
+import NavLinks from "@/src/ui/user/projects/nav-links";
+import LogOut from "@/src/ui/user/projects/logout";
 export default function NavBar() {
   return (
     <div className="flex flex-col w-64 h-screen bg-tonal-10">
