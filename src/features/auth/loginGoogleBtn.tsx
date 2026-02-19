@@ -1,6 +1,6 @@
 "use client";
 
-import { authClient } from "@/src/lib/auth-client";
+import { authClient } from "@/src/lib/authentication/auth-client";
 import type { AuthMode } from "@/src/features/auth/AuthBox";
 
 export default function ByGoogleBtn({ mode }: { mode: AuthMode }) {

@@ -1,9 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { loginWithEmail, registerWithEmail } from "@/src/lib/auth";
 import EmailFormView from "@/src/features/auth/EmailFormView";
 import ByGoogleBtn from "@/src/features/auth/loginGoogleBtn";
 import ByGithubBtn from "@/src/features/auth/loginGithubBtn";
@@ -50,49 +47,13 @@ function LeftHandBox({ mode }: { mode: AuthMode }) {
 
 
 function RightHandBox({ mode }: { mode: AuthMode }) {
-  const router = useRouter();
-
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  async function handleEmailSubmit(data: {
-    name?: string;
-    email: string;
-    password: string;
-  }) {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      if (mode === "login") {
-        await loginWithEmail(data.email, data.password);
-      } else {
-        await registerWithEmail(
-          data.name!,
-          data.email,
-          data.password
-        );
-      }
-
-      router.push("/projects");
-    } catch (err: any) {
-      setError(err?.message ?? "Authentication failed");
-    } finally {
-      setIsLoading(false);
-    }
-  }
 
   return (
     <div className="flex-1 flex flex-col justify-center gap-4">
       <ByGoogleBtn mode={mode} />
       <ByGithubBtn mode={mode} />
       <Divider mode="horizontal" />
-      <EmailFormView
-        mode={mode}
-        onSubmit={handleEmailSubmit}
-        error={error}
-        isLoading={isLoading}
-      />
+      <EmailFormView mode={mode} />
     </div>
   );
 }

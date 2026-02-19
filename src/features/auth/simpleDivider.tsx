@@ -1,5 +1,5 @@
 
-type DividerMode = "vertical" | "horizontal";
+export type DividerMode = "vertical" | "horizontal";
 
 export default function Divider({ mode }: { mode: DividerMode }) {
   const size = mode === "vertical" ? "w-px" : "h-px";
