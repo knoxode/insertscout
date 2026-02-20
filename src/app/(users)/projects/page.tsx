@@ -1,14 +1,7 @@
-import { auth } from "@/src/lib/auth-server";
+import { auth } from "@/src/lib/authentication/auth";
+import OverviewLayout from "@/src/ui/user/projects/overview";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-
-async function ProjectOverview() {
-  return (
-    <>
-      Overview
-    </>
-  )
-}
 
 export default async function ProjectsPage() {
   const session = await auth.api.getSession({
@@ -25,9 +18,7 @@ export default async function ProjectsPage() {
         Welcome {session.user.name}
       </div>
 
-      <div className="flex p-4">
-        <ProjectOverview />
-      </div>
+      <OverviewLayout userId={session.user.id} />
     </section>
   )
 }

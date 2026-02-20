@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { authClient } from "@/src/lib/authentication/auth-client";
 import type { AuthMode } from "@/src/features/auth/AuthBox";
+import { loginWithGithub } from "@/src/lib/authPage/formSubmission";
 
 export default function ByGithubBtn({ mode }: { mode: AuthMode }) {
   const label =
@@ -12,20 +12,18 @@ export default function ByGithubBtn({ mode }: { mode: AuthMode }) {
 
   return (
     <button className="
-        w-full px-4 py-2 
+        w-full
         h-15
         bg-gray-950
         border border-neutral-700 
-        rounded-md
+        rounded-lg
         hover:border-indigo-500
-        hover:bg-indigo-500/5
+        hover:bg-gray-900
         transition
 
         flex items-center justify-center gap-3
       "
-      onClick={() =>
-        authClient.signIn.social({ provider: "github" })
-      }
+      onClick={() => (loginWithGithub())}
     >
       <div className="relative w-10 h-10">
         <Image

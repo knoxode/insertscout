@@ -33,7 +33,7 @@ function FormInput({
       onChange={onChange}
       className="
         w-full
-        px-4 py-2
+        h-12 px-4
         bg-neutral-700 
         border border-neutral-300
         rounded-md
@@ -98,7 +98,7 @@ export default function EmailFormView({ mode }: { mode: AuthMode }) {
       />
       <button
         type="submit"
-        className="w-full px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-400"
+        className="w-full h-12 px-4 bg-indigo-600 text-white rounded-lg hover:bg-indigo-400"
       >
         {buttonText}
       </button>

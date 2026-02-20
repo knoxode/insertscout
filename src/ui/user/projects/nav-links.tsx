@@ -1,34 +1,56 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import {
   HomeIcon,
   WrenchScrewdriverIcon,
   ChartBarSquareIcon,
-} from '@heroicons/react/24/outline';
+  BookOpenIcon,
+} from "@heroicons/react/24/outline";
 
-// Map of links to display in the side navigation.
-// Depending on the size of the application, this would be stored in a database.
 const links = [
-  { name: 'Overview', href: '/projects', icon: HomeIcon },
+  { name: "Overview", href: "/projects", icon: HomeIcon },
   {
-    name: 'Create A New Project',
-    href: '/projects/newproject',
+    name: "Upload Your Reference Genomes",
+    href: "/uploads/reference",
     icon: WrenchScrewdriverIcon,
   },
-  { name: 'Visualise Results', href: '/projects/visualise', icon: ChartBarSquareIcon },
+  {
+    name: "Browse Your Reference Genomes",
+    href: "/uploads/reference",
+    icon: BookOpenIcon,
+  },
+  {
+    name: "Visualise Results",
+    href: "/projects/visualise",
+    icon: ChartBarSquareIcon,
+  },
 ];
 
 export default function NavLinks() {
+  const pathname = usePathname();
+
   return (
-    <div className="flex flex-col gap-2 px-1">
+    <div className="flex flex-col gap-1 px-3 py-4">
       {links.map((link) => {
         const LinkIcon = link.icon;
+        const isActive = pathname === link.href;
+
         return (
           <a
             key={link.name}
             href={link.href}
-            className="flex h-12 items-center jusfify-start p-2 gap-1 border border-primary-60 rounded-md bg-primary-20 text-md font-medium hover:bg-sky-100 hover:text-blue-600"
+            className={`
+              flex items-center gap-3 px-3 py-2 rounded-lg
+              text-lg font-medium transition-colors
+              ${isActive
+                ? "bg-neutral-800 text-white"
+                : "text-neutral-400 hover:text-white hover:bg-neutral-800"
+              }
+            `}
           >
-            <LinkIcon className="w-6" />
-            <p className="hidden md:block">{link.name}</p>
+            <LinkIcon className="w-5 h-5 shrink-0" />
+            <span>{link.name}</span>
           </a>
         );
       })}

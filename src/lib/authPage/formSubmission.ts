@@ -8,24 +8,12 @@ export type formFields = {
   password: string,
 }
 
-async function loginWithEmail(email: string, password: string) {
-  return authClient.signIn.email({ email, password });
-}
-
-async function registerWithEmail(
-  name: string,
-  email: string,
-  password: string
-) {
-  return authClient.signUp.email({ name, email, password });
-}
-
 export async function loginWithGoogle() {
-  return authClient.signIn.social({ provider: "google" });
+  return authClient.signIn.social({ provider: "google", callbackURL: "/projects" });
 }
 
 export async function loginWithGithub() {
-  return authClient.signIn.social({ provider: "github" });
+  return authClient.signIn.social({ provider: "github", callbackURL: "/projects" });
 }
 
 export async function logout() {
@@ -37,6 +25,7 @@ export async function sendToBetterAuth({ mode, form }: { mode: AuthMode; form: f
     return authClient.signIn.email({
       email: form.email,
       password: form.password,
+      callbackURL: "/projects",
     });
   }
 
@@ -44,5 +33,6 @@ export async function sendToBetterAuth({ mode, form }: { mode: AuthMode; form: f
     name: form.fullName,
     email: form.email,
     password: form.password,
+    callbackURL: "/projects",
   });
 }
