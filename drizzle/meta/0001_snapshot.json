@@ -1,6 +1,6 @@
 {
-  "id": "f329fde2-a232-41ad-aed9-b8fa719eea8c",
-  "prevId": "00000000-0000-0000-0000-000000000000",
+  "id": "8e4274ac-3652-435f-b4a3-8145288449d5",
+  "prevId": "e3fec511-2c32-4ca8-bbcd-5488e0da4211",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1461,8 +1461,11 @@
       "name": "project_status",
       "schema": "public",
       "values": [
-        "ACTIVE",
-        "ARCHIVED"
+        "ARCHIVED",
+        "DRAFT",
+        "ANALYSIS_RUNNING",
+        "ANALYSIS_COMPLETE",
+        "ANALYSIS_FAILED"
       ]
     },
     "public.reference_provenance": {

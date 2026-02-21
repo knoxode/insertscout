@@ -1,21 +1,38 @@
 import NavBar from "@/src/ui/user/projects/sidenav";
+import { auth } from "@/src/lib/authentication/auth";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    redirect("/auth/login");
+  }
+
   return (
-    <div className="flex h-screen" >
+    <div className="flex h-screen">
       <NavBar />
-      <div className="
+
+      <main
+        className="
+          relative
           flex flex-1 flex-col
           bg-gradient-to-br from-neutral-900 via-indigo-950/20 to-black
-        ">
+          p-4
+          pb-28
+          overflow-y-auto
+          overscroll-none
+        "
+      >
         {children}
-      </div>
+      </main>
     </div>
-
   );
 }
-

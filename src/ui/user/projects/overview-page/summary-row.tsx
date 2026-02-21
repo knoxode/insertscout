@@ -1,9 +1,6 @@
-import SummaryCard from "@/src/ui/user/projects/summary-card";
-import { OverviewSummary } from "@/src/lib/queries/overview";
+import SummaryCard from "@/src/ui/user/projects/overview-page/summary-card";
+import { SummaryCardRowProps } from "@/src/lib/types/overview-page";
 
-type SummaryCardRowProps = {
-  data: OverviewSummary;
-}
 
 export default function SummaryCardRow({ data }: SummaryCardRowProps) {
   const cards = [

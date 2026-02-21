@@ -1,12 +1,7 @@
 import { db } from "@/src/lib/db";
 import { projects, jobs, sampleUploads } from "@/src/db/schema";
-import { eq, and, sql } from "drizzle-orm";
-export type OverviewSummary = {
-  runningJobs: number;
-  queuedJobs: number;
-  failedJobs: number;
-  totalSamples: number;
-}
+import { eq, sql } from "drizzle-orm";
+import { OverviewSummary } from "@/src/lib/types/overview-page";
 
 export async function getOverviewSummary(userId: string): Promise<OverviewSummary> {
   // 1️⃣ Job counts grouped by status

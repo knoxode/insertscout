@@ -23,7 +23,7 @@ export const artifactType = pgEnum("artifact_type", ["TDNA_BAM", "GENOME_BAM", "
 export const assemblyKind = pgEnum("assembly_kind", ["GENOME", "TDNA"]);
 export const jobRunStatus = pgEnum("job_run_status", ["RUNNING", "FAILED", "COMPLETED"]);
 export const jobStatus = pgEnum("job_status", ["PENDING", "RUNNING", "FAILED", "COMPLETED"]);
-export const projectStatus = pgEnum("project_status", ["ACTIVE", "ARCHIVED"]);
+export const projectStatus = pgEnum("project_status", ["ARCHIVED", "DRAFT", "ANALYSIS_RUNNING", "ANALYSIS_COMPLETE", "ANALYSIS_FAILED"]);
 export const referenceProvenance = pgEnum("reference_provenance", ["SYSTEM", "USER", "EXTERNAL"]);
 export const referenceScope = pgEnum("reference_scope", ["GLOBAL", "PRIVATE"]);
 export const referenceUploadType = pgEnum("reference_upload_type", [
@@ -31,7 +31,7 @@ export const referenceUploadType = pgEnum("reference_upload_type", [
   "GENOME_ANNOTATION",
   "TDNA_FASTA",
 ]);
-export const uploadStatus = pgEnum("upload_status", ["UPLOADING", "READY", "FAILED"]);
+export const uploadStatus = pgEnum("upload_status", ["UPLOADING", "READY", "FAILED", "DELETING", "DELETED"]);
 
 /* =========================
    BETTER AUTH TABLES
@@ -122,7 +122,7 @@ export const projects = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     description: text("description"),
-    status: projectStatus().default("ACTIVE").notNull(),
+    status: projectStatus().default("DRAFT").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [index("idx_projects_user_id").on(table.userId)]

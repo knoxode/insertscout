@@ -1,4 +1,4 @@
-import AuthBox from "@/src/features/auth/AuthBox";
+import AuthBox from "@/src/ui/auth/AuthBox";
 
 export default function SignupPage() {
   return (

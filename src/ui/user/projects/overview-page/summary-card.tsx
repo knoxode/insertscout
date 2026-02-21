@@ -1,10 +1,4 @@
-export type SummaryCardInfo = {
-  label: string,
-  value: number,
-  statusColor: string,
-
-}
-
+import { SummaryCardInfo } from "@/src/lib/types/overview-page";
 export default function SummaryCard(SummaryCardInfo: SummaryCardInfo) {
   return (
     <div className="

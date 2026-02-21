@@ -1,6 +1,6 @@
 
 import { authClient } from "@/src/lib/authentication/auth-client";
-import type { AuthMode } from "@/src/features/auth/AuthBox";
+import type { AuthMode } from "@/src/ui/auth/AuthBox";
 
 export type formFields = {
   fullName: string,
