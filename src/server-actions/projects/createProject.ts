@@ -4,7 +4,7 @@ import { db } from "@/src/lib/db";
 import { projects } from "@/src/db/schema";
 import { getCurrentUser } from "@/src/server-actions/auth/getCurrentUser";
 import { redirect } from "next/navigation";
-import { validateCreateProject } from "@/src/server-actions/validation/newproject";
+import { validateCreateProject, } from "@/src/server/projects/validation";
 
 export async function createProjectAction(formData: FormData) {
   const user = await getCurrentUser();

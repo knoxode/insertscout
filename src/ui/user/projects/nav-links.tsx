@@ -2,28 +2,28 @@
 
 import { usePathname } from "next/navigation";
 import {
-  HomeIcon,
-  WrenchScrewdriverIcon,
-  ChartBarSquareIcon,
-  BookOpenIcon,
+  Squares2X2Icon,
+  CircleStackIcon,
+  TagIcon,
+  BeakerIcon,
+  ChartBarIcon,
 } from "@heroicons/react/24/outline";
 
-const links = [
-  { name: "Overview", href: "/projects", icon: HomeIcon },
+const sections = [
   {
-    name: "Upload Your Reference Genomes",
-    href: "/uploads/reference",
-    icon: WrenchScrewdriverIcon,
+    title: "Workspace",
+    links: [
+      { name: "Dashboard", href: "/projects", icon: Squares2X2Icon },
+      { name: "Visualisation", href: "/projects/visualise", icon: ChartBarIcon },
+    ],
   },
   {
-    name: "Browse Your Reference Genomes",
-    href: "/uploads/reference",
-    icon: BookOpenIcon,
-  },
-  {
-    name: "Visualise Results",
-    href: "/projects/visualise",
-    icon: ChartBarSquareIcon,
+    title: "Reference Library",
+    links: [
+      { name: "Genomes", href: "/references/genome", icon: CircleStackIcon },
+      { name: "Annotations", href: "/references/annotations", icon: TagIcon },
+      { name: "T-DNA Constructs", href: "/references/tdna", icon: BeakerIcon },
+    ],
   },
 ];
 
@@ -31,29 +31,53 @@ export default function NavLinks() {
   const pathname = usePathname();
 
   return (
-    <div className="flex flex-col gap-1 px-3 py-4">
-      {links.map((link) => {
-        const LinkIcon = link.icon;
-        const isActive = pathname === link.href;
+    <nav className="flex flex-col gap-8 px-6 py-8 w-72">
+      {sections.map((section) => (
+        <div key={section.title} className="flex flex-col gap-3">
+          <h2 className="text-sm font-semibold tracking-widest uppercase text-neutral-500 px-2">
+            {section.title}
+          </h2>
 
-        return (
-          <a
-            key={link.name}
-            href={link.href}
-            className={`
-              flex items-center gap-3 px-3 py-2 rounded-lg
-              text-lg font-medium transition-colors
-              ${isActive
-                ? "bg-neutral-800 text-white"
-                : "text-neutral-400 hover:text-white hover:bg-neutral-800"
-              }
-            `}
-          >
-            <LinkIcon className="w-5 h-5 shrink-0" />
-            <span>{link.name}</span>
-          </a>
-        );
-      })}
-    </div>
+          <div className="flex flex-col gap-2">
+            {section.links.map((link) => {
+              const LinkIcon = link.icon;
+              const isActive = pathname.startsWith(link.href);
+
+              return (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  className={`
+                    group relative flex items-center gap-4 px-4 py-3 rounded-xl
+                    text-base font-medium transition-all duration-200
+                    ${isActive
+                      ? "bg-neutral-800/80 text-white shadow-inner"
+                      : "text-neutral-400 hover:text-white hover:bg-neutral-800/60"
+                    }
+                  `}
+                >
+                  {isActive && (
+                    <span className="absolute left-0 top-0 h-full w-1.5 bg-indigo-500 rounded-r-md" />
+                  )}
+
+                  <LinkIcon
+                    className={`
+                      w-6 h-6 shrink-0 transition-transform duration-200
+                      ${isActive
+                        ? "text-indigo-400"
+                        : "text-neutral-500 group-hover:text-neutral-300"
+                      }
+                      group-hover:scale-110
+                    `}
+                  />
+
+                  <span>{link.name}</span>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
   );
 }

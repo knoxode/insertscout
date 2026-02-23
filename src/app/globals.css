@@ -11,23 +11,14 @@
   --color-primary-10: var(--primary-10);
   --color-primary-20: var(--primary-20);
   --color-primary-30: var(--primary-30);
-  --color-primary-40: var(--primary-40);
-  --color-primary-50: var(--primary-50);
-  --color-primary-60: var(--primary-60);
 
   --color-tonal-10: var(--tonal-10);
   --color-tonal-20: var(--tonal-20);
   --color-tonal-30: var(--tonal-30);
-  --color-tonal-40: var(--tonal-40);
-  --color-tonal-50: var(--tonal-50);
-  --color-tonal-60: var(--tonal-60);
 
   --color-surface-10: var(--surface-10);
   --color-surface-20: var(--surface-20);
   --color-surface-30: var(--surface-30);
-  --color-surface-40: var(--surface-40);
-  --color-surface-50: var(--surface-50);
-  --color-surface-60: var(--surface-60);
 
   --color-success-10: var(--success-10);
   --color-success-20: var(--success-20);
@@ -56,26 +47,16 @@
     --primary-10: #8155a2;
     --primary-20: #8f67ac;
     --primary-30: #9d79b7;
-    --primary-40: #ab8bc1;
-    --primary-50: #b99ecb;
-    --primary-60: #c7b1d5;
 
     /* Surface */
     --surface-10: #121212;
     --surface-20: #282828;
     --surface-30: #3f3f3f;
-    --surface-40: #575757;
-    --surface-50: #717171;
-    --surface-60: #8b8b8b;
 
     /* Tonal Surfaces */
     --tonal-10: #1c191f;
     --tonal-20: #312e34;
     --tonal-30: #47444a;
-    --tonal-40: #5f5c61;
-    --tonal-50: #777579;
-    --tonal-60: #918f93;
-
     /* Success */
     --success-10: #22946e;
     --success-20: #47d5a6;
@@ -102,4 +83,113 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+.page-header {
+  @apply text-4xl tracking-wide
+         text-white font-semibold;
+}
+
+.page-subheading {
+  @apply text-base tracking-wide
+         text-neutral-400;
+}
+
+.page-regular-text {
+  @apply block text-sm font-medium text-neutral-300;
+}
+
+.page-top-banner {
+  @apply bg-fuchsia-950/50
+         border border-neutral-700
+         backdrop-blur-md
+         shadow-[0_10px_40_px_rgba(0,0,0,0.45)]
+         rounded-2xl
+         px-8 py-10;
+}
+
+.card {
+  @apply bg-neutral-900/70
+         border border-neutral-700
+         rounded-xl
+         p-6;
+}
+
+.card-header {
+  @apply text-lg tracking-wide
+         text-neutral-300 font-semibold;
+}
+
+.card-subheading {
+  @apply text-base tracking-wide
+         text-neutral-300;
+}
+
+.dropdown-title {
+  @apply text-sm font-medium
+         text-neutral-300;
+}
+
+.dropdown-select {
+  @apply w-full
+         bg-neutral-900
+         border border-neutral-700
+         rounded-md
+         px-3 py-2
+         text-sm text-white
+         appearance-none
+         focus:outline-none
+         focus:ring-2 focus:ring-neutral-600
+         focus:border-neutral-600
+         transition-colors
+         disabled:opacity-50
+         disabled:cursor-not-allowed;
+}
+
+/* Optional: subtle hover state */
+.dropdown-select:hover {
+  @apply border-neutral-600;
+}
+
+.table-container {
+  @apply bg-neutral-900/70
+         border border-neutral-700
+         rounded-xl
+         overflow-hidden;
+}
+
+.table-header {
+  @apply text-sm tracking-wide font-semibold
+         text-neutral-300;
+}
+
+.table-row {
+  @apply border-t border-neutral-800
+         text-neutral-200
+         transition-colors;
+}
+
+.table-row:hover {
+  @apply bg-neutral-800/50;
+}
+
+.table-cell {
+  @apply py-4 px-4;
+}
+
+.table-muted {
+  @apply text-neutral-400;
+}
+
+/* =========================================
+   INPUT
+   ========================================= */
+
+.input {
+  @apply w-full
+         bg-neutral-900
+         border border-neutral-700
+         rounded-md px-3 py-2 text-sm text-white
+         focus:outline-none focus:ring-2 focus:ring-neutral-600
+         disabled:opacity-50 disabled:cursor-not-allowed;
 }

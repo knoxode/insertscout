@@ -1,33 +1,42 @@
-import { Project } from "@/src/ui/user/projects/individual-project/types";
+import type { DraftProjectDTO } from "@/src/server/queries/getDraftProjectAggregate";
 
 type Props = {
-  project: Project;
+  project: DraftProjectDTO["project"];
 };
 
 export default function ProjectHeader({ project }: Props) {
   return (
-    <div className="border-b border-neutral-800 pb-6 mb-6 flex flex-col gap-4 md:flex-row md:justify-between">
+    <header className="relative mb-12">
+      {/* Lifted surface */}
+      <div className="page-top-banner">
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
 
-      {/* Left: Project Identity */}
-      <div className="space-y-3">
-        <h1 className="text-5xl font-semibold tracking-tight text-white">
-          {project.name}
-        </h1>
+          {/* Left */}
+          <div className="space-y-4 max-w-3xl">
+            <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-white">
+              {project.name}
+            </h1>
 
-        <p className="max-w-2xl text-2xl text-neutral-400 leading-relaxed">
-          {project.description || "No description provided."}
-        </p>
+            <p className="text-lg md:text-xl text-neutral-300 leading-relaxed">
+              {project.description || "No description provided."}
+            </p>
 
-        <span className="text-sm text-gray-600">
-          Created {new Date(project.createdAt).toLocaleDateString()}
-        </span>
+            <div className="text-sm text-neutral-500">
+              Created {new Date(project.createdAt).toLocaleDateString()}
+            </div>
+          </div>
+
+          {/* Right */}
+          <div className="text-sm text-neutral-500 md:text-right break-all max-w-md">
+            <div className="uppercase tracking-wide text-xs text-neutral-400 mb-1">
+              Project ID
+            </div>
+            <div className="font-mono text-neutral-300">
+              {project.id}
+            </div>
+          </div>
+        </div>
       </div>
-
-      {/* Right: Unique ID */}
-      <div className="md:self-end text-sm text-gray-700">
-        Unique Project Identifier: {project.id}
-      </div>
-
-    </div>
+    </header>
   );
 }

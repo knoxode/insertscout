@@ -3,7 +3,7 @@ import BrandHeader from "@/src/ui/brand/BrandHeader";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-neutral-900 via-indigo-950/20 to-black text-neutral-100 flex items-center justify-center px-6">
+    <div className="flex items-center justify-center px-6">
       <div className="max-w-2xl w-full text-center space-y-12">
 
         {/* Logo + Name + Subtitle */}

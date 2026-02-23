@@ -1,10 +1,12 @@
 export type UploadType =
   | "sample"
-  | "reference_assembly"
-  | "reference_annotation";
+  | "genome"
+  | "annotation"
+  | "tdna";
 
 export type StoreFileInput = {
   uploadType: UploadType;
+  uploadId?: string;
   projectId: string;
   entityId: string;
   originalFilename: string;

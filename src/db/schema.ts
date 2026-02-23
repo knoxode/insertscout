@@ -123,6 +123,17 @@ export const projects = pgTable(
     name: text("name").notNull(),
     description: text("description"),
     status: projectStatus().default("DRAFT").notNull(),
+
+    genomeAssemblyId: uuid("genome_assembly_id")
+      .references(() => genomeAssemblies.id),
+    tdnaAssemblyId: uuid("tdna_assembly_id")
+      .references(() => genomeAssemblies.id),
+    annotationId: uuid("annotation_id")
+      .references(() => genomeAnnotations.id),
+    parametersJson: jsonb("parameters_json")
+      .default({})
+      .notNull(),
+
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [index("idx_projects_user_id").on(table.userId)]
