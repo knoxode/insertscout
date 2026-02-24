@@ -1,7 +1,7 @@
-import { getReferenceGenomes } from "@/src/server/queries/referenceGenomes";
+import { getReferenceGenomes } from "@/server/queries/referenceGenomes";
 import { genomeColumns } from "./columns";
-import { DataTable } from "@/src/ui/data-table/DataTable";
-import { getCurrentUser } from "@/src/server-actions/auth/getCurrentUser";
+import { DataTable } from "@/ui/data-table/DataTable";
+import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
 import { ReferenceUploadCard } from "@/components/references/ReferenceUploadCard";
 
 export default async function ReferenceGenomesPage() {

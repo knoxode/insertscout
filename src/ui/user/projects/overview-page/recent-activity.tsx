@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { RecentJobRow } from "@/src/lib/types/overview-page";
-import { jobBadgeClass } from "@/src/lib/overview-helpers/helpers";
-import { formatDateTime, formatShortDate, humanizeDuration } from "@/src/lib/timeHelpers/time-helpers";
+import { RecentJobRow } from "@/lib/types/overview-page";
+import { jobBadgeClass } from "@/lib/overview-helpers/helpers";
+import { formatDateTime, formatShortDate, humanizeDuration } from "@/lib/timeHelpers/time-helpers";
 
 export default function RecentJobsTable({ data }: { data: RecentJobRow[] }) {
   return (

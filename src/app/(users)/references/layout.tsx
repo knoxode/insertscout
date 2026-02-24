@@ -1,5 +1,5 @@
-import NavBar from "@/src/ui/user/projects/sidenav";
-import { auth } from "@/src/lib/authentication/auth";
+import NavBar from "@/ui/user/projects/sidenav";
+import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 

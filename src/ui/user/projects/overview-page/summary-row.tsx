@@ -1,5 +1,5 @@
-import SummaryCard from "@/src/ui/user/projects/overview-page/summary-card";
-import { SummaryCardRowProps } from "@/src/lib/types/overview-page";
+import SummaryCard from "@/ui/user/projects/overview-page/summary-card";
+import { SummaryCardRowProps } from "@/lib/types/overview-page";
 
 
 export default function SummaryCardRow({ data }: SummaryCardRowProps) {

@@ -1,7 +1,7 @@
-import { db } from "@/src/lib/db";
-import { projects, sampleUploads, jobs } from "@/src/db/schema";
+import { db } from "@/lib/db";
+import { projects, sampleUploads, jobs } from "@/db/schema";
 import { eq, desc, sql } from "drizzle-orm";
-import type { ProjectSummary } from "@/src/lib/types/overview-page";
+import type { ProjectSummary } from "@/lib/types/overview-page";
 
 /**
  * Get user's projects with sample counts and latest job info.

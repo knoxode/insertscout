@@ -1,12 +1,12 @@
-import { annotationColumns } from "./columns";
-import { DataTable } from "@/src/ui/data-table/DataTable";
-import { getCurrentUser } from "@/src/server-actions/auth/getCurrentUser";
-import { getReferenceAnnotations } from "@/src/server/queries/referenceAnnotations";
+import { tdnaColumns } from "./columns";
+import { DataTable } from "@/ui/data-table/DataTable";
+import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
+import { getTdnaAssemblies } from "@/server/queries/referenceTdna";
 import { ReferenceUploadCard } from "@/components/references/ReferenceUploadCard";
 
 export default async function ReferenceGenomesPage() {
   const user = await getCurrentUser();
-  const annotations = await getReferenceAnnotations(user.id);
+  const tdna = await getTdnaAssemblies(user.id);
 
   return (
     <div className="p-8 space-y-8">
@@ -19,47 +19,48 @@ export default async function ReferenceGenomesPage() {
             </p>
 
             <h1 className="text-4xl font-semibold tracking-tight text-white">
-              Genome Annotations
+              T-DNA Constructs
             </h1>
           </div>
 
           <p className="text-neutral-300 max-w-2xl text-lg">
-            Manage annotation sets linked to genome assemblies.
-            Includes system and user-provided annotations.
+            Manage reference T-DNA constructs used for insertion mapping
+            and alignment workflows.
           </p>
         </div>
 
         <div className="text-right space-y-3">
           <p className="text-xs uppercase tracking-widest text-neutral-500">
-            Total Annotations
+            Total Constructs
           </p>
 
           <p className="text-3xl font-semibold text-white">
-            {annotations.length}
+            {tdna.length}
           </p>
 
           <a
-            href="/references/annotations/new"
+            href="/references/tdna/new"
             className="inline-block mt-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium"
           >
-            Add Annotation
+            Add Construct
           </a>
         </div>
       </section>
 
       {/* Table */}
       <DataTable
-        title="Available Assemblies"
-        columns={annotationColumns}
-        data={annotations}
+        title="Available Constructs"
+        columns={tdnaColumns}
+        data={tdna}
       />
       <ReferenceUploadCard
         userId={user.id}
-        uploadType="GENOME_ANNOTATION"
-        title="Upload Genome Annotations"
-        description="Upload a GTF/GFF file to register a new genome assembly."
+        uploadType="TDNA_FASTA"
+        title="Upload a T-DNA Construct"
+        description="Upload a FASTA file to register a new T-DNA construct."
       />
     </div>
   );
 }
+
 

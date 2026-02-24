@@ -1,6 +1,6 @@
 "use client";
 
-import { authClient } from "@/src/lib/authentication/auth-client";
+import { authClient } from "@/lib/authentication/auth-client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 

@@ -1,5 +1,5 @@
-import { db } from "@/src/lib/db";
-import { sampleUploads } from "@/src/db/schema";
+import { db } from "@/lib/db";
+import { sampleUploads } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { SampleTransitionError } from "./types";
 

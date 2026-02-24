@@ -1,5 +1,5 @@
-import { db } from "@/src/lib/db";
-import { projects, sampleUploads, jobs, } from "@/src/db/schema";
+import { db } from "@/lib/db";
+import { projects, sampleUploads, jobs, } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
 import { computeProjectReadiness } from "./readiness";

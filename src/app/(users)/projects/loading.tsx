@@ -1,4 +1,4 @@
-import OverviewLayoutSkeleton from "@/src/ui/user/projects/overview-page/overview-skeleton";
+import OverviewLayoutSkeleton from "@/ui/user/projects/overview-page/overview-skeleton";
 
 export default function Loading() {
   return (

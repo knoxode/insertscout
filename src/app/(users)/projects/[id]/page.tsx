@@ -1,7 +1,7 @@
-import { getCurrentUser } from "@/src/server-actions/auth/getCurrentUser";
-import { getDraftProjectAggregate } from "@/src/server/queries/getDraftProjectAggregate";
-import ProjectHeader from "@/src/ui/user/projects/individual-project/header";
-import DraftProjectScreen from "@/src/ui/user/projects/individual-project/DraftProjectScreen/DraftProjectScreen";
+import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
+import { getDraftProjectAggregate } from "@/server/queries/getDraftProjectAggregate";
+import ProjectHeader from "@/ui/user/projects/individual-project/header";
+import DraftProjectScreen from "@/ui/user/projects/individual-project/DraftProjectScreen/DraftProjectScreen";
 
 type Props = {
   params: { id: string };

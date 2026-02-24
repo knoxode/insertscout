@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createProjectAction } from "@/src/server-actions/projects/createProject";
+import { createProjectAction } from "@/server-actions/projects/createProject";
 
 type FormErrors = {
   name?: string;

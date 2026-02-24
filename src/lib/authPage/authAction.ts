@@ -1,9 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { sendToBetterAuth } from "@/src/lib/authPage/formSubmission";
-import type { AuthMode } from "@/src/features/auth/AuthBox";
-import type { formFields } from "@/src/lib/authPage/formSubmission";
+import { sendToBetterAuth } from "@/lib/authPage/formSubmission";
+import type { AuthMode } from "@/ui/auth/AuthBox";
+import type { formFields } from "@/lib/authPage/formSubmission";
 
 export async function submitAuthAction(
   mode: AuthMode,

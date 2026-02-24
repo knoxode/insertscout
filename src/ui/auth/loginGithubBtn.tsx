@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import type { AuthMode } from "@/src/features/auth/AuthBox";
-import { loginWithGithub } from "@/src/lib/authPage/formSubmission";
+import type { AuthMode } from "@/ui/auth/AuthBox";
+import { loginWithGithub } from "@/lib/authPage/formSubmission";
 
 export default function ByGithubBtn({ mode }: { mode: AuthMode }) {
   const label =

@@ -1,10 +1,10 @@
-import { db } from "@/src/lib/db";
-import { projects, sampleUploads, genomeAssemblies, } from "@/src/db/schema";
+import { db } from "@/lib/db";
+import { projects, sampleUploads, genomeAssemblies, } from "@/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
 
-import { computeProjectReadiness } from "@/src/server/projects/readiness";
-import { ProjectAggregate, SampleSummary, ProjectStatus, } from "@/src/server/projects/types";
-import { SampleUploadStatus, } from "@/src/server/samples/types";
+import { computeProjectReadiness } from "@/server/projects/readiness";
+import { ProjectAggregate, SampleSummary, ProjectStatus, } from "@/server/projects/types";
+import { SampleUploadStatus, } from "@/server/samples/types";
 
 /* =========================
    DTO Types (Read Model)

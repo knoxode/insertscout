@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import EmailFormView from "@/src/ui/auth/EmailFormView";
-import ByGoogleBtn from "@/src/ui/auth/loginGoogleBtn";
-import ByGithubBtn from "@/src/ui/auth/loginGithubBtn";
-import BrandHeader from "@/src/ui/brand/BrandHeader";
+import EmailFormView from "@/ui/auth/EmailFormView";
+import ByGoogleBtn from "@/ui/auth/loginGoogleBtn";
+import ByGithubBtn from "@/ui/auth/loginGithubBtn";
+import BrandHeader from "@/ui/brand/BrandHeader";
 
 export type AuthMode = "login" | "register";
 

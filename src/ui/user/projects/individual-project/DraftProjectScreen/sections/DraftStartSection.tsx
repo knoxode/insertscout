@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { startAnalysisAction } from "@/src/server-actions/projects/startAnalysis";
+import { startAnalysisAction } from "@/server-actions/projects/startAnalysis";
 
 type Props = {
   projectId: string;

@@ -1,6 +1,6 @@
-import NavLinks from "@/src/ui/user/projects/nav-links";
-import LogOut from "@/src/ui/user/projects/logout";
-import BrandHeader from "@/src/ui/brand/BrandHeader";
+import NavLinks from "@/ui/user/projects/nav-links";
+import LogOut from "@/ui/user/projects/logout";
+import BrandHeader from "@/ui/brand/BrandHeader";
 
 export default function NavBar() {
   return (

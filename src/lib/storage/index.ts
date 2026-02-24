@@ -1,17 +1,16 @@
-import { localStorageProvider } from "@/src/lib/storage/local";
-import { s3StorageProvider } from "@/src/lib/storage/s3";
-import { StorageProvider } from "@/src/lib/storage/types";
+import { makeLocalStorageProvider } from "./local";
+import type { StorageProvider } from "@/lib/storage/types";
 
-function resolveStorageProvider(): StorageProvider {
-  const driver = process.env.STORAGE_DRIVER ?? "local";
+const backendType = process.env.STORAGE_BACKEND || "local";
 
-  switch (driver) {
-    case "s3":
-      return s3StorageProvider;
-    case "local":
-    default:
-      return localStorageProvider;
-  }
+let storageProvider: StorageProvider;
+
+if (backendType === "local") {
+  storageProvider = makeLocalStorageProvider(process.env.STORAGE_PATH);
+} else {
+  // future: create s3-backed provider and assign to storageProvider
+  storageProvider = makeLocalStorageProvider(process.env.STORAGE_PATH);
 }
 
-export const storageProvider = resolveStorageProvider();
+export { storageProvider };      // named
+export default storageProvider;  // keep if you need the default-import compatibility

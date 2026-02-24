@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import type { AuthMode } from "@/src/features/auth/AuthBox";
-import { loginWithGoogle } from "@/src/lib/authPage/formSubmission";
+import type { AuthMode } from "@/ui/auth/AuthBox";
+import { loginWithGoogle } from "@/lib/authPage/formSubmission";
 
 export default function ByGoogleBtn({ mode }: { mode: AuthMode }) {
   const label =

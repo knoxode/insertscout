@@ -1,6 +1,6 @@
 import type { InferSelectModel } from "drizzle-orm";
-import { user as userTable } from "@/src/db/schema";
-import { auth } from "@/src/lib/authentication/auth";
+import { user as userTable } from "@/db/schema";
+import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 

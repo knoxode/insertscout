@@ -1,7 +1,7 @@
-import { db } from "@/src/lib/db";
-import { projects, jobs, jobRuns, artifacts } from "@/src/db/schema";
+import { db } from "@/lib/db";
+import { projects, jobs, jobRuns, artifacts } from "@/db/schema";
 import { eq, desc, sql } from "drizzle-orm";
-import { RecentJobRow } from "@/src/lib/types/overview-page";
+import { RecentJobRow } from "@/lib/types/overview-page";
 
 export async function getRecentJobsForUser(
   userId: string,

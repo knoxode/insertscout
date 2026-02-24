@@ -3,4 +3,6 @@ ignoredBuiltDependencies:
   - unrs-resolver
 
 onlyBuiltDependencies:
+  - core-js
   - esbuild
+  - gosling.js

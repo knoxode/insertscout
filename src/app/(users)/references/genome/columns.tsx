@@ -1,7 +1,7 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { genomeAssemblies } from "@/src/db/schema";
+import { genomeAssemblies } from "@/db/schema";
 import { Badge } from "@/components/ui/badge";
 
 export type GenomeAssembly = typeof genomeAssemblies.$inferSelect;
@@ -29,20 +29,9 @@ export const genomeColumns: ColumnDef<GenomeAssembly>[] = [
   {
     header: "Species",
     accessorKey: "species",
-    cell: ({ row }) =>
-      row.original.species ? (
-        <span>{row.original.species} </span>
-      ) : (
-        <span className="text-neutral-500 italic" >—</span>
-      ),
-  },
-
-  {
-    header: "Kind",
-    accessorKey: "kind",
     cell: ({ row }) => (
-      <Badge variant="outline" >
-        {row.original.kind}
+      <Badge variant="outline" className="uppercase">
+        {row.original.species}
       </Badge>
     ),
   },

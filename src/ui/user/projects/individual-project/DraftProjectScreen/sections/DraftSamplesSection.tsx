@@ -1,9 +1,9 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { DataTable } from "@/src/ui/data-table/DataTable";
+import { DataTable } from "@/ui/data-table/DataTable";
 import { Badge } from "@/components/ui/badge";
-import getHumanReadableFileSize from "@/src/lib/filesizehelpers";
+import getHumanReadableFileSize from "@/lib/filesizehelpers";
 
 type Sample = {
   id: string;

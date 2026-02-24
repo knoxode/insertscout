@@ -1,7 +1,7 @@
 import Link from "next/link";
-import type { ProjectSummary } from "@/src/lib/types/overview-page";
-import { jobBadgeClass } from "@/src/lib/overview-helpers/helpers";
-import { formatShortDate } from "@/src/lib/timeHelpers/time-helpers";
+import type { ProjectSummary } from "@/lib/types/overview-page";
+import { jobBadgeClass } from "@/lib/overview-helpers/helpers";
+import { formatShortDate } from "@/lib/timeHelpers/time-helpers";
 
 export default function ProjectsTable({ data }: { data: ProjectSummary[] }) {
   return (

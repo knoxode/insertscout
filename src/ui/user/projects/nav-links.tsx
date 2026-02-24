@@ -13,8 +13,8 @@ const sections = [
   {
     title: "Workspace",
     links: [
-      { name: "Dashboard", href: "/projects", icon: Squares2X2Icon },
-      { name: "Visualisation", href: "/projects/visualise", icon: ChartBarIcon },
+      { name: "Dashboard", href: "/overview", icon: Squares2X2Icon },
+      { name: "Visualisation", href: "/visualise", icon: ChartBarIcon },
     ],
   },
   {

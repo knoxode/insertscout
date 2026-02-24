@@ -1,5 +1,5 @@
 import Link from "next/link";
-import BrandHeader from "@/src/ui/brand/BrandHeader";
+import BrandHeader from "@/ui/brand/BrandHeader";
 
 export default function Home() {
   return (

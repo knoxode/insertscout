@@ -1,8 +1,8 @@
 
-import { db } from "@/src/lib/db";
-import { projects } from "@/src/db/schema";
+import { db } from "@/lib/db";
+import { projects } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
-import { getCurrentUser } from "@/src/server-actions/auth/getCurrentUser";
+import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
 import { redirect } from "next/navigation";
 
 export default async function currentProjectInfo(projectId: string) {

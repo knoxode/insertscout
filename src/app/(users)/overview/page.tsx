@@ -1,10 +1,10 @@
-import { getUserProjects } from "@/src/server/queries/projects";
-import { getRecentJobsForUser } from "@/src/server/queries/recentActivity";
-import { getOverviewSummary } from "@/src/server/queries/overview";
-import SummaryCardRow from "@/src/ui/user/projects/overview-page/summary-row";
-import ProjectsTable from "@/src/ui/user/projects/overview-page/project-table";
-import RecentJobsTable from "@/src/ui/user/projects/overview-page/recent-activity";
-import { getCurrentUser } from "@/src/server-actions/auth/getCurrentUser";
+import { getUserProjects } from "@/server/queries/projects";
+import { getRecentJobsForUser } from "@/server/queries/recentActivity";
+import { getOverviewSummary } from "@/server/queries/overview";
+import SummaryCardRow from "@/ui/user/projects/overview-page/summary-row";
+import ProjectsTable from "@/ui/user/projects/overview-page/project-table";
+import RecentJobsTable from "@/ui/user/projects/overview-page/recent-activity";
+import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
 
 export default async function ProjectsPage() {
   const user = await getCurrentUser();

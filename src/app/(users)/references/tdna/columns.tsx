@@ -1,42 +1,41 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { genomeAnnotations } from "@/src/db/schema";
+import { genomeAssemblies } from "@/db/schema";
 import { Badge } from "@/components/ui/badge";
 
-export type GenomeAnnotation =
-  typeof genomeAnnotations.$inferSelect;
+export type TdnaAssembly =
+  typeof genomeAssemblies.$inferSelect;
 
-export const annotationColumns: ColumnDef<GenomeAnnotation>[] = [
+export const tdnaColumns: ColumnDef<TdnaAssembly>[] = [
   {
-    header: "Annotation",
+    header: "Construct",
     accessorKey: "name",
     cell: ({ row }) => {
-      const a = row.original;
+      const g = row.original;
 
       return (
         <div className="flex flex-col">
           <span className="font-medium text-white">
-            {a.name}
+            {g.name}
           </span>
-          {a.version && (
-            <span className="text-xs text-neutral-500">
-              v{a.version}
-            </span>
-          )}
+          <span className="text-xs text-neutral-500">
+            v{g.version}
+          </span>
         </div>
       );
     },
   },
 
   {
-    header: "Format",
-    accessorKey: "format",
-    cell: ({ row }) => (
-      <Badge variant="outline">
-        {row.original.format}
-      </Badge>
-    ),
+    header: "Species",
+    accessorKey: "species",
+    cell: ({ row }) =>
+      row.original.species ? (
+        <span>{row.original.species}</span>
+      ) : (
+        <span className="text-neutral-500 italic">—</span>
+      ),
   },
 
   {
@@ -80,6 +79,15 @@ export const annotationColumns: ColumnDef<GenomeAnnotation>[] = [
   },
 
   {
+    header: "Locked",
+    accessorKey: "isLocked",
+    cell: ({ row }) =>
+      row.original.isLocked ? (
+        <span title="Locked construct">🔒</span>
+      ) : null,
+  },
+
+  {
     header: "Created",
     accessorKey: "createdAt",
     cell: ({ row }) => {
@@ -97,7 +105,7 @@ export const annotationColumns: ColumnDef<GenomeAnnotation>[] = [
     header: "",
     cell: ({ row }) => (
       <a
-        href={`/references/annotations/${row.original.id}`}
+        href={`/references/tdna/${row.original.id}`}
         className="text-sm text-indigo-400 hover:text-indigo-300"
       >
         View →

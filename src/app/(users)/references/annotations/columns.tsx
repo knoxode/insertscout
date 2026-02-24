@@ -1,61 +1,61 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { genomeAssemblies } from "@/src/db/schema";
+import type { GenomeAnnotationRow } from "@/server/queries/referenceAnnotationRows";
 import { Badge } from "@/components/ui/badge";
 
-export type TdnaAssembly =
-  typeof genomeAssemblies.$inferSelect;
-
-export const tdnaColumns: ColumnDef<TdnaAssembly>[] = [
+export const annotationColumns: ColumnDef<GenomeAnnotationRow>[] = [
   {
-    header: "Construct",
+    header: "Annotation",
     accessorKey: "name",
     cell: ({ row }) => {
-      const g = row.original;
+      const a = row.original;
 
       return (
         <div className="flex flex-col">
           <span className="font-medium text-white">
-            {g.name}
+            {a.name}
           </span>
-          <span className="text-xs text-neutral-500">
-            v{g.version}
-          </span>
+          {a.version && (
+            <span className="text-xs text-neutral-500">
+              v{a.version}
+            </span>
+          )}
         </div>
       );
     },
   },
 
   {
-    header: "Species",
-    accessorKey: "species",
-    cell: ({ row }) =>
-      row.original.species ? (
-        <span>{row.original.species}</span>
-      ) : (
-        <span className="text-neutral-500 italic">—</span>
-      ),
-  },
+    header: "Associated Assembly",
+    cell: ({ row }) => {
+      const a = row.original;
 
+      return (
+        <div className="flex flex-col">
+          <span className="font-medium text-white">
+            {a.assemblyName ?? "Unknown"}
+          </span>
+          {a.assemblyVersion && (
+            <span className="text-xs text-neutral-500">
+              v{a.assemblyVersion}
+            </span>
+          )}
+        </div>
+      );
+    },
+  },
   {
-    header: "Scope",
-    accessorKey: "scope",
+    header: "Format",
+    accessorKey: "format",
     cell: ({ row }) => (
-      <Badge
-        variant={
-          row.original.scope === "GLOBAL"
-            ? "default"
-            : "secondary"
-        }
-      >
-        {row.original.scope}
+      <Badge variant="default">
+        {row.original.format}
       </Badge>
     ),
   },
-
   {
-    header: "Provenance",
+    header: "Origin",
     accessorKey: "provenance",
     cell: ({ row }) => {
       const p = row.original.provenance;
@@ -79,15 +79,6 @@ export const tdnaColumns: ColumnDef<TdnaAssembly>[] = [
   },
 
   {
-    header: "Locked",
-    accessorKey: "isLocked",
-    cell: ({ row }) =>
-      row.original.isLocked ? (
-        <span title="Locked construct">🔒</span>
-      ) : null,
-  },
-
-  {
     header: "Created",
     accessorKey: "createdAt",
     cell: ({ row }) => {
@@ -105,7 +96,7 @@ export const tdnaColumns: ColumnDef<TdnaAssembly>[] = [
     header: "",
     cell: ({ row }) => (
       <a
-        href={`/references/tdna/${row.original.id}`}
+        href={`/references/annotations/${row.original.id}`}
         className="text-sm text-indigo-400 hover:text-indigo-300"
       >
         View →

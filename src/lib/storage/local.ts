@@ -1,47 +1,76 @@
-import { mkdir, writeFile } from "fs/promises";
+import fs from "fs";
 import path from "path";
 import crypto from "crypto";
-import { StorageProvider, StoreFileInput } from "@/src/lib/storage/types";
-import { resolveNamespace } from "@/src/lib/storage/paths";
+import { pipeline } from "stream/promises";
+import type { StorageBackend, StorageProvider } from "./types";
+import { BaseStorageProvider } from "./base";
 
-export const localStorageProvider: StorageProvider = {
-  async storeFile({
-    uploadType,
-    uploadId,
-    projectId,
-    entityId,
-    originalFilename,
-    file,
-  }: StoreFileInput) {
-    const namespace = resolveNamespace(uploadType);
+const DEFAULT_STORAGE_BASE = process.env.STORAGE_PATH || path.join(process.cwd(), "storage");
 
-    const relativeDir = path.join(
-      namespace,
-      projectId,
-      entityId
-    );
+/** helper to get absolute path for a relative key */
+function abs(base: string, relativeKey: string) {
+  // keep posix-style key but convert to local fs path
+  const segments = relativeKey.split("/").filter(Boolean);
+  return path.join(base, ...segments);
+}
 
-    const absoluteDir = path.join(process.cwd(), "storage", relativeDir);
-    await mkdir(absoluteDir, { recursive: true });
+function makeLocalBackend(basePath = DEFAULT_STORAGE_BASE): StorageBackend {
+  return {
+    async uploadStream(destinationPath, stream, opts) {
+      const absolute = abs(basePath, destinationPath);
+      await fs.promises.mkdir(path.dirname(absolute), { recursive: true });
+      const tmp = `${absolute}.tmp-${crypto.randomBytes(8).toString("hex")}`;
+      const ws = fs.createWriteStream(tmp, { mode: opts?.mode ?? 0o600 });
+      await pipeline(stream, ws);
+      await fs.promises.rename(tmp, absolute);
+    },
 
-    const ext = originalFilename.includes(".")
-      ? originalFilename.substring(originalFilename.lastIndexOf("."))
-      : "";
+    async uploadBuffer(destinationPath, buffer, opts) {
+      const absolute = abs(basePath, destinationPath);
+      await fs.promises.mkdir(path.dirname(absolute), { recursive: true });
+      const tmp = `${absolute}.tmp-${crypto.randomBytes(8).toString("hex")}`;
+      await fs.promises.writeFile(tmp, buffer, { mode: opts?.mode ?? 0o600 });
+      await fs.promises.rename(tmp, absolute);
+    },
 
-    const storedFilename = `${entityId}${ext}`;
-    const absolutePath = path.join(absoluteDir, storedFilename);
+    async rename(fromPath, toPath) {
+      const a = abs(basePath, fromPath);
+      const b = abs(basePath, toPath);
+      await fs.promises.mkdir(path.dirname(b), { recursive: true });
+      await fs.promises.rename(a, b);
+    },
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    await writeFile(absolutePath, buffer);
+    async copy(fromPath, toPath) {
+      // local copy fallback
+      const a = abs(basePath, fromPath);
+      const b = abs(basePath, toPath);
+      await fs.promises.mkdir(path.dirname(b), { recursive: true });
+      await fs.promises.copyFile(a, b);
+    },
 
-    const checksum = crypto
-      .createHash("sha256")
-      .update(buffer)
-      .digest("hex");
+    async delete(p) {
+      const a = abs(basePath, p);
+      await fs.promises.unlink(a).catch(() => { });
+    },
 
-    return {
-      storedPath: path.join(relativeDir, storedFilename),
-      checksum,
-    };
-  },
-};
+    async exists(p) {
+      try {
+        await fs.promises.stat(abs(basePath, p));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    async urlFor(p) {
+      // Optionally map to your internal server route for serving files
+      return `/internal-storage/${p}`;
+    },
+  };
+}
+
+/** small adapter: create a StorageProvider instance backed by local FS */
+export function makeLocalStorageProvider(basePath?: string): StorageProvider {
+  const backend = makeLocalBackend(basePath ?? DEFAULT_STORAGE_BASE);
+  return new BaseStorageProvider(backend, basePath ?? DEFAULT_STORAGE_BASE);
+}

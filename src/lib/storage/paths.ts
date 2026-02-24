@@ -1,15 +1,21 @@
-import { UploadType } from "@/src/lib/storage/types";
+import { UploadType } from "@/lib/storage/types";
 
 export function resolveNamespace(uploadType: UploadType): string {
   switch (uploadType) {
     case "sample":
       return "samples";
 
-    case "reference_assembly":
+    case "genome":
       return "reference_assemblies";
 
-    case "reference_annotation":
+    case "annotation":
       return "reference_annotations";
+
+    case "tdna":
+      return "tdna_constructs";
+
+    case "alignment_bam":
+      return "alignments";
 
     default:
       throw new Error("Invalid upload type");

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import type { SubmitEventHandler } from "react";
-import { submitAuthAction } from "@/src/lib/authPage/authAction";
-import type { formFields } from "@/src/lib/authPage/formSubmission";
-import type { AuthMode } from "@/src/features/auth/AuthBox";
+import { submitAuthAction } from "@/lib/authPage/authAction";
+import type { formFields } from "@/lib/authPage/formSubmission";
+import type { AuthMode } from "@/ui/auth/AuthBox";
 
 type FormInputProps = {
   name: keyof formFields;

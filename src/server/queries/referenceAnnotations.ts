@@ -1,5 +1,5 @@
-import { db } from "@/src/lib/db";
-import { genomeAnnotations } from "@/src/db/schema";
+import { db } from "@/lib/db";
+import { genomeAnnotations } from "@/db/schema";
 import { eq, or } from "drizzle-orm";
 
 export async function getReferenceAnnotations(userId: string) {

@@ -1,4 +1,4 @@
-import getHumanReadableFileSize from "@/src/lib/filesizehelpers";
+import getHumanReadableFileSize from "@/lib/filesizehelpers";
 export class FileUploadValidationError extends Error {
   constructor(message: string) {
     super(message);
@@ -33,14 +33,14 @@ export const SAMPLE_UPLOAD_OPTIONS: Required<FileUploadValidationOptions> = {
 
 export const GENOME_UPLOAD_OPTIONS: Required<FileUploadValidationOptions> = {
   maxFiles: 1,
-  maxFileSizeBytes: 100 * 1024 * 1024 * 1024, // 100 gigabytes example
+  maxFileSizeBytes: 1 * 1024 * 1024 * 1024, // 1 gigabyte
   allowedExtensions: [".fa", ".fasta", ".fa.gz", ".fna", ".fna.gz", ".fa.gz"],
 };
 
 export const ANNOTATION_UPLOAD_OPTIONS: Required<FileUploadValidationOptions> = {
   maxFiles: 5,
-  maxFileSizeBytes: 10 * 1024 * 1024 * 1024, // 10 gigabytes
-  allowedExtensions: [".gtf", ".gff3"],
+  maxFileSizeBytes: 1 * 1024 * 1024 * 1024, // 1 gigabyte
+  allowedExtensions: [".gff", ".gtf", ".gff3"],
 };
 
 /* ========== helpers ========== */
