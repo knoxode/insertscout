@@ -33,3 +33,7 @@ Thumbs.db
 storage/
 
 public/genomes/*
+
+# test data
+
+tests/reference_genomes/*

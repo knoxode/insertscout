@@ -1,6 +1,6 @@
 import { getCurrentUser } from '@/server-actions/auth/getCurrentUser'
-import { getUserProjects } from '@/server/queries/projects'
-import { getDraftProjectAggregate } from '@/server/queries/getDraftProjectAggregate';
+import { getUserProjects } from 'server/queries/projects'
+import { getDraftProjectAggregate } from 'server/queries/getDraftProjectAggregate';
 import VisualisationWorkspace from './VisualisationWorkspace'
 
 export default async function Page() {

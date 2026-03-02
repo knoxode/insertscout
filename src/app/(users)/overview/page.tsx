@@ -1,6 +1,6 @@
-import { getUserProjects } from "@/server/queries/projects";
-import { getRecentJobsForUser } from "@/server/queries/recentActivity";
-import { getOverviewSummary } from "@/server/queries/overview";
+import { getUserProjects } from "server/queries/projects";
+import { getRecentJobsForUser } from "server/queries/recentActivity";
+import { getOverviewSummary } from "server/queries/overview";
 import SummaryCardRow from "@/ui/user/projects/overview-page/summary-row";
 import ProjectsTable from "@/ui/user/projects/overview-page/project-table";
 import RecentJobsTable from "@/ui/user/projects/overview-page/recent-activity";

@@ -1,4 +1,4 @@
-import { getReferenceGenomes } from "@/server/queries/referenceGenomes";
+import { getReferenceGenomes } from "server/queries/referenceGenomes";
 import { genomeColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";

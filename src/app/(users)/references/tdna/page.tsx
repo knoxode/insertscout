@@ -1,7 +1,7 @@
 import { tdnaColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
-import { getTdnaAssemblies } from "@/server/queries/referenceTdna";
+import { getTdnaAssemblies } from "server/queries/referenceTdna";
 import { ReferenceUploadCard } from "@/components/references/ReferenceUploadCard";
 
 export default async function ReferenceGenomesPage() {

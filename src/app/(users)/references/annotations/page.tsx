@@ -1,8 +1,8 @@
 import { annotationColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
-import { getReferenceAnnotationRows } from "@/server/queries/referenceAnnotationRows";
-import { getReferenceGenomes } from "@/server/queries/referenceGenomes";
+import { getReferenceAnnotationRows } from "server/queries/referenceAnnotationRows";
+import { getReferenceGenomes } from "server/queries/referenceGenomes";
 import { ReferenceUploadCard } from "@/components/references/ReferenceUploadCard";
 
 export default async function ReferenceGenomesPage() {

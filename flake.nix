@@ -23,6 +23,8 @@
           packages = with pkgs; [
             nodejs_24
             pnpm
+            samtools
+            minimap2
           ];
         };
       }

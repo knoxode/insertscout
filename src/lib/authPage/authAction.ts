@@ -15,6 +15,6 @@ export async function submitAuthAction(
     return { error: result?.error ?? "Authentication failed" };
   }
 
-  redirect("/projects");
+  redirect("/overview");
 }
 
