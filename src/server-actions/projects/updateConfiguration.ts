@@ -1,7 +1,7 @@
 "use server";
 
-import { updateProjectConfiguration } from "@/server/projects/configuration";
-import { ProjectConfiguration } from "@/server/projects/types";
+import { updateProjectConfiguration } from "server/projects/configuration";
+import { ProjectConfiguration } from "server/projects/types";
 import { revalidatePath } from "next/cache";
 
 export async function updateProjectConfigurationAction(

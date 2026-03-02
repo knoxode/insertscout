@@ -26,10 +26,6 @@ export function computeProjectReadiness(
     blockingReasons.push("A genome assembly must be selected.");
   }
 
-  if (!hasTdna) {
-    blockingReasons.push("A T-DNA assembly must be selected.");
-  }
-
   const isReady = blockingReasons.length === 0;
 
   return {

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { updateProjectConfigurationAction } from "@/server-actions/projects/updateConfiguration";
-import type { ProjectConfiguration } from "@/server/projects/types";
+import type { ProjectConfiguration } from "server/projects/types";
 
 type Props = {
   projectId: string;
