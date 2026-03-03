@@ -30,10 +30,13 @@ Thumbs.db
 !.vscode/settings.json
 !.vscode/extensions.json
 
-storage/
+storage/**
 
 public/genomes/*
 
 # test data
 
-tests/reference_genomes/*
+tests/**/reference_genomes/*
+tests/**/test-data/reference_genomes/*
+*.fasta
+*.fa

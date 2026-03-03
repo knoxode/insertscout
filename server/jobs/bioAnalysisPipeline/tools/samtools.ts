@@ -2,6 +2,10 @@ export function buildSamtoolsViewArgs() {
   return ["view", "-bS", "-"];
 }
 
+export function buildSamtoolsReadStartArgs(bamPath: string) {
+  return ["view", "-F", "4", bamPath];
+}
+
 export function buildSamtoolsSortArgs({
   outputPath,
   threads,
@@ -18,6 +22,17 @@ export function buildSamtoolsSortArgs({
 
 export function buildSamtoolsIndexArgs(bamPath: string) {
   return ["index", bamPath];
+}
+
+export function buildSamtoolsFaidxArgs(
+  fastaPath: string,
+  indexPath?: string
+) {
+  if (indexPath) {
+    return ["faidx", fastaPath, "--fai-idx", indexPath];
+  }
+
+  return ["faidx", fastaPath];
 }
 
 export function buildsamtoolsDropUnmappedArgs(bamPath: string) {

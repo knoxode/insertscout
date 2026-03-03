@@ -24,6 +24,7 @@
             nodejs_24
             pnpm
             samtools
+            bamtools
             minimap2
           ];
         };

@@ -24,7 +24,7 @@ export async function runAlignment({
     const absFastq = path.resolve(fastqPath);
     const absReference = path.resolve(referencePath);
     // A nice way of writing out the full command to be called (within JS)
-    const minimap = spawnTool("minimap2", buildMinimap2Args({ fastqPath: absReference, referencePath: absFastq, threads }));
+    const minimap = spawnTool("minimap2", buildMinimap2Args({ referencePath: absFastq, fastqPath: absReference, threads }));
     const samView = spawnTool("samtools", buildSamtoolsViewArgs());
     const samSort = spawnTool("samtools", buildSamtoolsSortArgs({ outputPath: outputBam, threads }));
 

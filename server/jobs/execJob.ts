@@ -1,49 +1,55 @@
 import { runAlignment } from "./bioAnalysisPipeline/Alignment";
 import { claimNextJobRun, loadJobExecutionContext, markJobRunCompleted, markJobRunFailed } from "./bioAnalysisPipeline/dbTransitions";
 import filterUnmappedReads from "./bioAnalysisPipeline/filterUnmappedReads";
+import createWorkspace from "./bioAnalysisPipeline/generateTmpWorkdir";
+import { publishJobResults } from "./bioAnalysisPipeline/publishJobResults";
+import AnalysisCoordinator from "./bioAnalysisPipeline/postAlignAnalysis/coordinator";
+import storageProvider from "@/lib/storage";
 
-export default async function runJob({
-  workerId
-}: {
-  workerId: string;
-}) {
-
-  const outputPath = "";
+export default async function runJob({ workerId }: { workerId: string }) {
   const threads = 8;
 
   const claim = await claimNextJobRun(workerId);
-
-  if (!claim) {
-    return; // no job available
-  }
+  if (!claim) return;
 
   const { jobId, jobRun } = claim;
 
-  const {
-    fastqPath,
-    genomeFastaPath,
-    tdnaFastaPath,
-    annotationPath,
-    parameters,
-  } = await loadJobExecutionContext(jobId);
+  let workspace: string | null = null;
 
-  //Run the Alignment to the genome.
-  const { bamPath: alignedBamPath } = await runAlignment({
-    fastqPath: fastqPath,
-    referencePath: genomeFastaPath,
-    outputPath: outputPath,
-    threads: threads
-  });
-  // Filter Unmapped Reads
-  const { bamPath: filteredBamPath } = await filterUnmappedReads({
-    inputBam: alignedBamPath,
-    outputPath: outputPath,
-    threads: threads
-  });
-  //Do some processing
-  // Coordinates of main read stacks
-  // Handedness of inserion (from the Left Border, or Right border)
-  // Provide/highlight the region with the most reads - will use this later to set the default window region of the visualisation tool.
+  try {
+    const context = await loadJobExecutionContext(jobId);
 
-  // Return a 
+    workspace = await createWorkspace(jobRun.id);
+
+    const aligned = await runAlignment({
+      fastqPath: context.fastqPath,
+      referencePath: context.genomeFastaPath,
+      outputPath: workspace,
+      threads
+    });
+
+    const filtered = await filterUnmappedReads({
+      inputBam: aligned.bamPath,
+      outputPath: workspace,
+      threads
+    });
+
+    const { } = await AnalysisCoordinator();
+
+    await publishJobResults({
+      storageProvider,
+      jobId,
+      workspacePath: workspace,
+      analysis
+    });
+
+    await markJobRunCompleted(jobRun.id, {});
+  } catch (err) {
+    await markJobRunFailed();
+    throw err;
+  } finally {
+    if (workspace) {
+      await fs.rm(workspace, { recursive: true, force: true });
+    }
+  }
 }

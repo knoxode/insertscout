@@ -3,7 +3,7 @@ export type UploadType =
   | "genome"
   | "annotation"
   | "tdna"
-  | "alignment_bam";
+  ;
 
 export type StoreFileInput = {
   uploadType: UploadType;
@@ -22,6 +22,12 @@ export type StoreFileResult = {
 
 export interface StorageProvider {
   storeFile(input: StoreFileInput): Promise<StoreFileResult>;
+
+  storeJobFile(
+    jobId: string,
+    filename: string,
+    file: File
+  ): Promise<StoreFileResult>;
 }
 
 export interface StorageBackend {
