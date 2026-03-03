@@ -1,4 +1,4 @@
-import { ProjectAggregate, SampleSummary, ProjectReadiness } from "@/src/server/projects/types";
+import { ProjectAggregate, SampleSummary, ProjectReadiness } from "server/projects/types";
 
 export type ProjectReadinessResult = ProjectReadiness & {
   blockingReasons: string[];

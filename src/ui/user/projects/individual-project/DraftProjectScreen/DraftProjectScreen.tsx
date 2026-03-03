@@ -2,7 +2,7 @@ import DraftSamplesSection from "./sections/DraftSamplesSection";
 import DraftReferenceSection from "./sections/DraftReferenceSection";
 import DraftStartSection from "./sections/DraftStartSection";
 // 
-import type { DraftProjectDTO } from "@/server/queries/getDraftProjectAggregate";
+import type { DraftProjectDTO } from "server/queries/getDraftProjectAggregate";
 import type { AuthenticatedUser } from "@/ui/user/types";
 
 type Props = {

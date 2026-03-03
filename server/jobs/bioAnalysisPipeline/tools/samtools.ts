@@ -19,3 +19,7 @@ export function buildSamtoolsSortArgs({
 export function buildSamtoolsIndexArgs(bamPath: string) {
   return ["index", bamPath];
 }
+
+export function buildsamtoolsDropUnmappedArgs(bamPath: string) {
+  return ["view", "-F", "4", "-b", bamPath];
+}

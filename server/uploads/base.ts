@@ -2,7 +2,7 @@
 
 import { storageProvider } from "@/lib/storage";
 import { revalidatePath } from "next/cache";
-import { ValidatedUploadFile } from "@/server/uploads/validation";
+import { ValidatedUploadFile } from "server/uploads/validation";
 import { UploadType } from "@/lib/storage/types";
 
 /* =========================

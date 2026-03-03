@@ -5,7 +5,7 @@ import { uploadFileBase } from "./base";
 import {
   validateGenomeUpload,
   validateAnnotationUploads,
-} from "@/server/uploads/validation";
+} from "server/uploads/validation";
 import { finalizeReferenceUpload } from "./finalizeReferenceUpload";
 import type { UploadType } from "@/lib/storage/types";
 
