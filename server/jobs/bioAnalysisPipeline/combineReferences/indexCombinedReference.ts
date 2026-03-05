@@ -1,8 +1,8 @@
 import { spawnTool } from "../tools";
 import { buildSamtoolsFaidxArgs } from "../tools/samtools";
-import type { BuildCombinedReferenceResult } from "../types";
+import type { IndexCombinedReferenceParams } from "../types";
 
-export default async function indexCombinedReference({ combinedReferencePath, combinedIndexPath }: BuildCombinedReferenceResult): Promise<boolean> {
+export default async function indexCombinedReference({ combinedReferencePath, combinedIndexPath }: IndexCombinedReferenceParams): Promise<boolean> {
   return new Promise((resolve, reject) => {
     const proc = spawnTool("samtools", buildSamtoolsFaidxArgs(combinedReferencePath, combinedIndexPath));
     let stderr = "";

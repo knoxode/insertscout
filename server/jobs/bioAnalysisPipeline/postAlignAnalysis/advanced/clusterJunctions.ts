@@ -1,4 +1,4 @@
-import { Junction, JunctionCluster, JunctionType } from "./../types";
+import { Junction, JunctionCluster, JunctionType } from "./types";
 
 export type ClusterOpts = {
   clusterWindow?: number; // bp
@@ -10,11 +10,12 @@ export function clusterJunctions(
   junctions: Junction[],
   opts: ClusterOpts = {}
 ): JunctionCluster[] {
-  const clusterWindow = opts.clusterWindow ?? 500;
-  const minSupport = opts.minSupport ?? 2;
-  const maxJunctionsPerCluster = opts.maxJunctionsPerCluster ?? 400;
 
-  // group by chr + type
+  const clusterWindow = opts.clusterWindow ?? 50;
+  const minSupport = opts.minSupport ?? 2;
+  const maxJunctionsPerCluster = opts.maxJunctionsPerCluster ?? 200;
+
+  // group by chr + breakpoint type (genome->plasmid OR plasmid->genome)
   const byKey = new Map<string, Junction[]>();
   for (const j of junctions) {
     const key = `${j.genomeChr}::${j.type}`;
@@ -25,62 +26,71 @@ export function clusterJunctions(
   const clusters: JunctionCluster[] = [];
 
   for (const [key, arr] of byKey.entries()) {
-    // parse chr and type back
     const [chr, typeStr] = key.split("::");
     const type = typeStr as JunctionType;
 
+    // Sort by genomic coordinate
     arr.sort((a, b) => a.genomeCoord - b.genomeCoord);
 
-    let cur: JunctionCluster | null = null;
+    let curJunctions: Junction[] = [];
+    let curReads = new Set<string>(); //readId that was associated with each junction held in a set.
 
-    for (const j of arr) {
-      if (!cur) {
-        cur = {
-          id: `${chr}:${j.genomeCoord}:${type}`,
+    const finalizeCluster = () => {
+      if (curReads.size >= minSupport) {
+        const coords = curJunctions
+          .map(j => j.genomeCoord)
+          .sort((a, b) => a - b);
+
+        const median =
+          coords[Math.floor(coords.length / 2)];
+
+        clusters.push({
+          id: `${chr}:${median}:${type}`,
           chr,
           type,
-          start: j.genomeCoord,
-          end: j.genomeCoord,
-          junctions: [j],
-          support: 1,
-          reads: [j.readId],
-        };
+          start: coords[0],
+          end: coords[coords.length - 1],
+          consensus: median,
+          junctions: [...curJunctions],
+          support: curReads.size,
+          reads: [...curReads],
+        });
+      }
+    };
+
+    // For junction type found on a chromosome
+    for (const j of arr) {
+      //Adds the current junction to the curJunctions array.
+      if (curJunctions.length === 0) {
+        curJunctions = [j];
+        curReads = new Set([j.readId]);
         continue;
       }
 
-      if (j.genomeCoord <= cur.end + clusterWindow) {
-        cur.junctions.push(j);
-        cur.end = Math.max(cur.end, j.genomeCoord);
-        cur.start = Math.min(cur.start, j.genomeCoord);
-        if (!cur.reads.includes(j.readId)) {
-          cur.reads.push(j.readId);
-          cur.support = cur.reads.length;
-        }
+      // compute current median
+      const coords = curJunctions
+        .map(x => x.genomeCoord)
+        .sort((a, b) => a - b);
+      const median =
+        coords[Math.floor(coords.length / 2)];
 
-        if (cur.junctions.length > maxJunctionsPerCluster) {
-          cur.junctions.length = maxJunctionsPerCluster;
+      if (Math.abs(j.genomeCoord - median) <= clusterWindow) {
+        curJunctions.push(j);
+        curReads.add(j.readId);
+
+        if (curJunctions.length > maxJunctionsPerCluster) {
+          curJunctions.length = maxJunctionsPerCluster;
         }
-        continue;
+      } else {
+        finalizeCluster();
+        curJunctions = [j];
+        curReads = new Set([j.readId]);
       }
-
-      // finalize cur
-      if (cur.support >= minSupport) clusters.push(cur);
-
-      // start new cluster
-      cur = {
-        id: `${chr}:${j.genomeCoord}:${type}`,
-        chr,
-        type,
-        start: j.genomeCoord,
-        end: j.genomeCoord,
-        junctions: [j],
-        support: 1,
-        reads: [j.readId],
-      };
     }
 
-    if (cur && cur.support >= minSupport) clusters.push(cur);
+    if (curJunctions.length > 0) {
+      finalizeCluster();
+    }
   }
-
   return clusters;
 }

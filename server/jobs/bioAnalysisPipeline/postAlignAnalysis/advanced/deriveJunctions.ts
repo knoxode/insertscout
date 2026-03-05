@@ -1,70 +1,121 @@
-import { SplitRead, Junction, AlignmentSegment } from "./../types";
+import { SplitRead, Junction, AlignmentSegment } from "./types";
 
 function isPlasmidRef(refName: string) {
-  return refName === "TI_PLASMID"; // change if your plasmid contig name differs
+  return refName === "TI_PLASMID";
 }
 
-export function deriveJunctions(splitReads: SplitRead[]): Junction[] {
+type RefClass = "genome" | "plasmid";
+
+function getRefClass(seg: AlignmentSegment): RefClass {
+  return isPlasmidRef(seg.refName) ? "plasmid" : "genome";
+}
+
+export function deriveJunctions(
+  splitReads: SplitRead[],
+  softClipThreshold = 50
+): Junction[] {
+
   const junctions: Junction[] = [];
 
   for (const sr of splitReads) {
     const segs = sr.segments;
-    if (segs.length < 2) continue;
 
-    // walk adjacent pairs
-    for (let i = 0; i < segs.length - 1; i++) {
-      const A = segs[i];
-      const B = segs[i + 1];
+    // ----------------------------
+    // CASE 1: True multi-segment chimera
+    // ----------------------------
+    if (segs.length >= 2) {
+      let prevSeg = segs[0];
+      let prevClass = getRefClass(prevSeg);
 
-      // If the refName is the same, it's not a ref-switching junction
-      if (A.refName === B.refName) continue;
+      for (let i = 1; i < segs.length; i++) {
+        const currSeg = segs[i];
+        const currClass = getRefClass(currSeg);
 
-      const AisPlasmid = isPlasmidRef(A.refName);
-      const BisPlasmid = isPlasmidRef(B.refName);
+        if (prevClass !== currClass) {
 
-      // Only care about genome <-> plasmid boundaries (not genome->otherGenome)
-      if (AisPlasmid === BisPlasmid) continue;
+          const genomeSeg =
+            prevClass === "genome" ? prevSeg : currSeg;
 
-      // genome side segment and plasmid side segment
-      let genomeSeg: AlignmentSegment;
-      let plasmidSeg: AlignmentSegment;
-      let type: Junction["type"];
+          const type: Junction["type"] =
+            prevClass === "genome"
+              ? "genome->plasmid"
+              : "plasmid->genome";
 
-      if (!AisPlasmid && BisPlasmid) {
-        // genome -> plasmid
-        genomeSeg = A;
-        plasmidSeg = B;
-        type = "genome->plasmid";
-      } else if (AisPlasmid && !BisPlasmid) {
-        // plasmid -> genome
-        genomeSeg = B;
-        plasmidSeg = A;
-        type = "plasmid->genome";
-      } else {
-        // should not happen due to check above
-        continue;
+          const genomeIsLeftOnRead = genomeSeg === prevSeg;
+          const breakpointIsAtReadEnd = genomeIsLeftOnRead;
+
+          let genomeCoord: number;
+
+          if (genomeSeg.strand === "+") {
+            genomeCoord = breakpointIsAtReadEnd
+              ? genomeSeg.refEnd
+              : genomeSeg.refStart;
+          } else {
+            genomeCoord = breakpointIsAtReadEnd
+              ? genomeSeg.refStart
+              : genomeSeg.refEnd;
+          }
+
+          junctions.push({
+            readId: sr.readId,
+            leftSegment: prevSeg,
+            rightSegment: currSeg,
+            genomeChr: genomeSeg.refName,
+            genomeCoord,
+            type,
+          });
+        }
+
+        prevSeg = currSeg;
+        prevClass = currClass;
       }
 
-      // Determine genome coordinate: depends on read adjacency orientation.
-      // On the read, A comes before B. If genome is on A side, A.readEnd <= B.readStart implies genome is left.
-      // But since we set genomeSeg accordingly, we need to figure where genome sits on the read.
-      // Check read positions:
-      const genomeIsLeftOnRead =
-        genomeSeg.readEnd <= plasmidSeg.readStart;
-
-      const genomeCoord = genomeIsLeftOnRead ? genomeSeg.refEnd : genomeSeg.refStart;
-
-      const junction: Junction = {
-        readId: sr.readId,
-        leftSegment: A,
-        rightSegment: B,
-        genomeChr: genomeSeg.refName,
-        genomeCoord,
-        type,
-      };
-
-      junctions.push(junction);
+      continue; // skip soft-clip logic for multi-segment reads
     }
+
+    // ----------------------------
+    // CASE 2: Single-segment soft-clipped genome read
+    // ----------------------------
+    const seg = segs[0];
+    if (getRefClass(seg) !== "genome") continue;
+
+    const leftClip = (seg as any).leftClip ?? 0;
+    const rightClip = (seg as any).rightClip ?? 0;
+
+    const largeLeft = leftClip >= softClipThreshold;
+    const largeRight = rightClip >= softClipThreshold;
+
+    if (!largeLeft && !largeRight) continue;
+
+    let genomeCoord: number;
+    let type: Junction["type"];
+
+    if (seg.strand === "+") {
+      if (largeRight) {
+        genomeCoord = seg.refEnd;
+        type = "genome->plasmid";
+      } else {
+        genomeCoord = seg.refStart;
+        type = "plasmid->genome";
+      }
+    } else {
+      if (largeRight) {
+        genomeCoord = seg.refStart;
+        type = "genome->plasmid";
+      } else {
+        genomeCoord = seg.refEnd;
+        type = "plasmid->genome";
+      }
+    }
+
+    junctions.push({
+      readId: sr.readId,
+      leftSegment: seg,
+      rightSegment: seg,
+      genomeChr: seg.refName,
+      genomeCoord,
+      type,
+    });
   }
 
   return junctions;

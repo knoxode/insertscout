@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    silent: false,
   },
   resolve: {
     alias: {

@@ -3,31 +3,86 @@ import path from "path";
 import type { BuildCombinedReferenceParams, BuildCombinedReferenceResult } from "./../types";
 import appendFasta from "./appendFasta";
 import indexCombinedReference from "./indexCombinedReference";
+import { detectCassetteFromFasta } from "../tDNABorderDetector";
 
 export default async function BuildCombinedReference({
-
   genomeFastaPath,
   assemblyFastaPath,
   workspacePath
 }: BuildCombinedReferenceParams): Promise<BuildCombinedReferenceResult> {
+
+  const now = () => new Date().toISOString();
+  const stage = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+    const start = Date.now();
+    console.log(`${now()} [BuildCombinedReference] ▶ START ${name}`);
+    try {
+      const result = await fn();
+      console.log(
+        `${now()} [BuildCombinedReference] ✔ END ${name} (${Date.now() - start} ms)`
+      );
+      return result;
+    } catch (err) {
+      console.error(
+        `${now()} [BuildCombinedReference] ✖ FAIL ${name} (${Date.now() - start} ms)`
+      );
+      throw err;
+    }
+  };
+
   const combinedReferencePath = path.join(workspacePath, "combinedReference.fasta");
   const combinedIndexPath = combinedReferencePath + ".fai";
+
+  await fs.promises.mkdir(workspacePath, { recursive: true });
+
   const out = fs.createWriteStream(combinedReferencePath);
 
   try {
-    await appendFasta(genomeFastaPath, true, out);
-    await appendFasta(assemblyFastaPath, false, out);
+    await stage("Append genome FASTA", async () =>
+      appendFasta(genomeFastaPath, true, out)
+    );
 
-    //Write contents of out to combinedReferencePath
-    new Promise<void>((resolve, reject) => {
-      out.on("error", reject);
-      out.end(() => resolve());
+    const plasmidModel = await stage("Detect cassette + rotate plasmid", async () =>
+      detectCassetteFromFasta(assemblyFastaPath)
+    );
+
+    const rotatedPlasmidPath = path.join(workspacePath, "rotated_plasmid.fasta");
+
+    await stage("Write rotated plasmid", async () => {
+      const wrappedSeq =
+        plasmidModel.rotatedSequence.match(/.{1,80}/g)?.join("\n") ?? "";
+      await fs.promises.writeFile(
+        rotatedPlasmidPath,
+        `>TI_PLASMID\n${wrappedSeq}\n`
+      );
     });
 
-    await indexCombinedReference({ combinedReferencePath, combinedIndexPath });
+    await stage("Append rotated plasmid", async () =>
+      appendFasta(rotatedPlasmidPath, false, out)
+    );
 
+    await stage("Finalize combined FASTA stream", async () =>
+      new Promise<void>((resolve, reject) => {
+        out.on("error", reject);
+        out.end(() => resolve());
+      })
+    );
 
-    return ({ combinedReferencePath, combinedIndexPath });
+    await stage("Index combined reference", async () =>
+      indexCombinedReference({
+        combinedReferencePath,
+        combinedIndexPath,
+      })
+    );
+
+    return {
+      combinedReferencePath,
+      combinedIndexPath,
+      plasmidRotationOffset: plasmidModel.rotationOffset,
+      cassetteLength: plasmidModel.cassette.length,
+      originalPlasmidLength: plasmidModel.originalLength,
+      rotatedPlasmidSequence: plasmidModel.rotatedSequence,
+      backboneStart: plasmidModel.cassette.length,
+    };
   } catch (err) {
     try { out.destroy(); } catch (_) { }
     throw err;

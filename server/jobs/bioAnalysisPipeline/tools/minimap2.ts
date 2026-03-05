@@ -9,6 +9,8 @@ export function buildMinimap2Args({
 }) {
   return [
     "-ax", "map-ont",
+    "--secondary=yes",
+    "--eqx",                // preserves exact match vs mismatch in CIGAR
     "-A", "2",
     "-B", "4",
     "-O", "6,24",
@@ -20,7 +22,6 @@ export function buildMinimap2Args({
     fastqPath,
   ];
 }
-
 export function buildMinmap2ToPAFArgs({
   referencePath,
   fastqPath,
@@ -33,7 +34,7 @@ export function buildMinmap2ToPAFArgs({
   return [
     "-x", "map-ont",
     "-c",
-    "--secondary=no",
+    "--secondary=yes",
     "-A", "2",
     "-B", "4",
     "-O", "6,24",

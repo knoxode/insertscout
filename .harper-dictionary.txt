@@ -1,1 +1,4 @@
 combinedReferencePath
+currSeg
+plasmidSeg
+prevSeg

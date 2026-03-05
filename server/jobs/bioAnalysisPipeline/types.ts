@@ -1,5 +1,5 @@
 import type { StorageProvider } from "@/lib/storage/types";
-import { InsertionEvent } from "./postAlignAnalysis/types";
+import type { InsertionEvent } from "./postAlignAnalysis/advanced/types";
 
 export interface BuildCombinedReferenceParams {
   genomeFastaPath: string;
@@ -7,9 +7,19 @@ export interface BuildCombinedReferenceParams {
   workspacePath: string;
 }
 
+export interface IndexCombinedReferenceParams {
+  combinedReferencePath: string;
+  combinedIndexPath: string;
+}
+
 export interface BuildCombinedReferenceResult {
   combinedReferencePath: string;
   combinedIndexPath: string;
+  plasmidRotationOffset: number;
+  cassetteLength: number;
+  originalPlasmidLength: number;
+  rotatedPlasmidSequence: string;
+  backboneStart: number;
 }
 
 export type ReadStart = {
@@ -41,6 +51,13 @@ export type AnalysisCoordinatorInput =
     options?: Record<string, any>;
   };
 
+export type StructuralMetrics = {
+  splitReads: number;
+  junctions: number;
+  clusters: number;
+  simpleInsertions: number;
+};
+
 /**
  * The top-level JobAnalysisResult is a discriminated union.
  * Consumers switch on `mode` ("simple" | "advanced").
@@ -70,8 +87,6 @@ export type SimpleAnalysisResult = {
 
 /* -------------------- Advanced mode (graph-based) -------------------- */
 export type AdvancedAnalysisResult = {
-
-  /** Optional: the same main region if one exists (helps GUI anchor) */
   mainRegion?: {
     chr: string;
     start: number;
@@ -81,22 +96,9 @@ export type AdvancedAnalysisResult = {
   };
 
   insertionEvents: InsertionEvent[];
-
-  /**
-   * Assembled "mini-contigs" created by local assembly around breakpoints.
-   * These could be the consensus sequences spanning genome<->T-DNA junctions.
-   */
   miniContigs: MiniContig[];
-
-  /**
-   * Optional detailed graph used for structural inference.
-   * Keep it optional because it can get large; UI/tools can request it for deeper inspection.
-   */
   graph?: AssemblyGraph;
 
-  /**
-   * Aggregated assembly metrics and QC (N50, average coverage, number of nodes/edges, time spent, etc.)
-   */
   assemblyMetrics?: {
     n50?: number;
     medianContigLength?: number;
@@ -108,13 +110,10 @@ export type AdvancedAnalysisResult = {
     [k: string]: number | undefined;
   };
 
-  /** General-purpose numeric metrics that both modes might use */
+  /** Lightweight structural diagnostics */
   metrics?: Record<string, number>;
-
-  /** Optional warnings or notes produced by the advanced pipeline (e.g., low coverage) */
-  warnings?: string[];
+  structuralMetrics?: StructuralMetrics;
 };
-
 /* -------------------- Supporting subtypes -------------------- */
 
 export type Junction = {

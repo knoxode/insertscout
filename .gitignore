@@ -35,8 +35,5 @@ storage/**
 public/genomes/*
 
 # test data
-
-tests/**/reference_genomes/*
-tests/**/test-data/reference_genomes/*
-*.fasta
-*.fa
+tests/test-data/reference_genomes/*
+tests/test-data/tmp_workspace/* 
