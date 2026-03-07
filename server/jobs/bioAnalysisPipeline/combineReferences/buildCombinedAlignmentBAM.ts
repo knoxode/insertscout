@@ -21,15 +21,17 @@ export async function runAlignmentBAM({
   threads
 }: RunAlignmentBAMParams): Promise<RunAlignmentBAMResult> {
 
-  const samPath = path.join(outputPath, "alignment.sam");
+  await fs.promises.mkdir(outputPath, { recursive: true });
+
   const bamPath = path.join(outputPath, "alignment.sorted.bam");
 
-  // 1️⃣ Run minimap2 in SAM mode
+  // --------------------------------------------------
+  // 1️⃣ Stream minimap2 → samtools sort
+  // --------------------------------------------------
+
   await new Promise<void>((resolve, reject) => {
 
-    const outStream = fs.createWriteStream(samPath);
-
-    const proc = spawnTool(
+    const minimap = spawnTool(
       "minimap2",
       buildMinimap2Args({
         referencePath,
@@ -38,42 +40,51 @@ export async function runAlignmentBAM({
       })
     );
 
-    proc.stdout.pipe(outStream);
-    proc.stderr.on("data", chunk => process.stderr.write(chunk));
-
-    proc.on("close", code => {
-      if (code !== 0) {
-        return reject(new Error("minimap2 SAM alignment failed"));
-      }
-      resolve();
-    });
-
-    proc.on("error", reject);
-  });
-
-  // 2️⃣ Convert + sort BAM
-  await new Promise<void>((resolve, reject) => {
-
-    const proc = spawnTool("samtools", [
+    const sort = spawnTool("samtools", [
       "sort",
+      "-@",
+      threads.toString(),
       "-o",
-      bamPath,
-      samPath
+      bamPath
     ]);
 
-    proc.stderr.on("data", chunk => process.stderr.write(chunk));
+    // Pipe minimap2 stdout directly into samtools sort
+    minimap.stdout.pipe(sort.stdin);
 
-    proc.on("close", code => {
+    minimap.stderr.on("data", d => process.stderr.write(d));
+    sort.stderr.on("data", d => process.stderr.write(d));
+
+    let minimapDone = false;
+    let sortDone = false;
+
+    const maybeResolve = () => {
+      if (minimapDone && sortDone) resolve();
+    };
+
+    minimap.on("close", code => {
       if (code !== 0) {
-        return reject(new Error("samtools sort failed"));
+        return reject(new Error(`minimap2 failed with code ${code}`));
       }
-      resolve();
+      minimapDone = true;
+      maybeResolve();
     });
 
-    proc.on("error", reject);
+    sort.on("close", code => {
+      if (code !== 0) {
+        return reject(new Error(`samtools sort failed with code ${code}`));
+      }
+      sortDone = true;
+      maybeResolve();
+    });
+
+    minimap.on("error", reject);
+    sort.on("error", reject);
   });
 
-  // 3️⃣ Index BAM
+  // --------------------------------------------------
+  // 2️⃣ Index BAM
+  // --------------------------------------------------
+
   await new Promise<void>((resolve, reject) => {
 
     const proc = spawnTool("samtools", [
@@ -83,7 +94,7 @@ export async function runAlignmentBAM({
 
     proc.on("close", code => {
       if (code !== 0) {
-        return reject(new Error("samtools index failed"));
+        return reject(new Error(`samtools index failed with code ${code}`));
       }
       resolve();
     });

@@ -1,5 +1,18 @@
 import type { StorageProvider } from "@/lib/storage/types";
-import type { InsertionEvent } from "./postAlignAnalysis/advanced/types";
+
+export interface PlasmidStructure {
+  cassetteStart: number;   // typically 0 after rotation
+  cassetteEnd: number;     // cassetteLength
+  backboneStart: number;   // cassetteEnd
+  plasmidLength: number;   // full rotated plasmid length
+}
+
+export type ExtractOpts = {
+  minMapQ?: number;
+  minAlignLength?: number;
+  minReadGap?: number;
+  softClipThreshold?: number;
+};
 
 export interface BuildCombinedReferenceParams {
   genomeFastaPath: string;
