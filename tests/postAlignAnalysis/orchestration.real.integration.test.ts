@@ -9,8 +9,28 @@ describe("Integration – classifyReads on real samples", () => {
   const base = path.resolve(__dirname, "../test-data");
   const fastqDir = path.join(base, "input_fastq");
 
-  const expectedInsertionsBySample: Record<string, number | number[]> = {
-    Aq1: 0,
+  const expectedInsertions: Record<
+    "border_sequence" | "plasmid_assembly",
+    Record<string, number | number[]>
+  > = {
+    border_sequence: {
+      Aq: 0,
+      Aq1: 0,
+      At: [1, 2],
+      Hs: 2,
+      Mp1: 1,
+      Mp2: 0,
+    },
+
+    plasmid_assembly: {
+      // currently unreliable
+      Aq: 0,
+      Aq1: 0,
+      At: 0,
+      Hs: 1,
+      Mp1: 0,
+      Mp2: 0,
+    }
   };
 
   function extractSample(file: string): string {
@@ -24,92 +44,99 @@ describe("Integration – classifyReads on real samples", () => {
   const fastqs: string[] = fs
     .readdirSync(fastqDir)
     .filter((f: string) =>
-      f.endsWith(".fastq.gz") && extractSample(f) === "Aq1"
+      f.endsWith(".fastq.gz")
     );
 
   for (const file of fastqs) {
 
-    it(`classifies reads correctly for ${file}`, async () => {
+    for (const mode of ["plasmid_assembly", "border_sequence"] as const) {
 
-      const sample = extractSample(file);
-      const expected = expectedInsertionsBySample[sample];
+      it(`classifies reads correctly for ${file} [mode=${mode}]`, async () => {
 
-      if (expected == null) {
-        throw new Error(`No expected insertion count defined for sample ${sample}`);
-      }
+        const sample = extractSample(file);
+        const expected = expectedInsertions[mode][sample];
 
-      const workspace = path.join(
-        base,
-        "tmp_workspace_classify",
-        file.replace(".fastq.gz", "")
-      );
+        if (expected == null) {
+          throw new Error(`No expected insertion count defined for sample ${sample}`);
+        }
 
-      const result = await runInsertionPipeline({
-        genomeFastaPath: path.join(base, "reference_genomes/TAIR10-1.fasta"),
-        plasmidAssemblyPath: path.join(base, "plasmid_fastas/pH7pPCO4AqADO.fa"),
-        readsFastqPath: path.join(fastqDir, file),
-        workspacePath: workspace,
-        threads: 8,
-      });
+        const workspace = path.join(
+          base,
+          `tmp_workspace_classify_${mode}`,
+          file.replace(".fastq.gz", "")
+        );
 
-      const classified = result.classifiedReads;
+        const result = await runInsertionPipeline({
+          genomeFastaPath: path.join(base, "reference_genomes/TAIR10-1.fasta"),
+          plasmidAssemblyPath:
+            mode === "plasmid_assembly"
+              ? path.join(base, "plasmid_fastas/pH7pPCO4AqADO.fa")
+              : undefined,
+          readsFastqPath: path.join(fastqDir, file),
+          workspacePath: workspace,
+          threads: 8,
+          mode
+        });
 
-      // -----------------------------------
-      // Aggregate counts by class
-      // -----------------------------------
+        const classified = result.classifiedReads;
 
-      const counts = classified.reduce((acc, r) => {
-        acc[r.class] = (acc[r.class] ?? 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
+        const counts = classified.reduce((acc, r) => {
+          acc[r.class] = (acc[r.class] ?? 0) + 1;
+          return acc;
+        }, {} as Record<string, number>);
 
-      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+        const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
-      console.log(`\n[${file}] Classification summary:`);
-      console.log({
-        totalReads: total,
-        genome_only: counts.genome_only ?? 0,
-        cassette_only: counts.cassette_only ?? 0,
-        backbone_only: counts.backbone_only ?? 0,
-        genome_cassette_junction: counts.genome_cassette_junction ?? 0,
-        genome_backbone_junction: counts.genome_backbone_junction ?? 0,
-        cassette_backbone_internal: counts.cassette_backbone_internal ?? 0,
-        complex: counts.complex ?? 0,
-        ambiguous: counts.ambiguous ?? 0,
-      });
+        console.log(`\n[${file}] Mode=${mode} Classification summary:`);
+        console.log({
+          totalReads: total,
+          ...counts
+        });
 
-      // -----------------------------------
-      // 1️⃣ Internal consistency
-      // -----------------------------------
+        // -----------------------------------
+        // 1️⃣ Internal consistency
+        // -----------------------------------
 
-      expect(total).toBe(classified.length);
+        expect(total).toBe(classified.length);
 
-      // No read should have negative or undefined classification
-      for (const r of classified) {
-        expect(typeof r.class).toBe("string");
-      }
+        for (const r of classified) {
+          expect(typeof r.class).toBe("string");
+        }
 
-      // -----------------------------------
-      // 2️⃣ Biological validation
-      // -----------------------------------
+        // -----------------------------------
+        // 2️⃣ Biological validation
+        // -----------------------------------
 
-      const junctionReads =
-        (counts.genome_cassette_junction ?? 0) +
-        (counts.genome_backbone_junction ?? 0);
+        const junctionReads =
+          (counts.genome_cassette_junction ?? 0) +
+          (counts.genome_backbone_junction ?? 0);
 
-      if (expected === 0) {
-        // Insertion-negative samples should not have junction reads
-        expect(junctionReads).toBe(0);
-      } else {
-        // Insertion-positive samples must have junction reads
-        expect(junctionReads).toBeGreaterThan(0);
-      }
+        if (Array.isArray(expected)) {
+          expect(junctionReads).toBeGreaterThanOrEqual(expected[0]);
+          expect(junctionReads).toBeLessThanOrEqual(expected[1]);
+        } else if (expected === 0) {
+          expect(junctionReads).toBe(0);
+        } else {
+          expect(junctionReads).toBe(expected);
+        }
 
-      // Optional: cassette-only reads should exist when insertions exist
-      if (expected !== 0) {
-        expect(counts.cassette_only ?? 0).toBeGreaterThan(0);
-      }
+        // -----------------------------------
+        // 3️⃣ Mode-specific expectations
+        // -----------------------------------
 
-    }, 600_000); // allow long runtime
+        if (mode === "plasmid_assembly") {
+
+          if (expected !== 0) {
+            expect(counts.cassette_only ?? 0).toBeGreaterThan(0);
+          }
+
+        } else {
+          // border mode should never produce cassette/backbone-only reads
+          expect(counts.cassette_only ?? 0).toBe(0);
+          expect(counts.backbone_only ?? 0).toBe(0);
+        }
+
+      }, 600_000);
+    }
   }
 });

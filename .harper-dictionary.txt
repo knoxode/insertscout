@@ -2,3 +2,4 @@ combinedReferencePath
 currSeg
 plasmidSeg
 prevSeg
+softclip

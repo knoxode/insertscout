@@ -66,19 +66,12 @@ export function analyzeAlignmentTopology(
 
   const { minReadGap, softClipThreshold } = opts;
 
-  const hasReferenceSwitch = cleaned.some((seg, i) =>
-    i > 0 && seg.refName !== cleaned[i - 1].refName
-  );
+  //Detects reads in with Alignment segments align to two different references (genome OR plasmid)
+  const hasReferenceSwitch = cleaned.some((seg, i) => i > 0 && seg.refName !== cleaned[i - 1].refName);
 
-  const hasReadGap = cleaned.some((seg, i) =>
-    i > 0 &&
-    (seg.readStart - cleaned[i - 1].readEnd) >= minReadGap
-  );
+  const hasReadGap = cleaned.some((seg, i) => i > 0 && (seg.readStart - cleaned[i - 1].readEnd) >= minReadGap);
 
-  const hasLargeSoftClip = cleaned.some(seg =>
-    seg.leftClip >= softClipThreshold ||
-    seg.rightClip >= softClipThreshold
-  );
+  const hasLargeSoftClip = cleaned.some(seg => seg.leftClip >= softClipThreshold || seg.rightClip >= softClipThreshold);
 
   return {
     cleaned,

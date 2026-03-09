@@ -1,5 +1,7 @@
 import { ExtractOpts } from "../types";
 
+
+
 export interface AlignmentSegment {
   readId: string;
 
@@ -19,6 +21,7 @@ export interface AlignmentSegment {
 
   cigar?: string;
   alnLen?: number;
+  sequence: string;
 }
 
 export interface SplitRead {
@@ -62,13 +65,17 @@ export type DevOptions = {
   verbose?: boolean;
 };
 
+export type InsertionDetectionMode =
+  | "plasmid_assembly"
+  | "border_sequence"
 
 export interface RunInsertionPipelineParams {
   genomeFastaPath: string;
-  plasmidAssemblyPath: string;
+  plasmidAssemblyPath?: string;
   readsFastqPath: string;
   workspacePath: string;
   threads: number;
+  mode: InsertionDetectionMode;
   extractOpts?: ExtractOpts;
 }
 
@@ -82,4 +89,23 @@ export interface RunInsertionPipelineResult {
   cassetteLength: number;
   originalPlasmidLength: number;
   backboneStart: number;
+  insertionLoci: CollapsedBreakpoint[];
 }
+
+export interface Breakpoint {
+  readId: string;
+  chr: string;
+  position: number;
+  strand: "+" | "-";
+}
+
+// This is meant to be the final representation of an insertion that was detected - it incorporates
+// the supporting reads
+export type CollapsedBreakpoint = {
+  chr: string;
+  strand: "+" | "-";
+  position: number; // representative (median) position of the cluster
+  positions: number[]; // raw member positions (sorted)
+  supportingReads: string[]; // readIds
+  support: number; // supportingReads.length
+};

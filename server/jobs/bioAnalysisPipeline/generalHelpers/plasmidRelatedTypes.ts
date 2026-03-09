@@ -4,7 +4,15 @@ export interface BorderHit {
   mismatches: number;
   sequence: string;      // actual sequence in plasmid
   type: string;
+  variant: string;
 }
+
+export interface BorderMotif {
+  type: "RB" | "LB";
+  name: string;
+  sequence: string;
+}
+
 
 export interface RotatedPlasmidModel {
   originalLength: number;

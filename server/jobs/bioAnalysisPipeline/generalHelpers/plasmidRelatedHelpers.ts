@@ -1,11 +1,23 @@
 import { AlignmentSegment } from "../postAlignAnalysis/types";
 import { reverseComplement } from "../generalHelpers/dnaStringHandlers";
-import { BorderHit, } from "../generalHelpers/plasmidRelatedTypes";
+import { BorderHit, BorderMotif } from "../generalHelpers/plasmidRelatedTypes";
 import type { PlasmidStructure } from "../types";
 
 
-export const RB_BORDER = "TGACAGGATATATTGGCGGGTAAAC";
-export const LB_BORDER = "TGGCAGGATATATTGTGGTGTAAAC";
+export const BORDER_LIBRARY: BorderMotif[] = [
+  // pTiC58 (nopaline)
+  // The vast majority of used plasmids use an extremely similar type
+  {
+    type: "RB",
+    name: "RB_nopaline_CS58",
+    sequence: "TGACAGGATATATTGGCGGGTAAAC"
+  },
+  {
+    type: "LB",
+    name: "LB_nopaline_CS58",
+    sequence: "TGGCAGGATATATTGTGGTGTAAAC"
+  }
+];
 
 export function hamming(a: string, b: string) {
   let mm = 0;
@@ -30,26 +42,27 @@ export function findBorderHits(seq: string, maxMismatches: number) {
   const hits: BorderHit[] = [];
   const L = seq.length;
 
-  const motifs = [
-    { name: "RB", seq: RB_BORDER },
-    { name: "LB", seq: LB_BORDER },
-  ];
+  const upperSeq = seq.toUpperCase();
 
-  for (const motif of motifs) {
-    const m = motif.seq.length;
-    const rc = reverseComplement(motif.seq);
+  for (const motif of BORDER_LIBRARY) {
+
+    const motifSeq = motif.sequence.toUpperCase();
+    const rc = reverseComplement(motifSeq);
+    const m = motifSeq.length;
 
     for (let i = 0; i <= L - m; i++) {
-      const window = seq.slice(i, i + m).toUpperCase();
 
-      const mmF = hamming(window, motif.seq);
+      const window = upperSeq.slice(i, i + m);
+
+      const mmF = hamming(window, motifSeq);
       if (mmF <= maxMismatches) {
         hits.push({
           position: i,
           strand: "+",
           mismatches: mmF,
           sequence: window,
-          type: motif.name,
+          type: motif.type,
+          variant: motif.name
         });
       }
 
@@ -60,7 +73,8 @@ export function findBorderHits(seq: string, maxMismatches: number) {
           strand: "-",
           mismatches: mmR,
           sequence: window,
-          type: motif.name,
+          type: motif.type,
+          variant: motif.name
         });
       }
     }
@@ -69,6 +83,30 @@ export function findBorderHits(seq: string, maxMismatches: number) {
   return hits;
 }
 
+export function containsBorderSeed(
+  seq: string,
+  k = 14
+): boolean {
+
+  const upperSeq = seq.toUpperCase();
+
+  for (const motif of BORDER_LIBRARY) {
+    const motifSeq = motif.sequence.toUpperCase();
+    const rc = reverseComplement(motifSeq);
+
+    //Checks if a sequence contains a substring of length k (in either orientation)
+    for (let i = 0; i <= motifSeq.length - k; i++) {
+      const seedF = motifSeq.slice(i, i + k);
+      const seedR = rc.slice(rc.length - i - k, rc.length - i);
+
+      if (upperSeq.includes(seedF) || upperSeq.includes(seedR)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
 
 /**
  * Merge/normalize intervals [start,end)

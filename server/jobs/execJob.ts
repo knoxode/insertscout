@@ -2,8 +2,8 @@ import { runAlignment } from "./bioAnalysisPipeline/Alignment";
 import { claimNextJobRun, loadJobExecutionContext, markJobRunCompleted, markJobRunFailed } from "./bioAnalysisPipeline/dbTransitions";
 import filterUnmappedReads from "./bioAnalysisPipeline/filterUnmappedReads";
 import createWorkspace from "./bioAnalysisPipeline/generateTmpWorkdir";
+import { runInsertionPipeline } from "./bioAnalysisPipeline/postAlignAnalysis/runInsertionPipeline";
 import { publishJobResults } from "./bioAnalysisPipeline/publishJobResults";
-import AnalysisCoordinator from "./bioAnalysisPipeline/postAlignAnalysis/coordinator";
 import storageProvider from "@/lib/storage";
 
 export default async function runJob({ workerId }: { workerId: string }) {
@@ -21,20 +21,11 @@ export default async function runJob({ workerId }: { workerId: string }) {
 
     workspace = await createWorkspace(jobRun.id);
 
-    const aligned = await runAlignment({
-      fastqPath: context.fastqPath,
-      referencePath: context.genomeFastaPath,
-      outputPath: workspace,
-      threads
-    });
+    const result = runInsertionPipeline({
+      genome
 
-    const filtered = await filterUnmappedReads({
-      inputBam: aligned.bamPath,
-      outputPath: workspace,
-      threads
-    });
+    })
 
-    const { } = await AnalysisCoordinator();
 
     await publishJobResults({
       storageProvider,

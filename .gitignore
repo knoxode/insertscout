@@ -37,3 +37,4 @@ public/genomes/*
 # test data
 tests/test-data/reference_genomes/*
 tests/test-data/tmp_workspace/* 
+tests/test-data/tmp_workspace_*/* 

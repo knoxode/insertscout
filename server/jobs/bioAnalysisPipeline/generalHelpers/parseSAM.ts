@@ -24,7 +24,9 @@ function parseSamLine(
     rname,
     posStr,
     mapqStr,
-    cigar
+    cigar,
+    , , , // RNEXT, PNEXT, TLEN
+    seq // SEQ (field 9)
   ] = fields;
 
   const flag = Number(flagStr);
@@ -83,7 +85,8 @@ function parseSamLine(
     cigar,
     alnLen,
     leftClip,
-    rightClip
+    rightClip,
+    sequence: seq
   });
 
   // ----------------------------
@@ -145,7 +148,8 @@ function parseSamLine(
         cigar: cigarSA,
         alnLen: alnLenSA,
         leftClip: lc,
-        rightClip: rc
+        rightClip: rc,
+        sequence: seq
       });
     }
   }

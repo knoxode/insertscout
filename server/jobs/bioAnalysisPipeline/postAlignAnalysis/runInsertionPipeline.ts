@@ -5,9 +5,11 @@ import { runAlignmentBAM } from "../combineReferences/buildCombinedAlignmentBAM"
 
 import { streamSamSegments } from "../generalHelpers/parseSAM";
 import { classifyReads } from "./classifyReads";
+import { classifyReadsBorderMode } from "./classifyReadsBorderMode";
 
 import type { ExtractOpts } from "../types";
-import type { RunInsertionPipelineParams, RunInsertionPipelineResult } from "./types";
+import type { RunInsertionPipelineParams, RunInsertionPipelineResult, InsertionDetectionMode } from "./types";
+import { identInsertLoc } from "./identifyInsertionLoc";
 
 
 export async function runInsertionPipeline({
@@ -16,18 +18,50 @@ export async function runInsertionPipeline({
   readsFastqPath,
   workspacePath,
   threads,
+  mode,
   extractOpts = {}
 }: RunInsertionPipelineParams): Promise<RunInsertionPipelineResult> {
 
   // ----------------------------------------------------
-  // 1️⃣ Build combined reference (genome + rotated TI_PLASMID)
+  // 1️⃣ Build reference (conditional on mode)
   // ----------------------------------------------------
 
-  const combined = await BuildCombinedReference({
-    genomeFastaPath,
-    assemblyFastaPath: plasmidAssemblyPath,
-    workspacePath
-  });
+  let referencePath: string;
+
+  let plasmidMetadata: {
+    cassetteLength: number;
+    originalPlasmidLength: number;
+    backboneStart: number;
+    plasmidRotationOffset: number;
+  } | null = null;
+
+  if (mode === "plasmid_assembly") {
+
+    if (!plasmidAssemblyPath) {
+      throw new Error(
+        "plasmidAssemblyPath is required when mode === 'plasmid_assembly'"
+      );
+    }
+
+    const combined = await BuildCombinedReference({
+      genomeFastaPath,
+      assemblyFastaPath: plasmidAssemblyPath,
+      workspacePath
+    });
+
+    referencePath = combined.combinedReferencePath;
+
+    plasmidMetadata = {
+      cassetteLength: combined.cassetteLength,
+      originalPlasmidLength: combined.originalPlasmidLength,
+      backboneStart: combined.backboneStart,
+      plasmidRotationOffset: combined.plasmidRotationOffset
+    };
+
+  } else {
+    // Border-only mode → genome reference only
+    referencePath = genomeFastaPath;
+  }
 
   // ----------------------------------------------------
   // 2️⃣ Align reads → sorted, indexed BAM
@@ -37,7 +71,7 @@ export async function runInsertionPipeline({
 
   const { bamPath } = await runAlignmentBAM({
     fastqPath: readsFastqPath,
-    referencePath: combined.combinedReferencePath,
+    referencePath,
     outputPath: alignmentOutputDir,
     threads
   });
@@ -47,60 +81,92 @@ export async function runInsertionPipeline({
   // ----------------------------------------------------
 
   const resolvedOpts: Required<ExtractOpts> = {
-    minMapQ: extractOpts.minMapQ ?? 0,
+    minMapQ: extractOpts.minMapQ ?? 10,
     minAlignLength: extractOpts.minAlignLength ?? 0,
     minReadGap: extractOpts.minReadGap ?? 10,
-    softClipThreshold: extractOpts.softClipThreshold ?? 50
+    softClipThreshold: extractOpts.softClipThreshold ?? 20
   };
 
   const readMap = await streamSamSegments(bamPath, resolvedOpts);
 
-  // 🔬 DEBUG: Inspect raw plasmid alignment presence
-  let plasmidSegments = 0;
-  let readsWithPlasmid = 0;
+  // ----------------------------------------------------
+  // 🔬 Debug alignment inspection
+  // ----------------------------------------------------
 
-  for (const [, segments] of readMap.entries()) {
-    let hasPlasmid = false;
+  if (mode === "plasmid_assembly") {
+    let plasmidSegments = 0;
+    let readsWithPlasmid = 0;
 
-    for (const seg of segments) {
-      if (seg.refName === "TI_PLASMID") {
-        plasmidSegments++;
-        hasPlasmid = true;
+    for (const [, segments] of readMap.entries()) {
+      let hasPlasmid = false;
+
+      for (const seg of segments) {
+        if (seg.refName === "TI_PLASMID") {
+          plasmidSegments++;
+          hasPlasmid = true;
+        }
       }
+
+      if (hasPlasmid) readsWithPlasmid++;
     }
 
-    if (hasPlasmid) readsWithPlasmid++;
+    console.log("RAW ALIGNMENT CHECK:", {
+      totalReads: readMap.size,
+      plasmidSegments,
+      readsWithPlasmid
+    });
   }
 
-  console.log("RAW ALIGNMENT CHECK:", {
-    totalReads: readMap.size,
-    plasmidSegments,
-    readsWithPlasmid
-  });
-
   // ----------------------------------------------------
-  // 4️⃣ Classify reads using plasmid structural metadata
+  // 4️⃣ Classify reads (strategy-based)
   // ----------------------------------------------------
 
-  const classifiedReads = classifyReads(
+  let classifiedReads;
+
+  if (mode === "plasmid_assembly") {
+
+    classifiedReads = classifyReads(
+      readMap,
+      resolvedOpts,
+      {
+        cassetteStart: 0,
+        cassetteEnd: plasmidMetadata!.cassetteLength,
+        backboneStart: plasmidMetadata!.backboneStart,
+        plasmidLength: plasmidMetadata!.originalPlasmidLength
+      }
+    );
+
+  } else {
+
+    classifiedReads = classifyReadsBorderMode(
+      readMap,
+      resolvedOpts
+    );
+
+  }
+
+  // ----------------------------------------------------
+  // 5️⃣ Identify insertion loci (shared logic)
+  // ----------------------------------------------------
+
+  const insertionLoci = identInsertLoc(
     readMap,
-    resolvedOpts,
-    {
-      cassetteStart: 0,
-      cassetteEnd: combined.cassetteLength,
-      backboneStart: combined.backboneStart,
-      plasmidLength: combined.originalPlasmidLength
-    }
+    classifiedReads
   );
 
+  // ----------------------------------------------------
+  // 6️⃣ Return structured result
+  // ----------------------------------------------------
+
   return {
-    combinedReferencePath: combined.combinedReferencePath,
+    combinedReferencePath: referencePath,
     bamPath,
     classifiedReads,
 
-    plasmidRotationOffset: combined.plasmidRotationOffset,
-    cassetteLength: combined.cassetteLength,
-    originalPlasmidLength: combined.originalPlasmidLength,
-    backboneStart: combined.backboneStart
+    plasmidRotationOffset: plasmidMetadata?.plasmidRotationOffset ?? 0,
+    cassetteLength: plasmidMetadata?.cassetteLength ?? 0,
+    originalPlasmidLength: plasmidMetadata?.originalPlasmidLength ?? 0,
+    backboneStart: plasmidMetadata?.backboneStart ?? 0,
+    insertionLoci: insertionLoci
   };
 }
