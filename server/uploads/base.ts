@@ -52,7 +52,11 @@ export async function uploadFileBase(config: BaseUploadConfig) {
       userId: config.userId,
       entityId: row.id,
       originalFilename: fileData.originalName,
-      file: fileData.file,
+      source: {
+        kind: "file",
+        file: fileData.file,
+        sizeBytes: fileData.size,
+      },
     });
 
     // 3️⃣ Update row

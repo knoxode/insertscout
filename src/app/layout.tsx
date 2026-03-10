@@ -24,10 +24,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${robotoSans.variable} ${robotMono.variable} antialiased min-h-screen bg-gradient-to-br from-neutral-900 via-indigo-950/20 to-black text-neutral-100`}
-      >
-        {children}
+      <body className={`${robotoSans.variable} ${robotMono.variable} antialiased`}>
+        <div className="min-h-screen bg-gradient-to-br from-neutral-900 via-indigo-950/20 to-black text-neutral-100">
+          {children}
+        </div>
       </body>
     </html>
   );

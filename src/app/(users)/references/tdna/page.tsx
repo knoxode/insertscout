@@ -37,13 +37,6 @@ export default async function ReferenceGenomesPage() {
           <p className="text-3xl font-semibold text-white">
             {tdna.length}
           </p>
-
-          <a
-            href="/references/tdna/new"
-            className="inline-block mt-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium"
-          >
-            Add Construct
-          </a>
         </div>
       </section>
 

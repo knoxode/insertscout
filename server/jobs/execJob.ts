@@ -1,10 +1,10 @@
-import { runAlignment } from "./bioAnalysisPipeline/Alignment";
 import { claimNextJobRun, loadJobExecutionContext, markJobRunCompleted, markJobRunFailed } from "./bioAnalysisPipeline/dbTransitions";
-import filterUnmappedReads from "./bioAnalysisPipeline/filterUnmappedReads";
 import createWorkspace from "./bioAnalysisPipeline/generateTmpWorkdir";
 import { runInsertionPipeline } from "./bioAnalysisPipeline/postAlignAnalysis/runInsertionPipeline";
+import type { InsertionDetectionMode } from "./bioAnalysisPipeline/postAlignAnalysis/types";
 import { publishJobResults } from "./bioAnalysisPipeline/publishJobResults";
 import storageProvider from "@/lib/storage";
+import fs from "fs/promises";
 
 export default async function runJob({ workerId }: { workerId: string }) {
   const threads = 8;
@@ -21,26 +21,43 @@ export default async function runJob({ workerId }: { workerId: string }) {
 
     workspace = await createWorkspace(jobRun.id);
 
-    const result = runInsertionPipeline({
-      genome
+    const pipelineMode: InsertionDetectionMode = context.hasTdna ? "plasmid_assembly" : "border_sequence";
+
+    const results = await runInsertionPipeline({
+      genomeFastaPath: context.genomeFastaPath,
+      plasmidAssemblyPath: context.tdnaFastaPath,
+      readsFastqPath: context.fastqPath,
+      workspacePath: workspace,
+      threads: threads,
+      mode: pipelineMode,
 
     })
-
 
     await publishJobResults({
       storageProvider,
       jobId,
       workspacePath: workspace,
-      analysis
+      results
     });
 
-    await markJobRunCompleted(jobRun.id, {});
+    await markJobRunCompleted({
+      jobId,
+      jobRunId: jobRun.id,
+    });
   } catch (err) {
-    await markJobRunFailed();
+    await markJobRunFailed({
+      jobId: jobId,
+      jobRunId: jobRun.id,
+      errorMessage: err instanceof Error ? err.message : String(err),
+    });
     throw err;
   } finally {
     if (workspace) {
-      await fs.rm(workspace, { recursive: true, force: true });
-    }
+      try {
+        await fs.rm(workspace, { recursive: true, force: true });
+      } catch (cleanupErr) {
+        console.error(`Workspace cleanup failed for ${workspace}`, cleanupErr)
+      };
+    };
   }
 }

@@ -1,65 +1,67 @@
-import fs from "fs/promises";
-import path from "path";
+import { basename } from "path";
 import type { PublishJobResultsInput } from "./types";
-
-async function fileFromPath(filePath: string): Promise<File> {
-  const buffer = await fs.readFile(filePath);
-  return new File([buffer], path.basename(filePath));
-}
+import { walkDir } from "../workerHelpers/walkdir";
+import { Readable } from "stream";
+import { stat } from "fs/promises";
 
 export async function publishJobResults({
   storageProvider,
   jobId,
   workspacePath,
-  analysis,
+  results,
 }: PublishJobResultsInput) {
 
-  // 1️⃣ Upload primary artifacts
+  const jobArtifacts: string[] = await walkDir(workspacePath);
 
-  const filteredBamPath = path.join(workspacePath, "filtered.bam");
+  // 1: Upload primary artifacts
+  for (const artifact of jobArtifacts) {
+    const stats = await stat(artifact);
+    await storageProvider.storeFile({
+      uploadType: "job_artifact", // or better: introduce "job_artifact"
+      entityId: jobId,
+      originalFilename: basename(artifact),
+      source: { kind: "path", path: artifact, sizeBytes: stats.size }
+    });
+  };
 
-  await storageProvider.storeJobFile(
-    jobId,
-    "filtered.bam",
-    await fileFromPath(filteredBamPath)
-  );
+  // 3: Upload insertion Loci JSON
 
-  await storageProvider.storeJobFile(
-    jobId,
-    "filtered.bam.bai",
-    await fileFromPath(filteredBamPath + ".bai")
-  );
+  const insertionJson = JSON.stringify(results.insertionLoci, null, 2);
+  const insertionBuffer = Buffer.from(insertionJson);
 
-  // 2️⃣ Upload analysis outputs
+  await storageProvider.storeFile({
+    uploadType: "job_artifact",
+    entityId: jobId,
+    originalFilename: "insertionLoci.json",
+    source: { kind: "stream", stream: Readable.from(insertionBuffer), sizeBytes: insertionBuffer.length },
+  });
 
-  await storageProvider.storeJobFile(
-    jobId,
-    "peaks.json",
-    new File(
-      [JSON.stringify(analysis.peaks, null, 2)],
-      "peaks.json"
-    )
-  );
 
-  // 3️⃣ Upload manifest LAST
+  // 4: Upload manifest LAST
+  const bamFilename = basename(results.bamPath);
+  const baiFilename = `${bamFilename}.bai`;
 
   const manifest = {
     jobId,
     createdAt: new Date().toISOString(),
-    mainRegion: analysis.mainRegion,
     files: {
-      bam: "filtered.bam",
-      index: "filtered.bam.bai",
-      peaks: "peaks.json",
+      bam: bamFilename,
+      index: baiFilename,
+      insertionLoci: "insertionLoci.json",
     },
   };
 
-  await storageProvider.storeJobFile(
-    jobId,
-    "manifest.json",
-    new File(
-      [JSON.stringify(manifest, null, 2)],
-      "manifest.json"
-    )
-  );
+  const manifestJson = JSON.stringify(manifest, null, 2);
+  const manifestBuffer = Buffer.from(manifestJson);
+
+  await storageProvider.storeFile({
+    uploadType: "job_artifact",
+    entityId: jobId,
+    originalFilename: "manifest.json",
+    source: {
+      kind: "stream",
+      stream: Readable.from(manifestBuffer),
+      sizeBytes: manifestBuffer.length,
+    },
+  });
 }

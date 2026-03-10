@@ -1,9 +1,17 @@
+import type { Readable } from "stream";
+
 export type UploadType =
   | "sample"
+  | "job_artifact"
   | "genome"
   | "annotation"
   | "tdna"
   ;
+
+export type FileSource =
+  | { kind: "path"; path: string; sizeBytes: number }
+  | { kind: "stream"; stream: Readable; sizeBytes: number }
+  | { kind: "file"; file: File; sizeBytes: number };
 
 export type StoreFileInput = {
   uploadType: UploadType;
@@ -12,7 +20,7 @@ export type StoreFileInput = {
   userId?: string;
   entityId: string;
   originalFilename: string;
-  file: File;
+  source: FileSource;
 };
 
 export type StoreFileResult = {
@@ -22,12 +30,6 @@ export type StoreFileResult = {
 
 export interface StorageProvider {
   storeFile(input: StoreFileInput): Promise<StoreFileResult>;
-
-  storeJobFile(
-    jobId: string,
-    filename: string,
-    file: File
-  ): Promise<StoreFileResult>;
 }
 
 export interface StorageBackend {

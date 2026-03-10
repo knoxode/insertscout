@@ -10,11 +10,12 @@ type Props = {
   user: AuthenticatedUser;
 };
 
-export default function DraftProjectScreen({ data }: Props) {
+export default function DraftProjectScreen({ data, user }: Props) {
   return (
     <div className="space-y-10">
-
       <DraftSamplesSection
+        userId={user.id}
+        projectId={data.project.id}
         samples={data.samples}
       />
 

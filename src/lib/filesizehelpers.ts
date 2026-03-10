@@ -1,4 +1,8 @@
-export default function getHumanReadableFileSize(filesize: number, power: number) {
-  return Math.round(filesize / (1024 ^ power));
+export default function getHumanReadableFileSize(
+  filesize: number,
+  power: number
+) {
+  return Number(
+    (filesize / (1024 ** power)).toFixed(2)
+  );
 }
-

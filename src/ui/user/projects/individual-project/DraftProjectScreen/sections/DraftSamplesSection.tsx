@@ -2,6 +2,7 @@
 
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/ui/data-table/DataTable";
+import { ReferenceUploadCard } from "@/components/references/ReferenceUploadCard";
 import { Badge } from "@/components/ui/badge";
 import getHumanReadableFileSize from "@/lib/filesizehelpers";
 
@@ -14,6 +15,8 @@ type Sample = {
 };
 
 type Props = {
+  userId: string;
+  projectId: string;
   samples: Sample[];
 };
 
@@ -32,6 +35,8 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function DraftSamplesSection({
   samples,
+  projectId,
+  userId,
 }: Props) {
   const columns: ColumnDef<Sample>[] = [
     {
@@ -48,11 +53,7 @@ export default function DraftSamplesSection({
     {
       accessorKey: "fileSizeBytes",
       header: "Size",
-      cell: ({ row }) =>
-        getHumanReadableFileSize(
-          row.original.fileSizeBytes,
-          2
-        ),
+      cell: ({ row }) => `${getHumanReadableFileSize(row.original.fileSizeBytes, 2)} MB`
     },
     {
       accessorKey: "createdAt",
@@ -65,10 +66,19 @@ export default function DraftSamplesSection({
   ];
 
   return (
-    <DataTable
-      title="Samples"
-      columns={columns}
-      data={samples}
-    />
+    <>
+      <DataTable
+        title="Samples"
+        columns={columns}
+        data={samples}
+      />
+      <ReferenceUploadCard
+        userId={userId}
+        projectId={projectId}
+        uploadType="SAMPLE"
+        title="Upload New Samples"
+        description="Add new FASTQ files to be analyzed."
+      />
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import type { DraftProjectDTO } from "@/src/server/queries/getDraftProjectAggregate";
+import type { DraftProjectDTO } from "server/queries/getDraftProjectAggregate";
 
 type Props = {
   project: DraftProjectDTO["project"];
@@ -28,6 +28,26 @@ export default function ProjectHeader({ project }: Props) {
 
           {/* Right */}
           <div className="text-sm text-neutral-500 md:text-right break-all max-w-md">
+            <div className="uppercase tracking-wide text-xs text-neutral-400 mb-1">
+              Project state
+            </div>
+
+            <div className={`
+                font-mono 
+                uppercase
+                ${project.status === "DRAFT"
+                ? "text-blue-600"
+                : project.status === "ANALYSIS_RUNNING"
+                  ? "text-amber-600"
+                  : project.status === "ANALYSIS_COMPLETE"
+                    ? "text-green-600"
+                    : project.status === "ANALYSIS_FAILED"
+                      ? "text-red-600"
+                      : project.status === "ARCHIVED"
+                        ? "text-gray-400" : "text-gray-50"}
+            `}>
+              {project.status === "DRAFT" ? "In Preparation" : project.status}
+            </div>
             <div className="uppercase tracking-wide text-xs text-neutral-400 mb-1">
               Project ID
             </div>

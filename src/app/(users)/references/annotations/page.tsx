@@ -39,13 +39,6 @@ export default async function ReferenceGenomesPage() {
           <p className="text-3xl font-semibold text-white">
             {annotations.length}
           </p>
-
-          <a
-            href="/references/annotations/new"
-            className="inline-block mt-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium"
-          >
-            Add Annotation
-          </a>
         </div>
       </section>
 

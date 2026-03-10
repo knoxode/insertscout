@@ -71,7 +71,7 @@ export type InsertionDetectionMode =
 
 export interface RunInsertionPipelineParams {
   genomeFastaPath: string;
-  plasmidAssemblyPath?: string;
+  plasmidAssemblyPath?: string | null;
   readsFastqPath: string;
   workspacePath: string;
   threads: number;

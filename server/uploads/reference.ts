@@ -135,12 +135,5 @@ export async function uploadReference(
           throw new Error(`Unhandled reference upload type: ${type}`);
       }
     },
-
-    revalidate:
-      type === "GENOME_FASTA"
-        ? "/references/genome"
-        : type === "GENOME_ANNOTATION"
-          ? "/references/annotation"
-          : "/references/tdna",
   });
 }

@@ -1,8 +1,7 @@
 
 import { db } from "@/lib/db";
-import { projects, sampleUploads, jobs, jobRuns } from "@/db/schema";
+import { jobs, jobRuns } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
-
 export async function claimNextJobRun(workerId: string) {
   return db.transaction(async (tx) => {
 
@@ -56,15 +55,19 @@ export async function loadJobExecutionContext(jobId: string) {
     },
   });
 
-  if (!job) {
-    throw new Error(`Job ${jobId} not found`);
+  if (!job) { throw new Error(`Job ${jobId} not found`); };
+  const hasTdna = Boolean(job.tdnaAssemblyId);
+
+  if (hasTdna && !job.genomeAssembly_tdnaAssemblyId) {
+    throw new Error(`Job ${jobId} has tdnaAssemblyId but no associated genomeAssembly`)
   }
 
   return {
     fastqPath: job.sampleUpload.storedPath,
     genomeFastaPath: job.genomeAssembly_genomeAssemblyId.fastaPath,
-    tdnaFastaPath: job.genomeAssembly_tdnaAssemblyId.fastaPath,
+    tdnaFastaPath: hasTdna ? job.genomeAssembly_tdnaAssemblyId?.fastaPath ?? null : null,
     annotationPath: job.genomeAnnotation?.annotationPath ?? null,
+    hasTdna: hasTdna,
     parameters: job.parametersJson,
   };
 }
@@ -101,10 +104,12 @@ export async function markJobRunFailed({
   jobId,
   jobRunId,
   exitCode,
+  errorMessage,
 }: {
   jobId: string;
   jobRunId: string;
   exitCode?: number;
+  errorMessage?: string;
 }) {
   return db.transaction(async (tx) => {
     const now = new Date();
@@ -114,6 +119,7 @@ export async function markJobRunFailed({
         status: "FAILED",
         finishedAt: now,
         exitCode: exitCode ?? 1,
+        errorMessage: errorMessage ?? null, // if column exists
       })
       .where(eq(jobRuns.id, jobRunId));
 
@@ -125,3 +131,4 @@ export async function markJobRunFailed({
       .where(eq(jobs.id, jobId));
   });
 }
+

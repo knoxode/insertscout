@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { uploadReference } from "@/server/uploads/reference";
-import type { ReferenceUploadType } from "@/server/uploads/reference";
+import { uploadReference } from "server/uploads/reference";
+import type { ReferenceUploadType } from "server/uploads/reference";
 
 export async function POST(req: NextRequest) {
   try {

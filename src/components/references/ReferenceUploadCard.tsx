@@ -2,22 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
+type UploadType = "GENOME_FASTA" | "GENOME_ANNOTATION" | "TDNA_FASTA" | "SAMPLE";
 
-type UploadType = "GENOME_FASTA" | "GENOME_ANNOTATION" | "TDNA_FASTA";
+import { useRouter } from "next/navigation";
 
 export function ReferenceUploadCard({
   userId,
+  projectId,
   uploadType,
   title,
   description,
   assemblies = [],
 }: {
-  userId: string;
+  userId?: string;
+  projectId?: string;
   uploadType: UploadType;
   title: string;
   description: string;
   assemblies?: { id: string, name: string, version: string }[];
 }) {
+  const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +38,14 @@ export function ReferenceUploadCard({
     if (!files.length) {
       setError("Please select at least one file.");
       return false;
+    }
+
+    if (uploadType === "SAMPLE") {
+      if (!projectId) {
+        setError("Missing Project Context.");
+        return false;
+      };
+      return true;
     }
 
     if (!name.trim()) {
@@ -65,51 +77,77 @@ export function ReferenceUploadCard({
 
     try {
       const form = new FormData();
-      form.append("userId", userId);
-      form.append("type", uploadType);
 
-      form.append("meta.name", name);
-      form.append("meta.version", version);
+      if (uploadType === "SAMPLE") {
+        if (!userId) {
+          throw new Error("No userId provided.");
+        }
 
-      // Species only applies to genome assemblies
-      if (uploadType === "GENOME_FASTA" && species.trim()) {
-        form.append("meta.species", species);
+        form.append("userId", userId);
+        if (!projectId) {
+          throw new Error("No projectId provided.");
+        }
+
+        form.append("projectId", projectId);
+        form.append("type", "SAMPLE"); // optional but recommended
+
+        for (const f of files) {
+          form.append("files", f);
+        }
+
+        const res = await fetch("/api/projects/upload-sample", {
+          method: "POST",
+          body: form,
+        });
+
+        if (!res.ok) {
+          const json = await res.json();
+          throw new Error(json?.message || "Upload failed");
+        }
+
+        router.refresh();
+      } else {
+        // REFERENCE FLOW (existing logic)
+        if (!userId) {
+          throw new Error("No userId provided.")
+        }
+        form.append("userId", userId);
+        form.append("type", uploadType);
+        form.append("meta.name", name);
+        form.append("meta.version", version);
+
+        if (uploadType === "GENOME_FASTA" && species.trim()) {
+          form.append("meta.species", species);
+        }
+
+        if (uploadType === "GENOME_ANNOTATION") {
+          form.append("meta.assemblyId", assemblyId!);
+        }
+
+        for (const f of files) {
+          form.append("files", f);
+        }
+
+        const res = await fetch("/api/upload-reference", {
+          method: "POST",
+          body: form,
+        });
+
+        if (!res.ok) {
+          const json = await res.json();
+          throw new Error(json?.message || "Upload failed");
+        }
+
+        router.refresh();
       }
 
-      if (uploadType === "GENOME_ANNOTATION") {
-        form.append("meta.assemblyId", assemblyId!);
-      }
-
-      for (const f of files) {
-        form.append("files", f);
-      }
-
-      const res = await fetch("/api/upload-reference", {
-        method: "POST",
-        body: form,
-      });
-
-      const text = await res.text();
-      let json;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        json = { raw: text };
-      }
-
-      if (!res.ok) {
-        console.error("Upload error:", json);
-        throw new Error(json?.message || "Upload failed");
-      }
-
-      // Reset form
+      // Reset state
       setFiles([]);
       setName("");
       setVersion("v1");
       setSpecies("");
       setAssemblyId(null);
     } catch (err: any) {
-      console.error(err);
       setError(err.message || "Upload failed");
     } finally {
       setLoading(false);
@@ -120,7 +158,7 @@ export function ReferenceUploadCard({
      Render
      ================================================ */
   return (
-    <section className="card border-dashed border-2 border-neutral-700 p-8 rounded-2xl space-y-6">
+    <section className="card border-2 border-neutral-700 p-8 rounded-2xl space-y-6">
       <div className="flex items-center gap-3">
         <ArrowUpTrayIcon className="w-6 h-6 text-indigo-400" />
         <h3 className="text-xl font-semibold text-white">{title}</h3>
@@ -129,31 +167,35 @@ export function ReferenceUploadCard({
       <p className="text-neutral-400 max-w-xl">{description}</p>
 
       {/* Core metadata */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Name"
-          className="input"
-        />
+      {uploadType !== "SAMPLE" && (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Name"
+              className="input"
+            />
 
-        <input
-          value={version}
-          onChange={(e) => setVersion(e.target.value)}
-          placeholder="Version (e.g. v1)"
-          className="input"
-        />
+            <input
+              value={version}
+              onChange={(e) => setVersion(e.target.value)}
+              placeholder="Version (e.g. v1)"
+              className="input"
+            />
 
-        {/* Species only for genome assemblies */}
-        {uploadType === "GENOME_FASTA" && (
-          <input
-            value={species}
-            onChange={(e) => setSpecies(e.target.value)}
-            placeholder="Species (optional)"
-            className="input"
-          />
-        )}
-      </div>
+            {/* Species only for genome assemblies */}
+            {uploadType === "GENOME_FASTA" && (
+              <input
+                value={species}
+                onChange={(e) => setSpecies(e.target.value)}
+                placeholder="Species (optional)"
+                className="input"
+              />
+            )}
+          </div>
+        </>
+      )}
 
       {/* Annotation-specific assembly selector */}
       {uploadType === "GENOME_ANNOTATION" && (

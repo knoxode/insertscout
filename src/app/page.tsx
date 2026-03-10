@@ -3,7 +3,7 @@ import BrandHeader from "@/ui/brand/BrandHeader";
 
 export default function Home() {
   return (
-    <div className="flex items-center justify-center px-6">
+    <div className="flex min-h-screen items-center justify-center px-6">
       <div className="max-w-2xl w-full text-center space-y-12">
 
         {/* Logo + Name + Subtitle */}

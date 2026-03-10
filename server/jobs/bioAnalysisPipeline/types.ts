@@ -1,4 +1,5 @@
 import type { StorageProvider } from "@/lib/storage/types";
+import { CollapsedBreakpoint, RunInsertionPipelineResult } from "./postAlignAnalysis/types";
 
 export interface PlasmidStructure {
   cassetteStart: number;   // typically 0 after rotation
@@ -79,53 +80,34 @@ export type JobAnalysisResult = SimpleAnalysisResult | AdvancedAnalysisResult;
 
 /* -------------------- Simple mode (backwards-compatible) -------------------- */
 export type SimpleAnalysisResult = {
-  /** Core region that triggered the simple detection (same as your existing mainRegion) */
-  mainRegion: {
-    chr: string;
-    start: number;
-    end: number;
-    readCount: number;
-    orientation: "LB" | "RB" | "unknown";
-  };
+  mode: "simple";
 
-  /** Peak calls from the simple detector (kept as any[] for now; prefer to tighten later) */
-  peaks: any[];
+  combinedReferencePath: string;
+  bamPath: string;
 
-  /** Simple numeric metrics summary */
+  insertionLoci: CollapsedBreakpoint[];
+
   metrics?: Record<string, number>;
-
-  /** Optional lightweight list of supportive read starts (for quick downstream QC) */
-  readStarts?: ReadStart[];
 };
 
 /* -------------------- Advanced mode (graph-based) -------------------- */
 export type AdvancedAnalysisResult = {
-  mainRegion?: {
-    chr: string;
-    start: number;
-    end: number;
-    readCount: number;
-    orientation: "LB" | "RB" | "unknown";
+  mode: "advanced";
+
+  combinedReferencePath: string;
+  bamPath: string;
+
+  insertionLoci: CollapsedBreakpoint[];
+
+  plasmidStructure: {
+    cassetteLength: number;
+    backboneStart: number;
+    plasmidLength: number;
+    plasmidRotationOffset: number;
   };
 
-  insertionEvents: InsertionEvent[];
-  miniContigs: MiniContig[];
-  graph?: AssemblyGraph;
-
-  assemblyMetrics?: {
-    n50?: number;
-    medianContigLength?: number;
-    totalAssembledBases?: number;
-    numContigs?: number;
-    graphNodeCount?: number;
-    graphEdgeCount?: number;
-    runtimeSeconds?: number;
-    [k: string]: number | undefined;
-  };
-
-  /** Lightweight structural diagnostics */
-  metrics?: Record<string, number>;
   structuralMetrics?: StructuralMetrics;
+  assemblyMetrics?: Record<string, number>;
 };
 /* -------------------- Supporting subtypes -------------------- */
 
@@ -205,5 +187,5 @@ export type PublishJobResultsInput = {
   storageProvider: StorageProvider;
   jobId: string;
   workspacePath: string;
-  analysis: JobAnalysisResult;
+  results: RunInsertionPipelineResult;
 };

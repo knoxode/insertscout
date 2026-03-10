@@ -303,6 +303,7 @@ export const jobRuns = pgTable(
     startedAt: timestamp("started_at").defaultNow().notNull(),
     finishedAt: timestamp("finished_at"),
     heartbeatAt: timestamp("heartbeat_at").defaultNow().notNull(),
+    errorMessage: text("error_message"),
     exitCode: integer("exit_code"),
     logPath: text("log_path"),
   }

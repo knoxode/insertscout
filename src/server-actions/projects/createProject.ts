@@ -1,10 +1,10 @@
 "use server";
 
-import { db } from "@/src/lib/db";
-import { projects } from "@/src/db/schema";
-import { getCurrentUser } from "@/src/server-actions/auth/getCurrentUser";
+import { db } from "@/lib/db";
+import { projects } from "@/db/schema";
+import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
 import { redirect } from "next/navigation";
-import { validateCreateProject, } from "@/src/server/projects/validation";
+import { validateCreateProject, } from "server/projects/validation";
 
 export async function createProjectAction(formData: FormData) {
   const user = await getCurrentUser();

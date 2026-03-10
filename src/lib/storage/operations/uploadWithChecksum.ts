@@ -1,12 +1,17 @@
 import crypto from "crypto";
-import { Transform } from "stream";
-import type { StorageBackend } from "@/lib/storage/types";
+import { Transform, Readable } from "stream";
+import { createReadStream } from "fs";
+import type { FileSource, StorageBackend } from "@/lib/storage/types";
 
 export async function uploadWithChecksum(
   backend: StorageBackend,
-  file: File,
+  source: FileSource,
   destTemp: string
 ): Promise<{ checksum: string }> {
+  if (!backend.uploadStream) {
+    throw new Error("Backend does not support stream uploads");
+  }
+
   const hash = crypto.createHash("sha256");
 
   const hashTransform = new Transform({
@@ -20,26 +25,34 @@ export async function uploadWithChecksum(
     },
   });
 
-  const maybeStream = (file as any).stream?.();
+  let stream: Readable;
 
-  if (maybeStream && typeof maybeStream.pipe === "function") {
-    if (!backend.uploadStream)
-      throw new Error("Backend does not support stream uploads");
+  switch (source.kind) {
+    case "path":
+      stream = createReadStream(source.path);
+      break;
 
-    await backend.uploadStream(destTemp, maybeStream.pipe(hashTransform));
-  } else {
-    const buffer = Buffer.from(await file.arrayBuffer());
-    hash.update(buffer);
+    case "stream":
+      stream = source.stream;
+      break;
 
-    if (backend.uploadBuffer) {
-      await backend.uploadBuffer(destTemp, buffer);
-    } else if (backend.uploadStream) {
-      const { Readable } = await import("stream");
-      await backend.uploadStream(destTemp, Readable.from(buffer));
-    } else {
-      throw new Error("Backend lacks uploadStream and uploadBuffer");
+    case "file": {
+      const maybeStream = (source.file as any).stream?.();
+
+      if (maybeStream && typeof maybeStream.pipe === "function") {
+        stream = maybeStream;
+      } else {
+        const buffer = Buffer.from(await source.file.arrayBuffer());
+        stream = Readable.from(buffer);
+      }
+      break;
     }
+
+    default:
+      throw new Error("Unsupported FileSource variant");
   }
+
+  await backend.uploadStream(destTemp, stream.pipe(hashTransform));
 
   return { checksum: hash.digest("hex") };
 }

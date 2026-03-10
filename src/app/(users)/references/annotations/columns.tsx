@@ -1,7 +1,7 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import type { GenomeAnnotationRow } from "@/server/queries/referenceAnnotationRows";
+import type { GenomeAnnotationRow } from "server/queries/referenceAnnotationRows";
 import { Badge } from "@/components/ui/badge";
 
 export const annotationColumns: ColumnDef<GenomeAnnotationRow>[] = [
