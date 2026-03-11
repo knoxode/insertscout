@@ -32,6 +32,7 @@ export type StoreFileResult = {
 export interface StorageProvider {
   storeFile(input: StoreFileInput): Promise<StoreFileResult>;
   materializeToLocalPath(storedPath: string): Promise<string>;
+  readText(storedPath: string): Promise<string>
 }
 
 export interface StorageBackend {

@@ -12,6 +12,7 @@ import { finalizeUpload } from "./operations/finalizeUpload";
 import { writeMetadata } from "./operations/writeMetadata";
 
 import path from "path";
+import fs from "fs/promises";
 
 export class BaseStorageProvider implements StorageProvider {
   constructor(
@@ -72,5 +73,23 @@ export class BaseStorageProvider implements StorageProvider {
     });
 
     return absolute;
+  }
+
+
+  async readText(storedPath: string): Promise<string> {
+    const exists = await this.backend.exists(storedPath);
+    if (!exists) {
+      throw new Error(`Stored file does not exist: ${storedPath}`);
+    }
+
+    // If backend can give absolute path (local filesystem)
+    if (this.backend.getAbsolutePath) {
+      const absolute = this.backend.getAbsolutePath(storedPath);
+      return fs.readFile(absolute, "utf8");
+    }
+
+    // Otherwise fallback: materialize locally first
+    const localPath = await this.materializeToLocalPath(storedPath);
+    return fs.readFile(localPath, "utf8");
   }
 }

@@ -22,7 +22,7 @@ export const annotationFormat = pgEnum("annotation_format", ["GTF", "GFF3", "BED
 export const artifactType = pgEnum("artifact_type", ["BAM", "BAI", "INSERTION_JSON", "MANIFEST", "LOG", "OTHER",]);
 export const assemblyKind = pgEnum("assembly_kind", ["GENOME", "TDNA"]);
 export const jobRunStatus = pgEnum("job_run_status", ["RUNNING", "FAILED", "COMPLETED"]);
-export const jobStatus = pgEnum("job_status", ["PENDING", "RUNNING", "FAILED", "COMPLETED"]);
+export const jobStatus = pgEnum("job_status", ["RETRYING", "PENDING", "RUNNING", "FAILED", "COMPLETED"]);
 export const projectStatus = pgEnum("project_status", ["ARCHIVED", "DRAFT", "ANALYSIS_RUNNING", "ANALYSIS_COMPLETE", "ANALYSIS_FAILED"]);
 export const referenceProvenance = pgEnum("reference_provenance", ["SYSTEM", "USER", "EXTERNAL"]);
 export const referenceScope = pgEnum("reference_scope", ["GLOBAL", "PRIVATE"]);
@@ -136,6 +136,9 @@ export const projects = pgTable(
       .notNull(),
 
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    completedAt: timestamp("completed_at"),
+
+    failedAt: timestamp("failed_at"),
   },
   (table) => [index("idx_projects_user_id").on(table.userId)]
 );

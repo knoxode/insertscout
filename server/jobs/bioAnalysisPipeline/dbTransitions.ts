@@ -102,7 +102,7 @@ export async function markJobRunCompleted({
   return db.transaction(async (tx) => {
     const now = new Date();
 
-    // 1️⃣ Mark run complete
+    // 1️⃣ Mark run completed
     await tx.update(jobRuns)
       .set({
         status: "COMPLETED",
@@ -111,49 +111,52 @@ export async function markJobRunCompleted({
       })
       .where(eq(jobRuns.id, jobRunId));
 
-    // 2️⃣ Mark job complete and get projectId
+    // 2️⃣ Mark job completed
     const [job] = await tx.update(jobs)
       .set({
         status: "COMPLETED",
         finishedAt: now,
       })
       .where(eq(jobs.id, jobId))
-      .returning({
-        projectId: jobs.projectId,
-      });
+      .returning({ projectId: jobs.projectId });
 
     const projectId = job.projectId;
 
-    // 3️⃣ Check if any jobs still active
+    // 3️⃣ Check for remaining active jobs
     const activeJob = await tx.query.jobs.findFirst({
       where: and(
         eq(jobs.projectId, projectId),
         or(
           eq(jobs.status, "PENDING"),
-          eq(jobs.status, "RUNNING")
-        )
+          eq(jobs.status, "RETRYING"),
+          eq(jobs.status, "RUNNING"),
+        ),
       ),
     });
 
-    if (activeJob) {
-      return; // Still work remaining
-    }
+    if (activeJob) return;
 
     // 4️⃣ If no active jobs remain, check for failures
     const failedJob = await tx.query.jobs.findFirst({
       where: and(
         eq(jobs.projectId, projectId),
-        eq(jobs.status, "FAILED")
+        eq(jobs.status, "FAILED"),
       ),
     });
 
     if (failedJob) {
       await tx.update(projects)
-        .set({ status: "ANALYSIS_FAILED" })
+        .set({
+          status: "ANALYSIS_FAILED",
+          failedAt: now,
+        })
         .where(eq(projects.id, projectId));
     } else {
       await tx.update(projects)
-        .set({ status: "ANALYSIS_COMPLETE" })
+        .set({
+          status: "ANALYSIS_COMPLETE",
+          completedAt: now,
+        })
         .where(eq(projects.id, projectId));
     }
   });
@@ -164,16 +167,18 @@ export async function markJobRunFailed({
   jobRunId,
   exitCode,
   errorMessage,
+  isFinalAttempt,
 }: {
   jobId: string;
   jobRunId: string;
   exitCode?: number;
   errorMessage?: string;
+  isFinalAttempt: boolean;
 }) {
   return db.transaction(async (tx) => {
     const now = new Date();
 
-    // 1️⃣ Mark run failed
+    // 1️⃣ Mark this run failed (attempt-level)
     await tx.update(jobRuns)
       .set({
         status: "FAILED",
@@ -183,45 +188,51 @@ export async function markJobRunFailed({
       })
       .where(eq(jobRuns.id, jobRunId));
 
-    // 2️⃣ Mark job failed and retrieve projectId
+    if (!isFinalAttempt) {
+      // 2️⃣ Logical job not failed yet — retry pending
+      await tx.update(jobs)
+        .set({
+          status: "RETRYING",
+          finishedAt: null, // clear terminal timestamp
+        })
+        .where(eq(jobs.id, jobId));
+
+      return; // project state unchanged
+    }
+
+    // 3️⃣ Retry budget exhausted → job truly failed
     const [job] = await tx.update(jobs)
       .set({
         status: "FAILED",
         finishedAt: now,
       })
       .where(eq(jobs.id, jobId))
-      .returning({
-        projectId: jobs.projectId,
-      });
+      .returning({ projectId: jobs.projectId });
 
-    // 3️⃣ Immediately fail the project
+    const projectId = job.projectId;
+
+    // 4️⃣ Check if all jobs are terminal
+    const activeJob = await tx.query.jobs.findFirst({
+      where: and(
+        eq(jobs.projectId, projectId),
+        or(
+          eq(jobs.status, "PENDING"),
+          eq(jobs.status, "RUNNING"),
+          eq(jobs.status, "RETRYING"),
+        )
+      ),
+    });
+
+    if (activeJob) {
+      return;
+    }
+
+    // 5️⃣ At least one job FAILED → project fails
     await tx.update(projects)
       .set({
         status: "ANALYSIS_FAILED",
+        failedAt: now,
       })
-      .where(eq(projects.id, job.projectId));
+      .where(eq(projects.id, projectId));
   });
-}
-
-export async function insertArtifactsForRun({
-  jobRunId,
-  artifactList,
-}: {
-  jobRunId: string;
-  artifactList: {
-    type: ArtifactType;
-    path: string;
-    sizeBytes?: number;
-  }[];
-}) {
-  if (artifactList.length === 0) return;
-
-  await db.insert(artifacts).values(
-    artifactList.map((a) => ({
-      jobRunId,
-      type: a.type,
-      path: a.path,
-      sizeBytes: a.sizeBytes ?? null,
-    }))
-  );
 }

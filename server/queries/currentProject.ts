@@ -5,6 +5,20 @@ import { and, eq } from "drizzle-orm";
 import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
 import { redirect } from "next/navigation";
 
+export async function getProjectStatus(projectId: string, userId: string) {
+  const project = await db.query.projects.findFirst({
+    where: eq(projects.id, projectId),
+  });
+
+  if (!project) throw new Error("Project not found");
+  if (project.userId !== userId) throw new Error("Unauthorized");
+
+  return {
+    id: project.id,
+    status: project.status,
+  };
+}
+
 export default async function currentProjectInfo(projectId: string) {
   const user = await getCurrentUser();
 

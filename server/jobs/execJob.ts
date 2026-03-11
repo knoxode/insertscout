@@ -1,25 +1,22 @@
 import { startJobRun, loadJobExecutionContext, markJobRunCompleted, markJobRunFailed, insertArtifactsForRun } from "./bioAnalysisPipeline/dbTransitions";
 import createWorkspace from "./bioAnalysisPipeline/generateTmpWorkdir";
 import { runInsertionPipeline } from "./bioAnalysisPipeline/postAlignAnalysis/runInsertionPipeline";
-import type { InsertionDetectionMode } from "./bioAnalysisPipeline/postAlignAnalysis/types";
 import { publishJobResults } from "./bioAnalysisPipeline/publishJobResults";
 import storageProvider from "@/lib/storage";
 import fs from "fs/promises";
 
-async function assertExists(p: string, name: string) {
-  try {
-    await fs.stat(p);
-  } catch (err) {
-    throw new Error(`${name} not found at resolved path: ${p}`);
-  }
-}
+import type { InsertionDetectionMode } from "./bioAnalysisPipeline/postAlignAnalysis/types";
+import type { Job as BullJob } from "bullmq";
+
 
 export default async function runJob({
   workerId,
   jobId,
+  bullJob,
 }: {
   workerId: string;
   jobId: string;
+  bullJob: BullJob;
 }) {
   const threads = 8;
   let workspace: string | null = null;
@@ -87,11 +84,13 @@ export default async function runJob({
     });
 
   } catch (err) {
+    const isFinalAttempt = bullJob.attemptsMade >= (bullJob.opts.attempts ?? 1);
     await markJobRunFailed({
       jobId,
       jobRunId: jobRun.id,
       errorMessage:
         err instanceof Error ? err.stack ?? err.message : String(err),
+      isFinalAttempt
     });
 
     throw err; // allow BullMQ retry logic

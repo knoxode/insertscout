@@ -20,7 +20,11 @@ export function buildStoragePath(input: StoreFileInput) {
       : "";
 
   const safeExt = ext.replace(/[^a-zA-Z0-9.]/g, "");
-  const storedFilename = `${input.entityId}${safeExt}`;
+  const sanitizedOriginal = sanitizeSegment(
+    input.originalFilename || `${input.entityId}${safeExt}`
+  );
+
+  const storedFilename = sanitizedOriginal;
 
   const tempFilename = `${storedFilename}${TMP_SUFFIX}-${crypto
     .randomBytes(6)
