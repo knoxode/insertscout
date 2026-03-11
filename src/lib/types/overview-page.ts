@@ -29,26 +29,16 @@ export type ProjectSummary = {
 };
 
 export type RecentJobRow = {
-  jobId: string;
-  sampleUploadId: string;
-  projectId: string;
-  projectName: string | null;
-  tdnaAssemblyId: string | null;
-  genomeAssemblyId: string | null;
-  annotationId: string | null;
-  parametersJson: any;
-  priority: number;
-  jobCreatedAt: string; // ISO
+  jobId: string
 
-  // latest run (may be null)
-  runId: string | null;
-  runStatus: string | null;
-  runWorkerId: string | null;
-  runStartedAt: string | null;
-  runFinishedAt: string | null;
-  runDurationSeconds: number | null;
-  runExitCode: number | null;
-  runLogPath: string | null;
-  runArtifactsCount: number;
-};
+  sampleName: string
+  projectName: string
+
+  runStatus: string | null
+  runStartedAt: string | null
+  runFinishedAt: string | null
+  runDurationSeconds: number | null
+
+  runArtifactsCount: number
+}
 

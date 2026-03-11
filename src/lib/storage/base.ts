@@ -11,15 +11,13 @@ import { uploadWithChecksum } from "./operations/uploadWithChecksum";
 import { finalizeUpload } from "./operations/finalizeUpload";
 import { writeMetadata } from "./operations/writeMetadata";
 
+import path from "path";
+
 export class BaseStorageProvider implements StorageProvider {
   constructor(
     private backend: StorageBackend,
     private storageBase = DEFAULT_STORAGE_BASE
   ) { }
-
-  async resolveAbsolutePath(storedPath: string): Promise<string> {
-    return this.storageBase + storedPath;
-  }
 
   async storeFile(input: StoreFileInput): Promise<StoreFileResult> {
     const { destFinal, destTemp, storedFilename } =
@@ -48,6 +46,31 @@ export class BaseStorageProvider implements StorageProvider {
     });
 
 
+
+
     return { storedPath: destFinal, checksum };
+  }
+  async materializeToLocalPath(storedPath: string): Promise<string> {
+    // Normalize storedPath to POSIX-style key
+    const key = storedPath.replace(/^\/+/, "");
+
+    // Resolve absolute path relative to storage base
+    const absolute = path.resolve(
+      this.storageBase,
+      ...key.split("/")
+    );
+
+    // Fail fast if missing
+    const exists = await this.backend.exists(storedPath);
+    if (!exists) {
+      throw new Error(`Stored file does not exist: ${storedPath}`);
+    }
+
+    console.info("[storage] materialized", {
+      storedPath,
+      absolutePath: absolute,
+    });
+
+    return absolute;
   }
 }

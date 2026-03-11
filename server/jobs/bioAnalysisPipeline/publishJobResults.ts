@@ -4,23 +4,47 @@ import { walkDir } from "../workerHelpers/walkdir";
 import { Readable } from "stream";
 import { stat } from "fs/promises";
 
+import type { PublishedArtifact } from "./dbHelpers/classifyArtifact";
+import { classifyArtifact } from "./dbHelpers/classifyArtifact";
+import { artifactType } from "@/db";
+
 export async function publishJobResults({
   storageProvider,
   jobId,
+  jobRunId,
   workspacePath,
   results,
-}: PublishJobResultsInput) {
+  projectId,
+}: PublishJobResultsInput): Promise<PublishedArtifact[]> {
 
   const jobArtifacts: string[] = await walkDir(workspacePath);
+  const published: PublishedArtifact[] = [];
 
   // 1: Upload primary artifacts
   for (const artifact of jobArtifacts) {
     const stats = await stat(artifact);
-    await storageProvider.storeFile({
-      uploadType: "job_artifact", // or better: introduce "job_artifact"
+
+    console.info("[publishJobResults] uploading artifact", {
+      jobId,
+      jobRunId,
+      projectId,
+      path: artifact,
+      size: stats.size,
+    });
+
+    const storeResult = await storageProvider.storeFile({
+      uploadType: "job_artifact",
       entityId: jobId,
+      jobRunId,
+      projectId,
       originalFilename: basename(artifact),
       source: { kind: "path", path: artifact, sizeBytes: stats.size }
+    });
+
+    published.push({
+      type: classifyArtifact(basename(artifact)),
+      path: storeResult.storedPath,
+      sizeBytes: stats.size,
     });
   };
 
@@ -29,12 +53,22 @@ export async function publishJobResults({
   const insertionJson = JSON.stringify(results.insertionLoci, null, 2);
   const insertionBuffer = Buffer.from(insertionJson);
 
-  await storageProvider.storeFile({
+  console.info("[publishJobResults] uploading insertionLoci.json", { jobId, jobRunId, size: insertionBuffer.length });
+
+  const insertionStoreResult = await storageProvider.storeFile({
     uploadType: "job_artifact",
     entityId: jobId,
+    jobRunId,
+    projectId,
     originalFilename: "insertionLoci.json",
     source: { kind: "stream", stream: Readable.from(insertionBuffer), sizeBytes: insertionBuffer.length },
   });
+
+  published.push({
+    type: classifyArtifact("insertionLoci.json"),
+    path: insertionStoreResult.storedPath,
+    sizeBytes: insertionBuffer.length
+  })
 
 
   // 4: Upload manifest LAST
@@ -54,9 +88,13 @@ export async function publishJobResults({
   const manifestJson = JSON.stringify(manifest, null, 2);
   const manifestBuffer = Buffer.from(manifestJson);
 
-  await storageProvider.storeFile({
+  console.info("[publishJobResults] uploading manifest.json", { jobId, jobRunId, size: manifestBuffer.length });
+
+  const manifestStoreResult = await storageProvider.storeFile({
     uploadType: "job_artifact",
     entityId: jobId,
+    jobRunId,
+    projectId,
     originalFilename: "manifest.json",
     source: {
       kind: "stream",
@@ -64,4 +102,11 @@ export async function publishJobResults({
       sizeBytes: manifestBuffer.length,
     },
   });
+
+  published.push({
+    type: classifyArtifact("manifest.json"),
+    path: manifestStoreResult.storedPath,
+    sizeBytes: manifestBuffer.length
+  })
+  return published;
 }

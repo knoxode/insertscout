@@ -42,8 +42,6 @@ export type ReadStart = {
   strand: "+" | "-";
 };
 
-/* --- analysis contract --- */
-
 export type AnalysisMode = "simple" | "advanced";
 
 export type AnalysisCoordinatorInput =
@@ -72,13 +70,8 @@ export type StructuralMetrics = {
   simpleInsertions: number;
 };
 
-/**
- * The top-level JobAnalysisResult is a discriminated union.
- * Consumers switch on `mode` ("simple" | "advanced").
- */
 export type JobAnalysisResult = SimpleAnalysisResult | AdvancedAnalysisResult;
 
-/* -------------------- Simple mode (backwards-compatible) -------------------- */
 export type SimpleAnalysisResult = {
   mode: "simple";
 
@@ -90,7 +83,6 @@ export type SimpleAnalysisResult = {
   metrics?: Record<string, number>;
 };
 
-/* -------------------- Advanced mode (graph-based) -------------------- */
 export type AdvancedAnalysisResult = {
   mode: "advanced";
 
@@ -155,37 +147,11 @@ export type MiniContig = {
   }>;
 };
 
-export type AssemblyGraph = {
-  nodes: GraphNode[];
-  edges: GraphEdge[];
-};
-
-export type GraphNode = {
-  id: string; // read id or contig id
-  type: "read" | "miniContig" | "referenceSegment";
-  refName?: string; // if mapped
-  refStart?: number;
-  refEnd?: number;
-  clippedSide?: "left" | "right" | null;
-  seqLen?: number;
-  meta?: Record<string, any>;
-};
-
-export type GraphEdge = {
-  id: string;
-  from: string; // node id
-  to: string;   // node id
-  overlapLen: number;
-  identityPct?: number;
-  score?: number;
-  evidenceReads?: number;
-  meta?: Record<string, any>;
-};
-
-/* -------------------- Publish input stays the same (uses JobAnalysisResult) -------------------- */
 export type PublishJobResultsInput = {
   storageProvider: StorageProvider;
   jobId: string;
+  jobRunId: string;
   workspacePath: string;
   results: RunInsertionPipelineResult;
+  projectId: string;
 };

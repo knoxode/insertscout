@@ -1,34 +1,39 @@
-
 import { db } from "@/lib/db";
-import { jobs, jobRuns } from "@/db/schema";
-import { eq, sql } from "drizzle-orm";
-export async function claimNextJobRun(workerId: string) {
+import { jobs, jobRuns, projects, artifacts } from "@/db/schema";
+import { eq, and, or } from "drizzle-orm";
+import type { ArtifactType } from "./dbHelpers/classifyArtifact";
+
+export async function startJobRun({
+  jobId,
+  workerId,
+}: {
+  jobId: string;
+  workerId: string;
+}) {
   return db.transaction(async (tx) => {
 
-    // 1️⃣ Atomically select + lock + update a job
-    const jobResult = await tx.execute<{ id: string }>(sql`
-      UPDATE jobs
-      SET status = 'RUNNING',
-          started_at = now()
-      WHERE id = (
-        SELECT id
-        FROM jobs
-        WHERE status = 'PENDING'
-        ORDER BY priority DESC, created_at ASC
-        LIMIT 1
-        FOR UPDATE SKIP LOCKED
+    const updated = await tx
+      .update(jobs)
+      .set({
+        status: "RUNNING",
+        startedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(jobs.id, jobId),
+          eq(jobs.status, "PENDING")
+        )
       )
-      RETURNING id
-    `);
+      .returning({ id: jobs.id });
 
-    const jobRow = jobResult.rows[0];
-    if (!jobRow) return null;
+    if (updated.length === 0) {
+      return null;
+    }
 
-    // 2️⃣ Insert job run entry
     const [run] = await tx
       .insert(jobRuns)
       .values({
-        jobId: jobRow.id,
+        jobId,
         workerId,
         status: "RUNNING",
         startedAt: new Date(),
@@ -36,10 +41,7 @@ export async function claimNextJobRun(workerId: string) {
       })
       .returning();
 
-    return {
-      jobId: jobRow.id,
-      jobRun: run,
-    };
+    return run;
   });
 }
 
@@ -52,12 +54,27 @@ export async function loadJobExecutionContext(jobId: string) {
       genomeAssembly_genomeAssemblyId: true,
       genomeAssembly_tdnaAssemblyId: true,
       genomeAnnotation: true,
+      project: true,
     },
   });
 
-  if (!job) { throw new Error(`Job ${jobId} not found`); };
-  const hasTdna = Boolean(job.tdnaAssemblyId);
+  if (!job) {
+    throw new Error(`Job ${jobId} not found`);
+  }
 
+  if (!job.projectId) {
+    throw new Error(`Job ${jobId} missing projectId`);
+  }
+
+  if (!job.project) {
+    throw new Error(`Job ${jobId} missing project relation`);
+  }
+
+  if (!job.project.userId) {
+    throw new Error(`Project ${job.projectId} missing userId`);
+  }
+
+  const hasTdna = Boolean(job.tdnaAssemblyId);
   if (hasTdna && !job.genomeAssembly_tdnaAssemblyId) {
     throw new Error(`Job ${jobId} has tdnaAssemblyId but no associated genomeAssembly`)
   }
@@ -68,6 +85,8 @@ export async function loadJobExecutionContext(jobId: string) {
     tdnaFastaPath: hasTdna ? job.genomeAssembly_tdnaAssemblyId?.fastaPath ?? null : null,
     annotationPath: job.genomeAnnotation?.annotationPath ?? null,
     hasTdna: hasTdna,
+    projectId: job.projectId,
+    userId: job.project?.userId,
     parameters: job.parametersJson,
   };
 }
@@ -83,6 +102,7 @@ export async function markJobRunCompleted({
   return db.transaction(async (tx) => {
     const now = new Date();
 
+    // 1️⃣ Mark run complete
     await tx.update(jobRuns)
       .set({
         status: "COMPLETED",
@@ -91,12 +111,51 @@ export async function markJobRunCompleted({
       })
       .where(eq(jobRuns.id, jobRunId));
 
-    await tx.update(jobs)
+    // 2️⃣ Mark job complete and get projectId
+    const [job] = await tx.update(jobs)
       .set({
         status: "COMPLETED",
         finishedAt: now,
       })
-      .where(eq(jobs.id, jobId));
+      .where(eq(jobs.id, jobId))
+      .returning({
+        projectId: jobs.projectId,
+      });
+
+    const projectId = job.projectId;
+
+    // 3️⃣ Check if any jobs still active
+    const activeJob = await tx.query.jobs.findFirst({
+      where: and(
+        eq(jobs.projectId, projectId),
+        or(
+          eq(jobs.status, "PENDING"),
+          eq(jobs.status, "RUNNING")
+        )
+      ),
+    });
+
+    if (activeJob) {
+      return; // Still work remaining
+    }
+
+    // 4️⃣ If no active jobs remain, check for failures
+    const failedJob = await tx.query.jobs.findFirst({
+      where: and(
+        eq(jobs.projectId, projectId),
+        eq(jobs.status, "FAILED")
+      ),
+    });
+
+    if (failedJob) {
+      await tx.update(projects)
+        .set({ status: "ANALYSIS_FAILED" })
+        .where(eq(projects.id, projectId));
+    } else {
+      await tx.update(projects)
+        .set({ status: "ANALYSIS_COMPLETE" })
+        .where(eq(projects.id, projectId));
+    }
   });
 }
 
@@ -114,21 +173,55 @@ export async function markJobRunFailed({
   return db.transaction(async (tx) => {
     const now = new Date();
 
+    // 1️⃣ Mark run failed
     await tx.update(jobRuns)
       .set({
         status: "FAILED",
         finishedAt: now,
         exitCode: exitCode ?? 1,
-        errorMessage: errorMessage ?? null, // if column exists
+        errorMessage: errorMessage ?? null,
       })
       .where(eq(jobRuns.id, jobRunId));
 
-    await tx.update(jobs)
+    // 2️⃣ Mark job failed and retrieve projectId
+    const [job] = await tx.update(jobs)
       .set({
         status: "FAILED",
         finishedAt: now,
       })
-      .where(eq(jobs.id, jobId));
+      .where(eq(jobs.id, jobId))
+      .returning({
+        projectId: jobs.projectId,
+      });
+
+    // 3️⃣ Immediately fail the project
+    await tx.update(projects)
+      .set({
+        status: "ANALYSIS_FAILED",
+      })
+      .where(eq(projects.id, job.projectId));
   });
 }
 
+export async function insertArtifactsForRun({
+  jobRunId,
+  artifactList,
+}: {
+  jobRunId: string;
+  artifactList: {
+    type: ArtifactType;
+    path: string;
+    sizeBytes?: number;
+  }[];
+}) {
+  if (artifactList.length === 0) return;
+
+  await db.insert(artifacts).values(
+    artifactList.map((a) => ({
+      jobRunId,
+      type: a.type,
+      path: a.path,
+      sizeBytes: a.sizeBytes ?? null,
+    }))
+  );
+}

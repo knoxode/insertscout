@@ -19,7 +19,7 @@ import { sql } from "drizzle-orm";
    ========================= */
 
 export const annotationFormat = pgEnum("annotation_format", ["GTF", "GFF3", "BED"]);
-export const artifactType = pgEnum("artifact_type", ["TDNA_BAM", "GENOME_BAM", "LOG", "QC_REPORT", "OTHER"]);
+export const artifactType = pgEnum("artifact_type", ["BAM", "BAI", "INSERTION_JSON", "MANIFEST", "LOG", "OTHER",]);
 export const assemblyKind = pgEnum("assembly_kind", ["GENOME", "TDNA"]);
 export const jobRunStatus = pgEnum("job_run_status", ["RUNNING", "FAILED", "COMPLETED"]);
 export const jobStatus = pgEnum("job_status", ["PENDING", "RUNNING", "FAILED", "COMPLETED"]);
@@ -131,6 +131,7 @@ export const projects = pgTable(
     annotationId: uuid("annotation_id")
       .references(() => genomeAnnotations.id),
     parametersJson: jsonb("parameters_json")
+      .$type<Record<string, unknown>>()
       .default({})
       .notNull(),
 

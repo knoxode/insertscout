@@ -10,11 +10,11 @@ export default async function ProjectsPage() {
   const user = await getCurrentUser();
   const summary = await getOverviewSummary(user.id)
   const projects = await getUserProjects(user.id, { limit: 50 });
-  const jobs = await getRecentJobsForUser(user.id);
+  const { rows: jobs } = await getRecentJobsForUser(user.id);
 
 
   return (
-    <section className="flex flex-col overflow-y-auto gap-4 text-white">
+    <section className="flex flex-col gap-4 text-white">
       <div className="page-top-banner text-6xl">
         Welcome {user.name}
       </div>

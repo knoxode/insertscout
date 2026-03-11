@@ -1,4 +1,4 @@
-import { claimNextJobRun, loadJobExecutionContext, markJobRunCompleted, markJobRunFailed } from "./bioAnalysisPipeline/dbTransitions";
+import { startJobRun, loadJobExecutionContext, markJobRunCompleted, markJobRunFailed, insertArtifactsForRun } from "./bioAnalysisPipeline/dbTransitions";
 import createWorkspace from "./bioAnalysisPipeline/generateTmpWorkdir";
 import { runInsertionPipeline } from "./bioAnalysisPipeline/postAlignAnalysis/runInsertionPipeline";
 import type { InsertionDetectionMode } from "./bioAnalysisPipeline/postAlignAnalysis/types";
@@ -6,58 +6,105 @@ import { publishJobResults } from "./bioAnalysisPipeline/publishJobResults";
 import storageProvider from "@/lib/storage";
 import fs from "fs/promises";
 
-export default async function runJob({ workerId }: { workerId: string }) {
+async function assertExists(p: string, name: string) {
+  try {
+    await fs.stat(p);
+  } catch (err) {
+    throw new Error(`${name} not found at resolved path: ${p}`);
+  }
+}
+
+export default async function runJob({
+  workerId,
+  jobId,
+}: {
+  workerId: string;
+  jobId: string;
+}) {
   const threads = 8;
-
-  const claim = await claimNextJobRun(workerId);
-  if (!claim) return;
-
-  const { jobId, jobRun } = claim;
-
   let workspace: string | null = null;
+
+  // 1️⃣ Attempt to transition job → RUNNING
+  const jobRun = await startJobRun({ jobId, workerId });
+
+  if (!jobRun) {
+    return; // not in PENDING
+  }
 
   try {
     const context = await loadJobExecutionContext(jobId);
 
     workspace = await createWorkspace(jobRun.id);
 
-    const pipelineMode: InsertionDetectionMode = context.hasTdna ? "plasmid_assembly" : "border_sequence";
+    const pipelineMode: InsertionDetectionMode =
+      context.hasTdna ? "plasmid_assembly" : "border_sequence";
+
+
+    const genomeAbsolute =
+      await storageProvider.materializeToLocalPath(
+        context.genomeFastaPath
+      );
+
+    const readsAbsolute =
+      await storageProvider.materializeToLocalPath(
+        context.fastqPath
+      );
+
+    const tdnaAbsolute = context.tdnaFastaPath
+      ? await storageProvider.materializeToLocalPath(
+        context.tdnaFastaPath
+      )
+      : undefined;
 
     const results = await runInsertionPipeline({
-      genomeFastaPath: context.genomeFastaPath,
-      plasmidAssemblyPath: context.tdnaFastaPath,
-      readsFastqPath: context.fastqPath,
+      genomeFastaPath: genomeAbsolute,
+      plasmidAssemblyPath: tdnaAbsolute,
+      readsFastqPath: readsAbsolute,
       workspacePath: workspace,
-      threads: threads,
+      threads,
       mode: pipelineMode,
+    });
 
-    })
-
-    await publishJobResults({
+    const artifacts = await publishJobResults({
       storageProvider,
       jobId,
+      jobRunId: jobRun.id,
       workspacePath: workspace,
-      results
+      results,
+      projectId: context.projectId,
+    });
+
+    await insertArtifactsForRun({ jobRunId: jobRun.id, artifactList: artifacts });
+
+    console.info("[runJob] artifacts persisted", {
+      jobRunId: jobRun.id,
+      count: artifacts.length,
     });
 
     await markJobRunCompleted({
       jobId,
       jobRunId: jobRun.id,
     });
+
   } catch (err) {
     await markJobRunFailed({
-      jobId: jobId,
+      jobId,
       jobRunId: jobRun.id,
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorMessage:
+        err instanceof Error ? err.stack ?? err.message : String(err),
     });
-    throw err;
+
+    throw err; // allow BullMQ retry logic
   } finally {
     if (workspace) {
       try {
         await fs.rm(workspace, { recursive: true, force: true });
       } catch (cleanupErr) {
-        console.error(`Workspace cleanup failed for ${workspace}`, cleanupErr)
-      };
-    };
+        console.error(
+          `Workspace cleanup failed for ${workspace}`,
+          cleanupErr
+        );
+      }
+    }
   }
 }

@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 
 import { computeProjectReadiness } from "./readiness";
 import { ProjectAggregate, SampleSummary } from "./types";
+import { pipelineQueue } from "server/queue/pipelineQueue";
 
 /* =========================
    Errors
@@ -16,16 +17,20 @@ export class ProjectTransitionError extends Error {
   }
 }
 
+function assertIsRecord(
+  value: unknown
+): asserts value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid parametersJson: expected object");
+  }
+}
+
 /* =========================
    Start Analysis Transition
    ========================= */
 
-export async function startAnalysis(projectId: string) {
-  await db.transaction(async (tx) => {
-    /* -------------------------
-       1️⃣ Fetch Project (FOR UPDATE semantics via tx scope)
-    -------------------------- */
-
+export async function startAnalysis(projectId: string): Promise<string[]> {
+  const createdJobIds = await db.transaction(async (tx) => {
     const project = await tx.query.projects.findFirst({
       where: eq(projects.id, projectId),
     });
@@ -40,10 +45,6 @@ export async function startAnalysis(projectId: string) {
       );
     }
 
-    /* -------------------------
-       2️⃣ Fetch Samples
-    -------------------------- */
-
     const samples = await tx.query.sampleUploads.findMany({
       where: eq(sampleUploads.projectId, projectId),
     });
@@ -54,9 +55,7 @@ export async function startAnalysis(projectId: string) {
       deletedAt: s.deletedAt,
     }));
 
-    /* -------------------------
-       3️⃣ Build Aggregate
-    -------------------------- */
+    assertIsRecord(project.parametersJson);
 
     const aggregate: ProjectAggregate = {
       id: project.id,
@@ -68,10 +67,6 @@ export async function startAnalysis(projectId: string) {
         parametersJson: project.parametersJson,
       },
     };
-
-    /* -------------------------
-       4️⃣ Validate Readiness
-    -------------------------- */
 
     const readiness = computeProjectReadiness(
       aggregate,
@@ -88,29 +83,37 @@ export async function startAnalysis(projectId: string) {
       (s) => s.status === "READY" && !s.deletedAt,
     );
 
-    /* -------------------------
-       5️⃣ Create Jobs (One per READY Sample)
-    -------------------------- */
+    const createdJobIds: string[] = [];
 
     for (const sample of readySamples) {
-      await tx.insert(jobs).values({
-        projectId: project.id,
-        sampleUploadId: sample.id,
-        genomeAssemblyId: project.genomeAssemblyId!,
-        tdnaAssemblyId: project.tdnaAssemblyId!,
-        annotationId: project.annotationId ?? null,
-        parametersJson: project.parametersJson,
-        status: "PENDING",
-      });
-    }
+      const [created] = await tx
+        .insert(jobs)
+        .values({
+          projectId: project.id,
+          sampleUploadId: sample.id,
+          genomeAssemblyId: project.genomeAssemblyId!,
+          tdnaAssemblyId: project.tdnaAssemblyId!,
+          annotationId: project.annotationId ?? null,
+          parametersJson: project.parametersJson,
+          status: "PENDING",
+        })
+        .returning({ id: jobs.id });
 
-    /* -------------------------
-       6️⃣ Transition State
-    -------------------------- */
+      createdJobIds.push(created.id);
+    }
 
     await tx
       .update(projects)
       .set({ status: "ANALYSIS_RUNNING" })
       .where(eq(projects.id, project.id));
+
+    return createdJobIds;
   });
+
+  // 🔥 Enqueue AFTER transaction commits
+  for (const jobId of createdJobIds) {
+    await pipelineQueue.add("run", { jobId });
+  }
+
+  return createdJobIds;
 }

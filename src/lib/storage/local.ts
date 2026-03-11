@@ -66,6 +66,10 @@ function makeLocalBackend(basePath = DEFAULT_STORAGE_BASE): StorageBackend {
       // Optionally map to your internal server route for serving files
       return `/internal-storage/${p}`;
     },
+
+    getAbsolutePath(p: string) {
+      return abs(basePath, p);
+    }
   };
 }
 

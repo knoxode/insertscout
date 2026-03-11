@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
 import { getDraftProjectAggregate } from "server/queries/getDraftProjectAggregate";
 import ProjectHeader from "@/ui/user/projects/individual-project/header";
 import DraftProjectScreen from "@/ui/user/projects/individual-project/DraftProjectScreen/DraftProjectScreen";
+import RunningProjectScreen from "@/ui/user/projects/individual-project/RunningProjectScreen/RunningProjectScreen";
 
 type Props = {
   params: { id: string };

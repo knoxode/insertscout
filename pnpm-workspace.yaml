@@ -6,3 +6,4 @@ onlyBuiltDependencies:
   - core-js
   - esbuild
   - gosling.js
+  - msgpackr-extract

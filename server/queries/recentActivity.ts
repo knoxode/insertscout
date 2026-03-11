@@ -1,131 +1,106 @@
 import { db } from "@/lib/db";
-import { projects, jobs, jobRuns, artifacts } from "@/db/schema";
-import { eq, desc, sql } from "drizzle-orm";
+import {
+  projects,
+  jobs,
+  jobRuns,
+  artifacts,
+  sampleUploads,
+} from "@/db/schema";
+import { eq, sql } from "drizzle-orm";
 import { RecentJobRow } from "@/lib/types/overview-page";
 
 export async function getRecentJobsForUser(
   userId: string,
   { jobLimit = 25, offset = 0 }: { jobLimit?: number; offset?: number } = {}
-): Promise<RecentJobRow[]> {
-  // 1) fetch paginated jobs that belong to user's projects
-  const jobRows = await db
-    .select({
-      id: jobs.id,
-      sampleUploadId: jobs.sampleUploadId,
-      projectId: jobs.projectId,
-      tdnaAssemblyId: jobs.tdnaAssemblyId,
-      genomeAssemblyId: jobs.genomeAssemblyId,
-      annotationId: jobs.annotationId,
-      parametersJson: jobs.parametersJson,
-      priority: jobs.priority,
-      createdAt: jobs.createdAt,
-    })
+): Promise<{ rows: RecentJobRow[]; totalCount: number }> {
+  // 1️⃣ Total count
+  const totalCountResult = await db
+    .select({ count: sql<number>`count(*)` })
     .from(jobs)
     .innerJoin(projects, eq(jobs.projectId, projects.id))
-    .where(eq(projects.userId, userId))
-    .orderBy(desc(jobs.createdAt))
-    .limit(jobLimit)
-    .offset(offset);
+    .where(eq(projects.userId, userId));
 
-  if (jobRows.length === 0) return [];
+  const totalCount = Number(totalCountResult[0]?.count ?? 0);
 
-  const jobIds = jobRows.map((j) => String(j.id));
-
-  // 2) fetch latest run per job using a window expression; include artifacts count as correlated subquery
-  // We compute rn = row_number() over (partition by job_id order by started_at desc)
-  const runsRaw = await db.select({
-    id: jobRuns.id,
-    jobId: jobRuns.jobId,
-    status: jobRuns.status,
-    workerId: jobRuns.workerId,
-    startedAt: jobRuns.startedAt,
-    finishedAt: jobRuns.finishedAt,
-    exitCode: jobRuns.exitCode,
-    logPath: jobRuns.logPath,
-    // window function for row number
-    rn: sql`row_number() OVER (PARTITION BY ${jobRuns.jobId} ORDER BY ${jobRuns.startedAt} DESC NULLS LAST)`,
-    // artifacts count for that run
-    artifactsCount: sql<number>`coalesce((select count(*) from ${artifacts} a where a.job_run_id = ${jobRuns.id}), 0)`,
-  })
-    .from(jobRuns)
-    // filter to only jobRuns for jobs we selected
-    .where(sql`${jobRuns.jobId} = any(${jobIds})`)
-    .orderBy(desc(jobRuns.startedAt)); // ordering helps produce stable window rows
-
-  // 3) Keep only rn === 1 (latest run per job)
-  const latestRunsByJob = new Map<string, any>();
-  for (const r of runsRaw as any[]) {
-    const rn = Number(r.rn ?? 0);
-    if (rn === 1) {
-      latestRunsByJob.set(String(r.jobId), r);
-    }
+  if (totalCount === 0) {
+    return { rows: [], totalCount: 0 };
   }
 
-  // 4) Fetch project names for the projects referenced (to display project column)
-  const projectIds = Array.from(new Set(jobRows.map((j) => String(j.projectId))));
-  const projectRows = await db
-    .select({ id: projects.id, name: projects.name })
-    .from(projects)
-    .where(sql`${projects.id} = any(${projectIds})`);
+  // 2️⃣ Main query
+  const rowsRaw = await db.execute(sql`
+    WITH paginated_jobs AS (
+      SELECT j.*
+      FROM ${jobs} j
+      INNER JOIN ${projects} p ON j.project_id = p.id
+      WHERE p.user_id = ${userId}
+      ORDER BY j.created_at DESC
+      LIMIT ${jobLimit}
+      OFFSET ${offset}
+    ),
+    latest_runs AS (
+      SELECT
+        jr.*,
+        row_number() OVER (
+          PARTITION BY jr.job_id
+          ORDER BY jr.started_at DESC NULLS LAST
+        ) as rn
+      FROM ${jobRuns} jr
+      WHERE jr.job_id IN (SELECT id FROM paginated_jobs)
+    ),
+    artifact_counts AS (
+      SELECT
+        a.job_run_id,
+        count(*)::int as artifact_count
+      FROM ${artifacts} a
+      GROUP BY a.job_run_id
+    )
+    SELECT
+      j.id as job_id,
+      su.original_filename as sample_name,
+      p.name as project_name,
 
-  const projectNameById = new Map<string, string>();
-  for (const p of projectRows) {
-    projectNameById.set(String(p.id), String(p.name));
-  }
+      lr.status as run_status,
+      lr.started_at as run_started_at,
+      lr.finished_at as run_finished_at,
 
-  // 5) Combine and normalize
-  const result: RecentJobRow[] = jobRows.map((j) => {
-    const jId = String(j.id);
-    const run = latestRunsByJob.get(jId) ?? null;
+      CASE
+        WHEN lr.started_at IS NOT NULL AND lr.finished_at IS NOT NULL
+        THEN EXTRACT(EPOCH FROM (lr.finished_at - lr.started_at))::int
+        ELSE NULL
+      END as run_duration_seconds,
 
-    // normalize job timestamps
-    const jobCreatedAt =
-      j.createdAt instanceof Date ? j.createdAt.toISOString() : String(j.createdAt);
+      COALESCE(ac.artifact_count, 0) as run_artifacts_count
 
-    let runStartedAt: string | null = null;
-    let runFinishedAt: string | null = null;
-    let runDurationSeconds: number | null = null;
+    FROM paginated_jobs j
+    INNER JOIN ${projects} p ON j.project_id = p.id
+    INNER JOIN ${sampleUploads} su ON j.sample_upload_id = su.id
 
-    if (run) {
-      const startedRaw = run.startedAt;
-      const finishedRaw = run.finishedAt ?? null;
-      runStartedAt =
-        startedRaw instanceof Date ? startedRaw.toISOString() : (startedRaw == null ? null : String(startedRaw));
-      runFinishedAt =
-        finishedRaw instanceof Date ? finishedRaw.toISOString() : (finishedRaw == null ? null : String(finishedRaw));
+    LEFT JOIN latest_runs lr
+      ON lr.job_id = j.id AND lr.rn = 1
 
-      if (runStartedAt && runFinishedAt) {
-        const s = new Date(runStartedAt).getTime();
-        const f = new Date(runFinishedAt).getTime();
-        if (!Number.isNaN(s) && !Number.isNaN(f) && f >= s) {
-          runDurationSeconds = Math.round((f - s) / 1000);
-        }
-      }
-    }
+    LEFT JOIN artifact_counts ac
+      ON ac.job_run_id = lr.id
 
-    return {
-      jobId: jId,
-      sampleUploadId: String(j.sampleUploadId),
-      projectId: String(j.projectId),
-      projectName: projectNameById.get(String(j.projectId)) ?? null,
-      tdnaAssemblyId: j.tdnaAssemblyId ? String(j.tdnaAssemblyId) : null,
-      genomeAssemblyId: j.genomeAssemblyId ? String(j.genomeAssemblyId) : null,
-      annotationId: j.annotationId ? String(j.annotationId) : null,
-      parametersJson: j.parametersJson ?? {},
-      priority: Number(j.priority ?? 0),
-      jobCreatedAt,
+    ORDER BY j.created_at DESC
+  `);
 
-      runId: run ? String(run.id) : null,
-      runStatus: run ? String(run.status) : null,
-      runWorkerId: run ? String(run.workerId) : null,
-      runStartedAt,
-      runFinishedAt,
-      runDurationSeconds,
-      runExitCode: run && run.exitCode != null ? Number(run.exitCode) : null,
-      runLogPath: run && run.logPath ? String(run.logPath) : null,
-      runArtifactsCount: run ? Number(run.artifactsCount ?? 0) : 0,
-    };
-  });
+  const rows: RecentJobRow[] = rowsRaw.rows.map((r: any) => ({
+    jobId: String(r.job_id),
+    sampleName: String(r.sample_name),
+    projectName: String(r.project_name),
+    runStatus: r.run_status ?? null,
+    runStartedAt: r.run_started_at
+      ? new Date(r.run_started_at).toISOString()
+      : null,
+    runFinishedAt: r.run_finished_at
+      ? new Date(r.run_finished_at).toISOString()
+      : null,
+    runDurationSeconds:
+      r.run_duration_seconds != null
+        ? Number(r.run_duration_seconds)
+        : null,
+    runArtifactsCount: Number(r.run_artifacts_count ?? 0),
+  }));
 
-  return result;
+  return { rows, totalCount };
 }

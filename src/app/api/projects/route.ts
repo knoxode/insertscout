@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { auth } from "@/src/lib/authentication/auth";
-import { db } from "@/src/lib/db";
-import { projects } from "@/src/db/schema";
+import { auth } from "@/lib/authentication/auth";
+import { db } from "@/lib/db";
+import { projects } from "@/db/schema";
 
 export async function POST(req: NextRequest) {
   try {

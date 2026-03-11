@@ -19,6 +19,7 @@ export type StoreFileInput = {
   projectId?: string;
   userId?: string;
   entityId: string;
+  jobRunId?: string;
   originalFilename: string;
   source: FileSource;
 };
@@ -30,6 +31,7 @@ export type StoreFileResult = {
 
 export interface StorageProvider {
   storeFile(input: StoreFileInput): Promise<StoreFileResult>;
+  materializeToLocalPath(storedPath: string): Promise<string>;
 }
 
 export interface StorageBackend {
@@ -41,6 +43,7 @@ export interface StorageBackend {
   copy?(fromPath: string, toPath: string): Promise<void>; // used by object stores
   delete?(path: string): Promise<void>;
 
-  exists?(path: string): Promise<boolean>;
+  exists(path: string): Promise<boolean>;
   urlFor?(path: string, opts?: { expiresInSeconds?: number }): Promise<string>;
+  getAbsolutePath?(path: string): string;
 }

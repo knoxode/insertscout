@@ -15,6 +15,21 @@ export function resolveOwnerSegment(input: StoreFileInput): string {
         throw new Error("Reference uploads require userId");
       return sanitizeSegment(input.userId);
 
+    case "job_artifact": {
+      if (!input.projectId) {
+        throw new Error("Job artifact uploads require projectId");
+      }
+
+      if (!input.jobRunId) {
+        throw new Error("Job artifact uploads require jobRunId");
+      }
+
+      const project = sanitizeSegment(input.projectId);
+      const runId = sanitizeSegment(input.jobRunId);
+
+      return `${project}/${runId}`;
+    }
+
     default:
       throw new Error(`Unhandled uploadType: ${input.uploadType}`);
   }

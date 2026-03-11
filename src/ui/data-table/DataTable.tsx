@@ -5,8 +5,9 @@ import {
   ColumnDef,
   flexRender,
   getCoreRowModel,
-  useReactTable,
   getPaginationRowModel,
+  useReactTable,
+  PaginationState,
 } from "@tanstack/react-table";
 
 import {
@@ -21,11 +22,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+
 type DataTableProps<TData> = {
   title?: string;
   columns: ColumnDef<TData>[];
   data: TData[];
   searchable?: boolean;
+
+  // If totalCount is provided, table runs in server mode
+  page?: number;      // 1-indexed
+  pageSize?: number;
+  totalCount?: number;
 };
 
 export function DataTable<TData>({
@@ -33,49 +41,171 @@ export function DataTable<TData>({
   columns,
   data,
   searchable = true,
+  page = 1,
+  pageSize = 25,
+  totalCount,
 }: DataTableProps<TData>) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const isServer = typeof totalCount === "number";
+
+  /* --------------------------------------------------
+     Controlled pagination state (ALWAYS defined)
+  -------------------------------------------------- */
+
+  const [pagination, setPagination] = React.useState<PaginationState>({
+    pageIndex: Math.max(0, page - 1),
+    pageSize,
+  });
+
+  // Sync external server props → internal state
+  React.useEffect(() => {
+    if (isServer) {
+      setPagination({
+        pageIndex: Math.max(0, page - 1),
+        pageSize,
+      });
+    }
+  }, [page, pageSize, isServer]);
+
+  /* --------------------------------------------------
+     Global filter
+  -------------------------------------------------- */
+
   const [globalFilter, setGlobalFilter] = React.useState("");
+
+  /* --------------------------------------------------
+     Server page count
+  -------------------------------------------------- */
+
+  const serverPageCount = React.useMemo(() => {
+    if (!isServer) return undefined;
+    return Math.max(1, Math.ceil(totalCount! / pagination.pageSize));
+  }, [isServer, totalCount, pagination.pageSize]);
+
+  /* --------------------------------------------------
+     Table instance
+  -------------------------------------------------- */
 
   const table = useReactTable({
     data,
     columns,
-    state: { globalFilter },
+    state: {
+      globalFilter,
+      pagination,
+    },
     onGlobalFilterChange: setGlobalFilter,
+    onPaginationChange: setPagination,
+    manualPagination: isServer,
+    pageCount: isServer ? serverPageCount : undefined,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
 
+  /* --------------------------------------------------
+     URL Navigation (server mode only)
+  -------------------------------------------------- */
+
+  function pushWith(params: Record<string, string | number | null>) {
+    const sp = new URLSearchParams(Array.from(searchParams.entries()));
+
+    for (const [k, v] of Object.entries(params)) {
+      if (v === null) sp.delete(k);
+      else sp.set(k, String(v));
+    }
+
+    const q = sp.toString();
+    router.push(q ? `${pathname}?${q}` : pathname);
+  }
+
+  function navigateServerPagination(next: PaginationState) {
+    if (!isServer) return;
+
+    const newPage = next.pageIndex + 1;
+
+    pushWith({
+      page: newPage,
+      pageSize: next.pageSize,
+    });
+  }
+
+  /* --------------------------------------------------
+     Derived display values
+  -------------------------------------------------- */
+
+  const currentPage = pagination.pageIndex + 1;
+  const currentPageSize = pagination.pageSize;
+
+  const pageCount = isServer
+    ? serverPageCount!
+    : table.getPageCount();
+
+  const totalRows = isServer
+    ? totalCount!
+    : table.getFilteredRowModel().rows.length;
+
+  const startRow =
+    totalRows === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1;
+
+  const endRow = Math.min(
+    (pagination.pageIndex + 1) * pagination.pageSize,
+    totalRows
+  );
+
+  /* --------------------------------------------------
+     Render
+  -------------------------------------------------- */
+
   return (
-    <section className="card space-y-6">
+    <section className="card flex flex-col h-full">
       {(title || searchable) && (
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between p-6 pb-0">
           {title && (
-            <h2 className="section-title card-header">
-              {title}
-            </h2>
+            <h2 className="section-title card-header">{title}</h2>
           )}
 
-          {searchable && (
-            <Input
-              placeholder="Search..."
-              value={globalFilter}
-              onChange={(e) => setGlobalFilter(e.target.value)}
-              className="max-w-xs table-header"
-            />
-          )}
+          <div className="flex items-center gap-3">
+            {searchable && (
+              <Input
+                placeholder="Search..."
+                value={globalFilter}
+                onChange={(e) => setGlobalFilter(e.target.value)}
+                className="max-w-xs table-header"
+              />
+            )}
+
+            <select
+              value={currentPageSize}
+              onChange={(e) => {
+                const next = {
+                  pageIndex: 0,
+                  pageSize: Number(e.target.value),
+                };
+
+                if (isServer) navigateServerPagination(next);
+                else table.setPagination(next);
+              }}
+              className="border px-2 py-1 text-sm rounded bg-transparent"
+            >
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+          </div>
         </header>
       )}
 
-      <div className="table-container">
+      {/* GROWING TABLE AREA */}
+      <div className="flex-1 overflow-auto p-6">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="table-row">
+              <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    className="table-header"
-                  >
+                  <TableHead key={header.id}>
                     {flexRender(
                       header.column.columnDef.header,
                       header.getContext()
@@ -88,12 +218,9 @@ export function DataTable<TData>({
 
           <TableBody>
             {table.getRowModel().rows.map((row) => (
-              <TableRow
-                key={row.id}
-                className="table-row"
-              >
+              <TableRow key={row.id}>
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id} className="table-cell">
+                  <TableCell key={cell.id}>
                     {flexRender(
                       cell.column.columnDef.cell,
                       cell.getContext()
@@ -106,27 +233,57 @@ export function DataTable<TData>({
         </Table>
       </div>
 
-      <div className="flex justify-between items-center text-sm table-muted">
-        <Button
-          variant="outline"
-          onClick={() => table.previousPage()}
-          disabled={!table.getCanPreviousPage()}
-        >
-          Previous
-        </Button>
+      {/* FIXED FOOTER */}
+      <div className="flex justify-between items-center text-sm table-muted p-6 pt-0 border-t">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              const next = {
+                ...pagination,
+                pageIndex: pagination.pageIndex - 1,
+              };
 
-        <span>
-          Page {table.getState().pagination.pageIndex + 1} of{" "}
-          {table.getPageCount()}
-        </span>
+              if (isServer) navigateServerPagination(next);
+              else table.previousPage();
+            }}
+            disabled={
+              isServer
+                ? currentPage <= 1
+                : !table.getCanPreviousPage()
+            }
+          >
+            Previous
+          </Button>
 
-        <Button
-          variant="outline"
-          onClick={() => table.nextPage()}
-          disabled={!table.getCanNextPage()}
-        >
-          Next
-        </Button>
+          <span>
+            Page {currentPage} of {pageCount}
+          </span>
+
+          <Button
+            variant="outline"
+            onClick={() => {
+              const next = {
+                ...pagination,
+                pageIndex: pagination.pageIndex + 1,
+              };
+
+              if (isServer) navigateServerPagination(next);
+              else table.nextPage();
+            }}
+            disabled={
+              isServer
+                ? currentPage >= pageCount
+                : !table.getCanNextPage()
+            }
+          >
+            Next
+          </Button>
+        </div>
+
+        <div className="text-neutral-400">
+          Showing {startRow}–{endRow} of {totalRows}
+        </div>
       </div>
     </section>
   );

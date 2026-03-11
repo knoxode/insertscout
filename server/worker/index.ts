@@ -1,0 +1,23 @@
+import "dotenv/config";
+import { Worker } from "bullmq";
+import { redisConnection } from "../queue/redisConnection";
+import runJob from "../jobs/execJob";
+new Worker(
+  "pipeline",
+  async (job) => {
+    await runJob({
+      workerId: process.env.WORKER_ID ?? "worker-1",
+      jobId: job.data.jobId,
+    });
+  },
+  {
+    connection: redisConnection,
+    concurrency: 1,
+    lockDuration: 60 * 60 * 1000,
+    maxStalledCount: 3,
+    stalledInterval: 30 * 1000,
+  }
+);
+
+console.log("Worker started");
+console.log("CWD:", process.cwd());

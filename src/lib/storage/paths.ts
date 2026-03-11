@@ -14,8 +14,8 @@ export function resolveNamespace(uploadType: UploadType): string {
     case "tdna":
       return "tdna_constructs";
 
-    case "alignment_bam":
-      return "alignments";
+    case "job_artifact":
+      return "artifacts";
 
     default:
       throw new Error("Invalid upload type");
