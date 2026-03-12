@@ -17,6 +17,7 @@ export async function getUserProjects(
       name: projects.name,
       description: projects.description,
       createdAt: projects.createdAt,
+      status: projects.status,
       // correlated subquery for sample count
       sampleCount: sql`coalesce((select count(*) from ${sampleUploads} where ${sampleUploads.projectId} = ${projects.id}), 0)`,
       // latest job started_at (timestamp or null)
@@ -63,6 +64,7 @@ export async function getUserProjects(
       id: String(r.id),
       name: String(r.name),
       description: r.description ?? null,
+      status: r.status,
       sampleCount: Number(sampleCountRaw ?? 0),
       latestJobStatus: (r as any).latestJobStatus ?? null,
       latestJobStartedAt,

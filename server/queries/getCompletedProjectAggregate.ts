@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { storageProvider } from "@/lib/storage";
-import { projects, sampleUploads, jobs, jobRuns, artifacts } from "@/db/schema";
+import { projects, genomeAssemblies, jobs, jobRuns, artifacts } from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { CollapsedBreakpoint as InsertionLocus } from "server/jobs/bioAnalysisPipeline/postAlignAnalysis/types";
 
@@ -76,6 +76,11 @@ export type CompletedJobDTO = {
 export type CompletedProjectDTO = {
   project: ProjectBase & {
     completedAt: Date;
+    genomeAssembly: {
+      id: string;
+      name: string;
+      version: string;
+    }
   };
 
   jobs: CompletedJobDTO[];
@@ -223,6 +228,14 @@ export async function getCompletedProjectAggregate(
 
   const artifactsByRun = groupBy(artifactRows, (a) => a.jobRunId);
 
+  const assemblyRow = await db.query.genomeAssemblies.findFirst({
+    where: eq(genomeAssemblies.id, projectRow.genomeAssemblyId),
+  });
+
+  if (!assemblyRow) {
+    throw new Error("Genome assembly not found for project.");
+  }
+
   /* -------------------------
      6️⃣ Build CompletedJobDTOs
   -------------------------- */
@@ -343,6 +356,11 @@ export async function getCompletedProjectAggregate(
       createdAt: projectRow.createdAt,
       completedAt: projectRow.completedAt ?? new Date(),
       status: projectRow.status,
+      genomeAssembly: {
+        id: assemblyRow.id,
+        name: assemblyRow.name,
+        version: assemblyRow.version,
+      },
     },
     jobs: completedJobs,
   };

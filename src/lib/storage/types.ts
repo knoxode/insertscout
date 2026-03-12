@@ -6,6 +6,7 @@ export type UploadType =
   | "genome"
   | "annotation"
   | "tdna"
+  | "reference_index"
   ;
 
 export type FileSource =
@@ -32,7 +33,11 @@ export type StoreFileResult = {
 export interface StorageProvider {
   storeFile(input: StoreFileInput): Promise<StoreFileResult>;
   materializeToLocalPath(storedPath: string): Promise<string>;
-  readText(storedPath: string): Promise<string>
+  readText(storedPath: string): Promise<string>;
+  getPublicUrl(
+    storedPath: string,
+    options?: { expiresIn?: number }
+  ): Promise<string>;
 }
 
 export interface StorageBackend {

@@ -3,6 +3,7 @@ export type ProjectBase = {
   name: string;
   description: string | null;
   createdAt: Date;
+  completedAt: Date;
   status:
   | "ARCHIVED"
   | "DRAFT"

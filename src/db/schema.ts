@@ -23,6 +23,7 @@ export const artifactType = pgEnum("artifact_type", ["BAM", "BAI", "INSERTION_JS
 export const assemblyKind = pgEnum("assembly_kind", ["GENOME", "TDNA"]);
 export const jobRunStatus = pgEnum("job_run_status", ["RUNNING", "FAILED", "COMPLETED"]);
 export const jobStatus = pgEnum("job_status", ["RETRYING", "PENDING", "RUNNING", "FAILED", "COMPLETED"]);
+export const annotationIndexStatus = pgEnum("index_status", ["RETRYING", "PENDING", "RUNNING", "FAILED", "COMPLETED"]);
 export const projectStatus = pgEnum("project_status", ["ARCHIVED", "DRAFT", "ANALYSIS_RUNNING", "ANALYSIS_COMPLETE", "ANALYSIS_FAILED"]);
 export const referenceProvenance = pgEnum("reference_provenance", ["SYSTEM", "USER", "EXTERNAL"]);
 export const referenceScope = pgEnum("reference_scope", ["GLOBAL", "PRIVATE"]);
@@ -177,25 +178,43 @@ export const genomeAnnotations = pgTable(
   "genome_annotations",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+
     sourceUploadId: uuid("source_upload_id")
       .references(() => referenceUploads.id, { onDelete: "set null" }),
+
     assemblyId: uuid("assembly_id")
       .notNull()
       .references(() => genomeAssemblies.id, { onDelete: "cascade" }),
+
     name: text("name").notNull(),
     version: text("version"),
     format: annotationFormat().notNull(),
+
     annotationPath: text("annotation_path").notNull(),
+
+    indexPath: text("index_path"),
+    indexStatus: annotationIndexStatus("index_status")
+      .notNull()
+      .default("PENDING"),
+
+    indexError: text("index_error"),
+
+    indexStartedAt: timestamp("index_started_at"),
+    indexedAt: timestamp("indexed_at"),
+
     checksum: text("checksum"),
     provenance: referenceProvenance().notNull(),
     scope: referenceScope().notNull(),
+
     ownerUserId: text("owner_user_id")
       .references(() => user.id, { onDelete: "set null" }),
+
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
     index("idx_genome_annotations_assembly").on(table.assemblyId),
     index("idx_genome_annotations_owner").on(table.ownerUserId),
+    index("idx_genome_annotations_index_status").on(table.indexStatus),
   ]
 );
 

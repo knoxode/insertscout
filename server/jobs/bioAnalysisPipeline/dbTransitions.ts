@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { jobs, jobRuns, projects, artifacts } from "@/db/schema";
 import { eq, and, or } from "drizzle-orm";
-import type { ArtifactType } from "./dbHelpers/classifyArtifact";
+import type { ArtifactType, PublishedArtifact } from "./dbHelpers/classifyArtifact";
 
 export async function startJobRun({
   jobId,
@@ -235,4 +235,27 @@ export async function markJobRunFailed({
       })
       .where(eq(projects.id, projectId));
   });
+}
+
+export async function insertArtifactsForRun({
+  jobRunId,
+  artifactList,
+}: {
+  jobRunId: string;
+  artifactList: PublishedArtifact[];
+}) {
+  if (!artifactList.length) return;
+
+  await db
+    .delete(artifacts)
+    .where(eq(artifacts.jobRunId, jobRunId));
+
+  await db.insert(artifacts).values(
+    artifactList.map((artifact) => ({
+      jobRunId,
+      type: artifact.type,
+      path: artifact.path,
+      sizeBytes: artifact.sizeBytes,
+    }))
+  );
 }

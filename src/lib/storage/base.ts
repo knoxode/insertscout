@@ -14,7 +14,7 @@ import { writeMetadata } from "./operations/writeMetadata";
 import path from "path";
 import fs from "fs/promises";
 
-export class BaseStorageProvider implements StorageProvider {
+export abstract class BaseStorageProvider implements StorageProvider {
   constructor(
     private backend: StorageBackend,
     private storageBase = DEFAULT_STORAGE_BASE
@@ -92,4 +92,9 @@ export class BaseStorageProvider implements StorageProvider {
     const localPath = await this.materializeToLocalPath(storedPath);
     return fs.readFile(localPath, "utf8");
   }
+
+  abstract getPublicUrl(
+    storedPath: string,
+    options?: { expiresIn?: number }
+  ): Promise<string>;
 }

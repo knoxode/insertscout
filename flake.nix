@@ -25,6 +25,7 @@
             pnpm
             samtools
             bamtools
+            htslib
             minimap2
           ];
         };
