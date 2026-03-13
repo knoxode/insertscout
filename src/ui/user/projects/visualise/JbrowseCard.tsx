@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { createViewState } from '@jbrowse/react-app2'
 import type { Config } from './types'
@@ -18,24 +18,17 @@ type Props = {
 }
 
 const lightTheme = {
-  palette: {
-    mode: 'light',
-    primary: { main: '#2563eb' },
-    secondary: { main: '#7c3aed' },
-    background: { default: '#ffffff', paper: '#f9fafb' },
-    text: { primary: '#111827', secondary: '#6b7280' },
-  },
-  typography: { fontFamily: 'Inter, sans-serif' },
+  palette: { mode: 'light' },
 }
 
 const darkTheme = {
   palette: {
     mode: 'dark',
-    primary: { main: '#8b5cf6' },
-    background: { default: '#171717', paper: '#171717' },
-    text: { primary: '#f5f5f5', secondary: '#a3a3a3' },
+    text: {
+      primary: "#ffffff",
+      secondary: "#d1d5db",
+    },
   },
-  typography: { fontFamily: 'Inter, sans-serif' },
 }
 
 export default function JBrowseCard({
@@ -44,64 +37,72 @@ export default function JBrowseCard({
   height = 1000,
   variant = 'dark',
 }: Props) {
-  const theme = variant === 'dark' ? darkTheme : lightTheme
 
-  const [viewState, setViewState] = useState<any>()
-  const [error, setError] = useState<unknown>()
+  const theme = useMemo(
+    () => (variant === 'dark' ? darkTheme : lightTheme),
+    [variant]
+  )
 
   const assemblyName = config?.assemblies?.[0]?.name
-  const alignmentTrackId = config?.tracks?.[0]?.trackId
+
+  // enforce track ordering
+  const trackIds = useMemo(() => {
+    const ids = config?.tracks?.map(t => t.trackId) ?? []
+    const ordered: string[] = []
+
+    if (ids.includes('annotation')) ordered.push('annotation')
+    if (ids.includes('alignment')) ordered.push('alignment')
+
+    return ordered
+  }, [config])
+
+  const [viewState, setViewState] = useState<any>()
 
   useEffect(() => {
-    if (!config) return
+    if (!config || !assemblyName) return
 
       ; (async () => {
-        try {
-          const state = createViewState({
-            config: {
-              ...config,
-              configuration: {
-                ...config.configuration,
-                theme,
-              },
+
+        const state = createViewState({
+          config: {
+            ...config,
+            configuration: {
+              ...config.configuration,
+              theme,
             },
-          })
+          },
+        })
 
-          setViewState(state)
+        setViewState(state)
 
-          const pluginManager = state.pluginManager
+        await state.pluginManager.evaluateAsyncExtensionPoint(
+          'LaunchView-LinearGenomeView',
+          {
+            assembly: assemblyName,
+            tracks: trackIds,
+            loc: initialLoc,
+            session: state.session,
+          },
+        )
 
-          await pluginManager.evaluateAsyncExtensionPoint(
-            'LaunchView-LinearGenomeView',
-            {
-              assembly: assemblyName,
-              tracks: alignmentTrackId ? [alignmentTrackId] : [],
-              loc: initialLoc,
-              session: state.session,
-            },
-          )
+        const view = state.session.views[0]
 
-          const view = state.session.views[0]
-
-          if (view?.tracks?.length) {
-            view.tracks.forEach((track: any) => {
-              track.displays?.forEach((display: any) => {
-                if (
-                  display.type === 'LinearAlignmentsDisplay' &&
-                  typeof display.setShowCoveragePlot === 'function'
-                ) {
-                  display.setShowCoveragePlot(false)
-                }
-              })
+        if (view?.tracks?.length) {
+          view.tracks.forEach((track: any) => {
+            track.displays?.forEach((display: any) => {
+              if (
+                display.type === 'LinearAlignmentsDisplay' &&
+                typeof display.setShowCoveragePlot === 'function'
+              ) {
+                display.setShowCoveragePlot(false)
+              }
             })
-          }
-
-        } catch (e) {
-          console.error(e)
-          setError(e)
+          })
         }
+
       })()
-  }, [config, theme, assemblyName, alignmentTrackId])
+
+  }, [config, theme, assemblyName, trackIds, initialLoc])
 
   if (!viewState) return null
 
@@ -112,19 +113,10 @@ export default function JBrowseCard({
         height,
         borderRadius: 12,
         overflow: 'hidden',
-        border:
-          variant === 'dark'
-            ? '1px solid #334155'
-            : '1px solid #e5e7eb',
-        background:
-          variant === 'dark'
-            ? '#0f172a'
-            : '#ffffff',
+        border: variant === 'dark' ? '1px solid #334155' : '1px solid #e5e7eb',
+        background: variant === 'dark' ? '#0f172a' : '#ffffff',
       }}
     >
-      {error ? (
-        <div style={{ color: 'red', padding: 8 }}>{`${error}`}</div>
-      ) : null}
       <JBrowseApp viewState={viewState} />
     </div>
   )

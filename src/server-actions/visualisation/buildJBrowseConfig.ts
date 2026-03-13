@@ -1,12 +1,13 @@
 'use server'
 
 import { db } from '@/lib/db'
-import { jobs, jobRuns, artifacts, projects } from '@/db/schema'
+import { jobs, jobRuns, artifacts, projects, genomeAnnotations } from '@/db/schema'
 import { eq, and, desc, like } from 'drizzle-orm'
 import { auth } from '@/lib/authentication/auth'
 import storageProvider from '@/lib/storage'
 import { headers } from 'next/headers'
 import fs from "fs/promises"
+import path from "path"
 
 export async function buildJBrowseConfig(jobId: string) {
   const session = await auth.api.getSession({
@@ -18,24 +19,19 @@ export async function buildJBrowseConfig(jobId: string) {
     .select({
       jobId: jobs.id,
       projectOwnerId: projects.userId,
+      genomeAssemblyId: jobs.genomeAssemblyId,
     })
     .from(jobs)
     .innerJoin(projects, eq(jobs.projectId, projects.id))
     .where(eq(jobs.id, jobId))
     .limit(1)
 
-  if (!jobResult) return null
-  if (jobResult.projectOwnerId !== session.user.id) return null
+  if (!jobResult || jobResult.projectOwnerId !== session.user.id) return null
 
   const [jobRun] = await db
     .select()
     .from(jobRuns)
-    .where(
-      and(
-        eq(jobRuns.jobId, jobResult.jobId),
-        eq(jobRuns.status, 'COMPLETED')
-      )
-    )
+    .where(and(eq(jobRuns.jobId, jobResult.jobId), eq(jobRuns.status, 'COMPLETED')))
     .orderBy(desc(jobRuns.finishedAt))
     .limit(1)
 
@@ -44,158 +40,140 @@ export async function buildJBrowseConfig(jobId: string) {
   const [bam] = await db
     .select()
     .from(artifacts)
-    .where(
-      and(
-        eq(artifacts.jobRunId, jobRun.id),
-        eq(artifacts.type, 'BAM')
-      )
-    )
+    .where(and(eq(artifacts.jobRunId, jobRun.id), eq(artifacts.type, 'BAM')))
     .limit(1)
 
   const [bai] = await db
     .select()
     .from(artifacts)
-    .where(
-      and(
-        eq(artifacts.jobRunId, jobRun.id),
-        eq(artifacts.type, 'BAI')
-      )
-    )
+    .where(and(eq(artifacts.jobRunId, jobRun.id), eq(artifacts.type, 'BAI')))
     .limit(1)
 
-  if (!bam || !bai) {
-    throw new Error('Missing BAM or BAI artifact')
-  }
+  if (!bam || !bai) throw new Error('Missing BAM or BAI artifact')
 
   const [fastaArtifact] = await db
     .select()
     .from(artifacts)
-    .where(
-      and(
-        eq(artifacts.jobRunId, jobRun.id),
-        like(artifacts.path, '%/combinedReference.fasta')
-      )
-    )
+    .where(and(eq(artifacts.jobRunId, jobRun.id), like(artifacts.path, '%/combinedReference.fasta')))
     .limit(1)
 
   const [faiArtifact] = await db
     .select()
     .from(artifacts)
-    .where(
-      and(
-        eq(artifacts.jobRunId, jobRun.id),
-        like(artifacts.path, '%/combinedReference.fasta.fai')
-      )
-    )
-    .limit(1)
-
-
-  const [lociArtifact] = await db
-    .select()
-    .from(artifacts)
-    .where(
-      and(
-        eq(artifacts.jobRunId, jobRun.id),
-        like(artifacts.path, '%/insertionLoci.json')
-      )
-    )
+    .where(and(eq(artifacts.jobRunId, jobRun.id), like(artifacts.path, '%/combinedReference.fasta.fai')))
     .limit(1)
 
   if (!fastaArtifact || !faiArtifact) {
     throw new Error('Missing combined reference FASTA or FAI artifact')
   }
 
-  if (!lociArtifact) {
-    throw new Error('Missing InsertionLoci.json artifact')
-  }
+  const [lociArtifact] = await db
+    .select()
+    .from(artifacts)
+    .where(and(eq(artifacts.jobRunId, jobRun.id), like(artifacts.path, '%/insertionLoci.json')))
+    .limit(1)
+
+  if (!lociArtifact) throw new Error('Missing InsertionLoci.json artifact')
+
+  const [annotation] = await db
+    .select()
+    .from(genomeAnnotations)
+    .where(eq(genomeAnnotations.assemblyId, jobResult.genomeAssemblyId))
+    .limit(1)
 
   const bamUrl = await storageProvider.getPublicUrl(bam.path)
   const baiUrl = await storageProvider.getPublicUrl(bai.path)
   const fastaUrl = await storageProvider.getPublicUrl(fastaArtifact.path)
   const faiUrl = await storageProvider.getPublicUrl(faiArtifact.path)
 
-  const assemblyName = `job-${jobRun.id}`
+  let gffUrl: string | null = null
+  let gffIndexUrl: string | null = null
+
+  if (annotation) {
+    const base = path.basename(annotation.annotationPath)
+    const gzPath = annotation.annotationPath.replace(base, `${base}.gz`)
+    const tbiPath = `${gzPath}.tbi`
+
+    try {
+      gffUrl = await storageProvider.getPublicUrl(gzPath)
+      gffIndexUrl = await storageProvider.getPublicUrl(tbiPath)
+    } catch {
+      gffUrl = null
+      gffIndexUrl = null
+    }
+  }
 
   const lociPath = await storageProvider.materializeToLocalPath(lociArtifact.path)
+  const lociData = JSON.parse(await fs.readFile(lociPath, 'utf-8'))
 
-  const fileContents = await fs.readFile(lociPath, 'utf-8')
-
-  const lociData = JSON.parse(fileContents)
-
-  if (!Array.isArray(lociData) || lociData.length === 0) {
-    throw new Error('insertionLoci.json contains no loci')
-  }
-
-  const firstLocusEntry = lociData[0]
-
+  const first = lociData[0]
   const padding = 500
+  const initialLocus = `${first.chr}:${Math.max(0, first.position - padding)}-${first.position + padding}`
 
-  const start = Math.max(0, firstLocusEntry.position - padding)
-  const end = firstLocusEntry.position + padding
+  const assemblyName = `job-${jobRun.id}`
 
-  const initialLocus = `${firstLocusEntry.chr}:${start}-${end}`
-
-  console.log(initialLocus)
-
-  const cfg = {
-    assemblies: [
-      {
-        name: assemblyName,
-        sequence: {
-          type: 'ReferenceSequenceTrack',
-          trackId: `${assemblyName}-reference`,
-          adapter: {
-            type: 'IndexedFastaAdapter',
-            fastaLocation: { uri: fastaUrl },
-            faiLocation: { uri: faiUrl },
-          },
-        },
-      },
-    ],
-
-    tracks: [
-      {
-        type: 'AlignmentsTrack',
-        trackId: 'alignment',
-        name: 'Alignment',
-        assemblyNames: [assemblyName],
+  const assemblies = [
+    {
+      name: assemblyName,
+      sequence: {
+        type: 'ReferenceSequenceTrack',
+        trackId: `${assemblyName}-reference`,
         adapter: {
-          type: 'BamAdapter',
-          bamLocation: { uri: bamUrl },
-          index: { location: { uri: baiUrl } },
+          type: 'IndexedFastaAdapter',
+          fastaLocation: { uri: fastaUrl },
+          faiLocation: { uri: faiUrl },
         },
-        maxRegionSizeForCoverageRendering: 1,
-      },
-    ],
-
-    defaultSession: {
-      name: 'Insertion session',
-      view: {
-        id: 'linearGenomeView',
-        type: 'LinearGenomeView',
-        initialLocation: initialLocus,
-        tracks: [
-          {
-            id: 'alignment-display',
-            type: 'AlignmentsTrack',
-            configuration: 'alignment',
-            displays: [
-              {
-                type: 'LinearAlignmentsDisplay',
-                displayId: 'alignment-display',
-                showCoveragePlot: false,
-                showPileup: true,
-                showSoftClipping: true,
-              },
-            ],
-          },
-        ],
       },
     },
+  ]
+
+  // ORDER: annotation first
+  const tracks: any[] = []
+
+  if (gffUrl && gffIndexUrl) {
+    tracks.push({
+      type: 'FeatureTrack',
+      trackId: 'annotation',
+      name: 'Genome annotation',
+      assemblyNames: [assemblyName],
+
+      adapter: {
+        type: 'Gff3TabixAdapter',
+        gffGzLocation: { uri: gffUrl },
+        index: { location: { uri: gffIndexUrl } },
+      },
+
+      displays: [
+        {
+          type: 'LinearBasicDisplay',
+
+          renderer: {
+            type: 'SvgFeatureRenderer',
+
+            color: '#facc15',
+            labelColor: '#ffffff',
+          },
+        },
+      ],
+    })
   }
 
-  return {
-    cfg,
-    initialLocus
+  tracks.push({
+    type: 'AlignmentsTrack',
+    trackId: 'alignment',
+    name: 'Alignment',
+    assemblyNames: [assemblyName],
+    adapter: {
+      type: 'BamAdapter',
+      bamLocation: { uri: bamUrl },
+      index: { location: { uri: baiUrl } },
+    },
+  })
+
+  const cfg = {
+    assemblies,
+    tracks,
   }
+
+  return { cfg, initialLocus }
 }

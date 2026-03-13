@@ -22,7 +22,6 @@ export async function GET(
     return new Response("Bad request", { status: 400 })
   }
 
-  // Reconstruct storage key
   const storedPath = key.join("/").replace(/^\/+/, "")
   console.log("storedPath:", storedPath)
 
@@ -36,27 +35,48 @@ export async function GET(
     return new Response("Unauthorized", { status: 401 })
   }
 
-  // 🔎 Single query: existence + ownership
-  const result = await db
-    .select({
-      artifactPath: artifacts.path,
-      projectOwnerId: projects.userId,
-    })
-    .from(artifacts)
-    .innerJoin(jobRuns, eq(artifacts.jobRunId, jobRuns.id))
-    .innerJoin(jobs, eq(jobRuns.jobId, jobs.id))
-    .innerJoin(projects, eq(jobs.projectId, projects.id))
-    .where(eq(artifacts.path, storedPath))
-    .limit(1)
+  /**
+   * ARTIFACT STORAGE
+   * artifacts/<project>/<run>/<entity>/<file>
+   */
+  if (storedPath.startsWith("artifacts/")) {
+    const result = await db
+      .select({
+        artifactPath: artifacts.path,
+        projectOwnerId: projects.userId,
+      })
+      .from(artifacts)
+      .innerJoin(jobRuns, eq(artifacts.jobRunId, jobRuns.id))
+      .innerJoin(jobs, eq(jobRuns.jobId, jobs.id))
+      .innerJoin(projects, eq(jobs.projectId, projects.id))
+      .where(eq(artifacts.path, storedPath))
+      .limit(1)
 
-  if (result.length === 0) {
-    console.log("❌ No artifact matched path")
-    return new Response("Not found", { status: 404 })
+    if (result.length === 0) {
+      console.log("❌ No artifact matched path")
+      return new Response("Not found", { status: 404 })
+    }
+
+    if (result[0].projectOwnerId !== session.user.id) {
+      console.log("❌ Forbidden access attempt")
+      return new Response("Forbidden", { status: 403 })
+    }
   }
 
-  if (result[0].projectOwnerId !== session.user.id) {
-    console.log("❌ Forbidden access attempt")
-    return new Response("Forbidden", { status: 403 })
+  /**
+   * REFERENCE ANNOTATIONS
+   * reference_annotations/<owner>/<annotationId>/<file>
+   *
+   * These are not artifacts so we skip the DB artifact lookup.
+   */
+  else if (storedPath.startsWith("reference_annotations/")) {
+    console.log("📚 Serving reference annotation")
+    // optionally validate owner segment if desired
+  }
+
+  else {
+    console.log("❌ Unknown storage namespace")
+    return new Response("Not found", { status: 404 })
   }
 
   // 📁 Resolve file
@@ -66,7 +86,7 @@ export async function GET(
 
   const range = req.headers.get("range")
 
-  // 📦 No range → full stream
+  // 📦 Full stream
   if (!range) {
     console.log("Serving full file")
     const stream = fs.createReadStream(absolute)
@@ -98,10 +118,9 @@ export async function GET(
     })
   }
 
-  // Clamp end to file size
   const safeEnd = Math.min(end, fileSize - 1)
-
   const chunkSize = safeEnd - start + 1
+
   const stream = fs.createReadStream(absolute, { start, end: safeEnd })
 
   console.log(`Serving range ${start}-${safeEnd}`)
