@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { genomeAnnotations } from "@/db/schema";
+import type { GenomeAnnotationRow } from "server/queries/referenceAnnotationRows";
 import { eq } from "drizzle-orm";
 
 /**
@@ -27,5 +28,29 @@ export async function setIndexFailed(annotationId: string, errMsg: string) {
 export async function loadAnnotation(annotationId: string) {
   return db.query.genomeAnnotations.findFirst({
     where: eq(genomeAnnotations.id, annotationId),
+  });
+}
+
+export async function updateAnnotationPath(
+  annotationId: string,
+  annotationPath: string,
+  format: GenomeAnnotationRow["format"]
+) {
+  return db.transaction(async (tx) => {
+    const updatedRows = await tx
+      .update(genomeAnnotations)
+      .set({
+        annotationPath,
+        format,
+      })
+      .where(eq(genomeAnnotations.id, annotationId))
+      .returning();
+
+    const updated = updatedRows[0];
+    if (!updated) {
+      throw new Error(`Annotation ${annotationId} not found`);
+    }
+
+    return updated;
   });
 }

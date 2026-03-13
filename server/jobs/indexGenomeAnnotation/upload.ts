@@ -1,23 +1,35 @@
 import storageProvider from "@/lib/storage";
 import fs from "fs/promises";
-import path from "path";
 
 export async function uploadIndexAndGz({
-  annotationId,
+  entityId,
+  userId,
+  baseFilename,
   gzLocal,
   tbiLocal,
 }: {
-  annotationId: string;
+  entityId: string;
+  userId: string;
+  baseFilename: string;
   gzLocal: string;
   tbiLocal: string;
 }) {
   const gzStat = await fs.stat(gzLocal);
   const tbiStat = await fs.stat(tbiLocal);
 
+  console.info("[index upload] starting", {
+    entityId,
+    userId,
+    baseFilename,
+    gzLocal,
+    tbiLocal,
+  });
+
   const gzStore = await storageProvider.storeFile({
-    uploadType: "reference_index",
-    entityId: annotationId,
-    originalFilename: path.basename(gzLocal),
+    uploadType: "annotation",
+    userId,
+    entityId,
+    originalFilename: `${baseFilename}.gz`,
     source: {
       kind: "path",
       path: gzLocal,
@@ -26,14 +38,20 @@ export async function uploadIndexAndGz({
   });
 
   const tbiStore = await storageProvider.storeFile({
-    uploadType: "reference_index",
-    entityId: annotationId,
-    originalFilename: path.basename(tbiLocal),
+    uploadType: "annotation",
+    userId,
+    entityId,
+    originalFilename: `${baseFilename}.gz.tbi`,
     source: {
       kind: "path",
       path: tbiLocal,
       sizeBytes: tbiStat.size,
     },
+  });
+
+  console.info("[index upload] completed", {
+    gzStoredPath: gzStore.storedPath,
+    tbiStoredPath: tbiStore.storedPath,
   });
 
   return {
