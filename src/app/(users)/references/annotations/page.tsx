@@ -5,10 +5,26 @@ import { getReferenceAnnotationRows } from "server/queries/referenceAnnotationRo
 import { getReferenceGenomes } from "server/queries/referenceGenomes";
 import { ReferenceUploadCard } from "@/components/references/ReferenceUploadCard";
 
-export default async function ReferenceGenomesPage() {
+export default async function ReferenceGenomesPage(
+  props: {
+    searchParams: Promise<{
+      page?: string
+      pageSize?: string
+      search?: string
+    }>
+  }
+) {
   const user = await getCurrentUser();
-  const annotations = await getReferenceAnnotationRows(user.id);
-  const assemblies = await getReferenceGenomes(user.id);
+
+  const searchParams = await props.searchParams;
+
+  const page = Math.max(1, Number(searchParams.page) || 1);
+  const pageSize = Math.max(1, Number(searchParams.pageSize) || 5);
+  const search = searchParams.search ?? "";
+
+  const { totalCount: availableAnnotations } = await getReferenceAnnotationRows(user.id);
+  const { rows: annotations, totalCount } = await getReferenceAnnotationRows(user.id, { page, pageSize, search });
+  const { rows: assemblies } = await getReferenceGenomes(user.id);
 
   return (
     <div className="p-8 space-y-8">
@@ -37,7 +53,7 @@ export default async function ReferenceGenomesPage() {
           </p>
 
           <p className="text-3xl font-semibold text-white">
-            {annotations.length}
+            {availableAnnotations}
           </p>
         </div>
       </section>
@@ -47,6 +63,9 @@ export default async function ReferenceGenomesPage() {
         title="Available Annotations"
         columns={annotationColumns}
         data={annotations}
+        page={page}
+        pageSize={pageSize}
+        totalCount={totalCount}
       />
       <ReferenceUploadCard
         userId={user.id}

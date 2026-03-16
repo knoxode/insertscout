@@ -90,17 +90,4 @@ export const annotationColumns: ColumnDef<GenomeAnnotationRow>[] = [
       );
     },
   },
-
-  {
-    id: "actions",
-    header: "",
-    cell: ({ row }) => (
-      <a
-        href={`/references/annotations/${row.original.id}`}
-        className="text-sm text-indigo-400 hover:text-indigo-300"
-      >
-        View →
-      </a>
-    ),
-  },
 ];

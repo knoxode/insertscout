@@ -56,10 +56,10 @@ export default function DraftReferenceSection({
   return (
     <section className="card space-y-8">
       <header>
-        <h2 className="card-header">
+        <h2 className="card-header text-3xl font-semibold">
           Reference Selection
         </h2>
-        <p className="text-sm text-neutral-400 mt-1">
+        <p className="text-bs text-neutral-400 mt-1">
           Select genome assembly, annotation, and T-DNA reference.
         </p>
       </header>
@@ -110,7 +110,7 @@ export default function DraftReferenceSection({
         </Field>
 
         {/* T-DNA */}
-        <Field label="T-DNA Assembly">
+        <Field label="Ti Plasmid (optional)">
           <select
             value={config.tdnaAssemblyId ?? ""}
             disabled={isPending}
@@ -119,13 +119,19 @@ export default function DraftReferenceSection({
             }
             className="dropdown-select"
           >
-            <option value="">Select T-DNA assembly</option>
+            <option value="">Select Ti Plasmid</option>
             {options.tdnaAssemblies.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name} ({a.version})
               </option>
             ))}
           </select>
+          <p className="text-bs text-neutral-500">
+            Providing a Ti Plasmid reference improves insertion site inference
+            (an attempt to assemble Ti Plasmid aligning reads to infer insertion site internal structure
+            is made in this case)
+            and confidence of detected events.
+          </p>
         </Field>
       </div>
 

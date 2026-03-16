@@ -11,7 +11,7 @@ import { RecentJobRow } from "@/lib/types/overview-page";
 
 export async function getRecentJobsForUser(
   userId: string,
-  { jobLimit = 25, offset = 0 }: { jobLimit?: number; offset?: number } = {}
+  { jobLimit = 10, offset = 0 }: { jobLimit?: number; offset?: number } = {}
 ): Promise<{ rows: RecentJobRow[]; totalCount: number }> {
   // 1️⃣ Total count
   const totalCountResult = await db

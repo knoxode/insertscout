@@ -159,7 +159,7 @@ export function DataTable<TData>({
   -------------------------------------------------- */
 
   return (
-    <section className="card flex flex-col h-full">
+    <section className="card flex flex-col">
       {(title || searchable) && (
         <header className="flex items-center justify-between p-6 pb-0">
           {title && (
@@ -171,7 +171,18 @@ export function DataTable<TData>({
               <Input
                 placeholder="Search..."
                 value={globalFilter}
-                onChange={(e) => setGlobalFilter(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+
+                  setGlobalFilter(value);
+
+                  if (isServer) {
+                    pushWith({
+                      search: value || null,
+                      page: 1, // reset page when searching
+                    });
+                  }
+                }}
                 className="max-w-xs table-header"
               />
             )}
@@ -199,13 +210,13 @@ export function DataTable<TData>({
       )}
 
       {/* GROWING TABLE AREA */}
-      <div className="flex-1 overflow-auto p-6">
+      <div className="overflow-auto p-6">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead className="text-base font-bold text-neutral-300" key={header.id}>
                     {flexRender(
                       header.column.columnDef.header,
                       header.getContext()
@@ -234,7 +245,7 @@ export function DataTable<TData>({
       </div>
 
       {/* FIXED FOOTER */}
-      <div className="flex justify-between items-center text-sm table-muted p-6 pt-0 border-t">
+      <div className="flex justify-between items-center text-sm table-muted p-6 pt-0">
         <div className="flex items-center gap-2">
           <Button
             variant="outline"

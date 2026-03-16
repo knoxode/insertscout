@@ -3,10 +3,27 @@ import { genomeColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
 import { ReferenceUploadCard } from "@/components/references/ReferenceUploadCard";
+import { get } from "node:http";
 
-export default async function ReferenceGenomesPage() {
+export default async function ReferenceGenomesPage(
+  props: {
+    searchParams: Promise<{
+      page?: string
+      pageSize?: string
+      search?: string
+    }>
+  }
+) {
   const user = await getCurrentUser();
-  const genomes = await getReferenceGenomes(user.id);
+  const searchParams = await props.searchParams;
+
+  const page = Math.max(1, Number(searchParams.page) || 1);
+  const pageSize = Math.max(1, Number(searchParams.pageSize) || 5);
+  const search = searchParams.search ?? "";
+  const { totalCount: availableGenomes } = await getReferenceGenomes(user.id);
+
+  const { rows, totalCount } =
+    await getReferenceGenomes(user.id, { page, pageSize, search });
 
   return (
     <div className="p-8 space-y-8">
@@ -35,7 +52,7 @@ export default async function ReferenceGenomesPage() {
           </p>
 
           <p className="text-3xl font-semibold text-white">
-            {genomes.length}
+            {availableGenomes}
           </p>
         </div>
       </section>
@@ -44,7 +61,10 @@ export default async function ReferenceGenomesPage() {
       <DataTable
         title="Available Assemblies"
         columns={genomeColumns}
-        data={genomes}
+        data={rows}
+        page={page}
+        pageSize={pageSize}
+        totalCount={totalCount}
       />
       <ReferenceUploadCard
         userId={user.id}

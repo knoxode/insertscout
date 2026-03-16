@@ -71,18 +71,4 @@ export const genomeColumns: ColumnDef<GenomeAssembly>[] = [
       );
     },
   },
-
-  {
-    id: "actions",
-    header: "",
-    cell: ({ row }) => (
-      <a
-        href={`/references/genome/${row.original.id}`
-        }
-        className="text-sm text-indigo-400 hover:text-indigo-300"
-      >
-        View →
-      </a>
-    ),
-  },
 ];

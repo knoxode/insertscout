@@ -2,6 +2,7 @@ import { ProjectAggregate, SampleSummary, ProjectReadiness } from "server/projec
 
 export type ProjectReadinessResult = ProjectReadiness & {
   blockingReasons: string[];
+  warnings: string[];
 };
 
 export function computeProjectReadiness(
@@ -17,13 +18,20 @@ export function computeProjectReadiness(
   const hasTdna = !!project.configuration.tdnaAssemblyId;
 
   const blockingReasons: string[] = [];
+  const warnings: string[] = [];
 
   if (!hasSamples) {
-    blockingReasons.push("At least one READY sample is required.");
+    blockingReasons.push("No samples have been uploaded to this project.");
   }
 
   if (!hasGenome) {
     blockingReasons.push("A genome assembly must be selected.");
+  }
+
+  if (!hasTdna) {
+    warnings.push(
+      "No T-DNA assembly selected. Insertion inference will be less precise.",
+    );
   }
 
   const isReady = blockingReasons.length === 0;
@@ -34,6 +42,7 @@ export function computeProjectReadiness(
     hasGenome,
     hasTdna,
     blockingReasons,
+    warnings
   };
 }
 

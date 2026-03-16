@@ -1,36 +1,78 @@
 import { db } from "@/lib/db";
 import { genomeAnnotations, genomeAssemblies } from "@/db/schema";
-import { eq, or, ne } from "drizzle-orm";
+import { eq, or, ne, and, ilike, count } from "drizzle-orm";
 
-export async function getReferenceAnnotationRows(userId: string) {
-  return db
-    .select({
-      // annotation fields
-      id: genomeAnnotations.id,
-      name: genomeAnnotations.name,
-      version: genomeAnnotations.version,
-      format: genomeAnnotations.format,
-      provenance: genomeAnnotations.provenance,
-      createdAt: genomeAnnotations.createdAt,
+type PaginationOptions = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+};
 
-      // assembly fields
-      assemblyId: genomeAssemblies.id,
-      assemblyName: genomeAssemblies.name,
-      assemblyVersion: genomeAssemblies.version,
-    })
-    .from(genomeAnnotations)
-    .leftJoin(
-      genomeAssemblies,
-      eq(genomeAnnotations.assemblyId, genomeAssemblies.id)
+export async function getReferenceAnnotationRows(
+  userId: string,
+  options?: PaginationOptions
+) {
+  const page = options?.page ?? 1;
+  const pageSize = options?.pageSize ?? 25;
+  const search = options?.search?.trim() || null;
+
+  const offset = (page - 1) * pageSize;
+
+  const visibilityRule = or(
+    eq(genomeAnnotations.ownerUserId, userId),
+    ne(genomeAnnotations.scope, "PRIVATE")
+  );
+
+  const searchRule = search
+    ? or(
+      ilike(genomeAnnotations.name, `%${search}%`),
+      ilike(genomeAnnotations.version, `%${search}%`),
+      ilike(genomeAssemblies.name, `%${search}%`)
     )
-    .where(
-      or(
-        eq(genomeAnnotations.ownerUserId, userId),
-        ne(genomeAnnotations.scope, "PRIVATE")
+    : undefined;
+
+  const whereClause = search
+    ? and(visibilityRule, searchRule)
+    : visibilityRule;
+
+  const [rows, total] = await Promise.all([
+    db
+      .select({
+        id: genomeAnnotations.id,
+        name: genomeAnnotations.name,
+        version: genomeAnnotations.version,
+        format: genomeAnnotations.format,
+        provenance: genomeAnnotations.provenance,
+        createdAt: genomeAnnotations.createdAt,
+
+        assemblyId: genomeAssemblies.id,
+        assemblyName: genomeAssemblies.name,
+        assemblyVersion: genomeAssemblies.version,
+      })
+      .from(genomeAnnotations)
+      .leftJoin(
+        genomeAssemblies,
+        eq(genomeAnnotations.assemblyId, genomeAssemblies.id)
       )
-    )
-    .orderBy(genomeAnnotations.createdAt);
-}
+      .where(whereClause)
+      .orderBy(genomeAnnotations.createdAt)
+      .limit(pageSize)
+      .offset(offset),
 
-export type GenomeAnnotationRow =
-  Awaited<ReturnType<typeof getReferenceAnnotationRows>>[number];
+    db
+      .select({ count: count() })
+      .from(genomeAnnotations)
+      .leftJoin(
+        genomeAssemblies,
+        eq(genomeAnnotations.assemblyId, genomeAssemblies.id)
+      )
+      .where(whereClause),
+  ]);
+
+  return {
+    rows,
+    totalCount: total[0].count,
+    page,
+    pageSize,
+  };
+}

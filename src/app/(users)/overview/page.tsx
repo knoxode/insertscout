@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
 export default async function ProjectsPage() {
   const user = await getCurrentUser();
   const summary = await getOverviewSummary(user.id)
-  const projects = await getUserProjects(user.id, { limit: 50 });
+  const projects = await getUserProjects(user.id, { limit: 5 });
   const { rows: jobs } = await getRecentJobsForUser(user.id);
 
 

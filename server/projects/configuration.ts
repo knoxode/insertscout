@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { projects, genomeAssemblies, genomeAnnotations, } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { ProjectConfiguration } from "@/server/projects/types";
+import { ProjectConfiguration } from "server/projects/types";
 
 /* =========================
    Errors
