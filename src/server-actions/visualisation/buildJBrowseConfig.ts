@@ -1,7 +1,7 @@
 'use server'
 
 import { db } from '@/lib/db'
-import { jobs, jobRuns, artifacts, projects, genomeAnnotations } from '@/db/schema'
+import { jobs, jobRuns, artifacts, projects, genomeAnnotations, genomeAssemblies } from '@/db/schema'
 import { eq, and, desc, like } from 'drizzle-orm'
 import { auth } from '@/lib/authentication/auth'
 import storageProvider from '@/lib/storage'
@@ -20,9 +20,12 @@ export async function buildJBrowseConfig(jobId: string) {
       jobId: jobs.id,
       projectOwnerId: projects.userId,
       genomeAssemblyId: jobs.genomeAssemblyId,
+      genomeAssemblyName: genomeAssemblies.name,
+      genomeAssemblyVersion: genomeAssemblies.version,
     })
     .from(jobs)
     .innerJoin(projects, eq(jobs.projectId, projects.id))
+    .innerJoin(genomeAssemblies, eq(jobs.genomeAssemblyId, genomeAssemblies.id))
     .where(eq(jobs.id, jobId))
     .limit(1)
 
@@ -106,11 +109,19 @@ export async function buildJBrowseConfig(jobId: string) {
   const lociPath = await storageProvider.materializeToLocalPath(lociArtifact.path)
   const lociData = JSON.parse(await fs.readFile(lociPath, 'utf-8'))
 
-  const first = lociData[0]
-  const padding = 500
-  const initialLocus = `${first.chr}:${Math.max(0, first.position - padding)}-${first.position + padding}`
+  const padding = 5000
 
-  const assemblyName = `job-${jobRun.id}`
+  let initialLocus: string
+
+  if (Array.isArray(lociData) && lociData.length > 0) {
+    const first = lociData[0]
+
+    initialLocus = `${first.chr}:${Math.max(0, first.position - padding)}-${first.position + padding}`
+  } else {
+    initialLocus = 'chr1:1-10000'
+  }
+
+  const assemblyName = `Reference Genome - ${jobResult.genomeAssemblyName} ${jobResult.genomeAssemblyVersion}`
 
   const assemblies = [
     {
@@ -146,12 +157,12 @@ export async function buildJBrowseConfig(jobId: string) {
       displays: [
         {
           type: 'LinearBasicDisplay',
-
           renderer: {
-            type: 'SvgFeatureRenderer',
-
-            color: '#facc15',
-            labelColor: '#ffffff',
+            type: 'CanvasFeatureRenderer',
+            showLabels: true,
+            labels: {
+              nameColor: 'white',
+            },
           },
         },
       ],
@@ -175,5 +186,5 @@ export async function buildJBrowseConfig(jobId: string) {
     tracks,
   }
 
-  return { cfg, initialLocus }
+  return { cfg, initialLocus, lociData }
 }

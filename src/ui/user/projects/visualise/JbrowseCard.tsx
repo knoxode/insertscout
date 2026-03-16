@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { createViewState } from '@jbrowse/react-app2'
 import type { Config } from './types'
+import type { CollapsedBreakpoint } from 'server/jobs/bioAnalysisPipeline/postAlignAnalysis/types'
 
 const JBrowseApp = dynamic(
   () => import('@jbrowse/react-app2').then(m => m.JBrowseApp),
@@ -12,6 +13,7 @@ const JBrowseApp = dynamic(
 
 type Props = {
   config: Config
+  allLoci?: CollapsedBreakpoint[]
   initialLoc: string
   height?: number
   variant: 'light' | 'dark'
@@ -26,17 +28,20 @@ const darkTheme = {
     mode: 'dark',
     text: {
       primary: "#ffffff",
-      secondary: "#d1d5db",
+      secondary: "#ffffff",
     },
   },
 }
 
 export default function JBrowseCard({
   config,
+  allLoci,
   initialLoc,
   height = 1000,
   variant = 'dark',
 }: Props) {
+
+
 
   const theme = useMemo(
     () => (variant === 'dark' ? darkTheme : lightTheme),
@@ -117,6 +122,35 @@ export default function JBrowseCard({
         background: variant === 'dark' ? '#0f172a' : '#ffffff',
       }}
     >
+
+      <div className="mb-4 rounded-lg border border-slate-700 bg-slate-900/60 p-4">
+
+        <h3 className="text-xl font-semibold tracking-wide text-slate-200 mb-2">
+          Detected insertion loci
+        </h3>
+
+        {allLoci && allLoci.length > 0 ? (
+          <ul className="space-y-1 mb-3">
+            {allLoci.map((locus) => (
+              <li
+                key={`${locus.chr}-${locus.position}`}
+                className="font-mono text-green-400"
+              >
+                {locus.chr}:{locus.position}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-red-400 mb-3">
+            No insertion loci were detected.
+          </p>
+        )}
+
+        <p className="text-bs text-slate-400">
+          Paste these coordinates into the search bar below to examine the detected insertions.
+        </p>
+
+      </div>
       <JBrowseApp viewState={viewState} />
     </div>
   )

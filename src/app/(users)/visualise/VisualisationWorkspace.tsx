@@ -17,6 +17,7 @@ export default function VisualisationWorkspace({
   const [selectedJobId, setSelectedJobId] = useState<string>('');
   const [config, setConfig] = useState<Config | null>(null);
   const [initialLocus, setInitialLocus] = useState<string | null>(null);
+  const [loci, setLoci] = useState<any[] | null>(null);
   const [isPending, startTransition] = useTransition();
 
   /* ---------------------------------------
@@ -49,6 +50,7 @@ export default function VisualisationWorkspace({
     setSelectedJobId(jobId);
     setConfig(null);
     setInitialLocus(null);
+    setLoci(null);
 
     startTransition(async () => {
       const result = await buildJBrowseConfig(jobId);
@@ -56,6 +58,7 @@ export default function VisualisationWorkspace({
 
       setConfig(result.cfg);
       setInitialLocus(result.initialLocus);
+      setLoci(result.lociData);
     });
   }
 
@@ -66,6 +69,10 @@ export default function VisualisationWorkspace({
   return (
     <div className="space-y-6">
       <div className="bg-neutral-900/70 border border-neutral-700 rounded-xl p-5 space-y-4">
+        <p className="text-sm text-neutral-400">
+          First select a project, then choose a sample. Only completed jobs are
+          available for visualisation.
+        </p>
         <div className="flex gap-6">
           {/* Project Select */}
           <div className="flex flex-col gap-2">
@@ -129,9 +136,10 @@ export default function VisualisationWorkspace({
         </div>
       )}
 
-      {config && initialLocus ? (
+      {config && initialLocus && loci ? (
         <JBrowseCard
           config={config}
+          allLoci={loci}
           initialLoc={initialLocus}
           height={1000}
           variant="dark"
