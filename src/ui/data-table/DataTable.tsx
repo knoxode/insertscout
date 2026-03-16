@@ -42,7 +42,7 @@ export function DataTable<TData>({
   data,
   searchable = true,
   page = 1,
-  pageSize = 25,
+  pageSize = 5,
   totalCount,
 }: DataTableProps<TData>) {
   const router = useRouter();
@@ -229,7 +229,7 @@ export function DataTable<TData>({
 
           <TableBody>
             {table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
+              <TableRow className="border-neutral-800" key={row.id}>
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id}>
                     {flexRender(

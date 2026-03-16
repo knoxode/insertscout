@@ -4,9 +4,23 @@ import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
 import { getTdnaAssemblies } from "server/queries/referenceTdna";
 import { ReferenceUploadCard } from "@/components/references/ReferenceUploadCard";
 
-export default async function ReferenceGenomesPage() {
+export default async function ReferenceGenomesPage(
+  props: {
+    searchParams: Promise<{
+      page?: string
+      pageSize?: string
+      search?: string
+    }>
+  }
+) {
   const user = await getCurrentUser();
-  const tdna = await getTdnaAssemblies(user.id);
+  const searchParams = await props.searchParams;
+
+  const page = Math.max(1, Number(searchParams.page) || 1);
+  const pageSize = Math.max(1, Number(searchParams.pageSize) || 5);
+  const search = searchParams.search ?? "";
+  const { totalCount: availableAssemblies } = await getTdnaAssemblies(user.id);
+  const { rows: tdna, totalCount: visibleCount } = await getTdnaAssemblies(user.id, { page, pageSize, search });
 
   return (
     <div className="p-8 space-y-8">
@@ -35,7 +49,7 @@ export default async function ReferenceGenomesPage() {
           </p>
 
           <p className="text-3xl font-semibold text-white">
-            {tdna.length}
+            {availableAssemblies}
           </p>
         </div>
       </section>
@@ -45,6 +59,9 @@ export default async function ReferenceGenomesPage() {
         title="Available Constructs"
         columns={tdnaColumns}
         data={tdna}
+        page={page}
+        pageSize={pageSize}
+        totalCount={visibleCount}
       />
       <ReferenceUploadCard
         userId={user.id}

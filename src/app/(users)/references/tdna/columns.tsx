@@ -99,17 +99,4 @@ export const tdnaColumns: ColumnDef<TdnaAssembly>[] = [
       );
     },
   },
-
-  {
-    id: "actions",
-    header: "",
-    cell: ({ row }) => (
-      <a
-        href={`/references/tdna/${row.original.id}`}
-        className="text-sm text-indigo-400 hover:text-indigo-300"
-      >
-        View →
-      </a>
-    ),
-  },
 ];

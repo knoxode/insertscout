@@ -1,74 +1,114 @@
 import { db } from "@/lib/db";
 import { projects, sampleUploads, jobs } from "@/db/schema";
-import { eq, desc, sql } from "drizzle-orm";
+import {
+  eq,
+  desc,
+  ilike,
+  and,
+  countDistinct,
+  max,
+  sql,
+} from "drizzle-orm";
+
 import type { ProjectSummary } from "@/lib/types/overview-page";
 
-/**
- * Get user's projects with sample counts and latest job info.
- * Optionally accepts limit/offset for pagination.
- */
+type PaginationOptions = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+};
+
 export async function getUserProjects(
   userId: string,
-  { limit = 50, offset = 0 } = {}
-): Promise<ProjectSummary[]> {
-  const rows = await db
+  options?: PaginationOptions
+) {
+  const page = options?.page ?? 1;
+  const pageSize = options?.pageSize ?? 25;
+  const search = options?.search ?? null;
+
+  const offset = (page - 1) * pageSize;
+
+  const baseFilter = eq(projects.userId, userId);
+
+  const whereClause = search
+    ? and(baseFilter, ilike(projects.name, `%${search}%`))
+    : baseFilter;
+
+  const latestJobs = db
     .select({
-      id: projects.id,
-      name: projects.name,
-      description: projects.description,
-      createdAt: projects.createdAt,
-      status: projects.status,
-      // correlated subquery for sample count
-      sampleCount: sql`coalesce((select count(*) from ${sampleUploads} where ${sampleUploads.projectId} = ${projects.id}), 0)`,
-      // latest job started_at (timestamp or null)
-      latestJobStartedAt: sql`(
-        select max(${jobs.startedAt})
-        from ${jobs}
-        where ${jobs.projectId} = ${projects.id}
-      )`,
-      // latest job status — pick the job whose started_at equals the max started_at for this project
-      latestJobStatus: sql<string | null>`(
-        select ${jobs.status}
-        from ${jobs}
-        where ${jobs.projectId} = ${projects.id}
-          and ${jobs.startedAt} = (
-            select max(${jobs.startedAt})
+      projectId: jobs.projectId,
+      status: jobs.status,
+      startedAt: jobs.startedAt,
+    })
+    .from(jobs)
+    .orderBy(jobs.projectId, desc(jobs.startedAt))
+    .as("latest_jobs");
+
+  const [rows, total] = await Promise.all([
+    db
+      .select({
+        id: projects.id,
+        name: projects.name,
+        description: projects.description,
+        createdAt: projects.createdAt,
+        status: projects.status,
+
+        sampleCount: countDistinct(sampleUploads.id),
+
+        latestJobStartedAt: max(jobs.startedAt),
+
+        latestJobStatus: sql<string | null>`
+          (
+            select ${jobs.status}
             from ${jobs}
             where ${jobs.projectId} = ${projects.id}
+            order by ${jobs.startedAt} desc
+            limit 1
           )
-        limit 1
-      )`,
-    })
-    .from(projects)
-    .where(eq(projects.userId, userId))
-    .orderBy(desc(projects.createdAt))
-    .limit(limit)
-    .offset(offset);
+        `,
+      })
+      .from(projects)
+      .leftJoin(sampleUploads, eq(sampleUploads.projectId, projects.id))
+      .leftJoin(jobs, eq(jobs.projectId, projects.id))
+      .where(whereClause)
+      .groupBy(projects.id)
+      .orderBy(desc(projects.createdAt))
+      .limit(pageSize)
+      .offset(offset),
 
-  return rows.map((r) => {
-    // Drizzle may return numeric/counts as string/BigInt depending on driver;
-    // normalize everything to simple JS types here.
-    const sampleCountRaw = (r as any).sampleCount;
-    const latestStartedRaw = (r as any).latestJobStartedAt;
+    db
+      .select({ count: sql<number>`count(*)` })
+      .from(projects)
+      .where(whereClause),
+  ]);
 
-    let latestJobStartedAt: string | null = null;
-    if (latestStartedRaw != null) {
-      // latestStartedRaw will be a Date (or string) depending on driver — normalize to ISO
-      latestJobStartedAt =
-        latestStartedRaw instanceof Date
-          ? latestStartedRaw.toISOString()
-          : String(latestStartedRaw);
-    }
+  const mapped: ProjectSummary[] = rows.map((r) => {
+    const latestStartedRaw = r.latestJobStartedAt;
 
     return {
       id: String(r.id),
       name: String(r.name),
       description: r.description ?? null,
       status: r.status,
-      sampleCount: Number(sampleCountRaw ?? 0),
-      latestJobStatus: (r as any).latestJobStatus ?? null,
-      latestJobStartedAt,
-      createdAt: (r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt)),
-    } as ProjectSummary;
+      sampleCount: Number(r.sampleCount ?? 0),
+      latestJobStatus: r.latestJobStatus ?? null,
+      latestJobStartedAt:
+        latestStartedRaw instanceof Date
+          ? latestStartedRaw.toISOString()
+          : latestStartedRaw
+            ? String(latestStartedRaw)
+            : null,
+      createdAt:
+        r.createdAt instanceof Date
+          ? r.createdAt.toISOString()
+          : String(r.createdAt),
+    };
   });
+
+  return {
+    rows: mapped,
+    totalCount: total[0].count,
+    page,
+    pageSize,
+  };
 }
