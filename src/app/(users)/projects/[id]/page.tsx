@@ -6,6 +6,7 @@ import ProjectHeader from "@/ui/user/projects/individual-project/header";
 import DraftProjectScreen from "@/ui/user/projects/individual-project/DraftProjectScreen/DraftProjectScreen";
 import RunningProjectScreen from "@/ui/user/projects/individual-project/RunningProjectScreen/RunningProjectScreen";
 import CompletedProjectScreen from "@/ui/user/projects/individual-project/CompletedProjectScreen/CompletedProjectScreen";
+import FailedProjectScreen from "@/ui/user/projects/individual-project/FailedProjectScreen/FailedProjectScreen";
 
 type Props = {
   params: Promise<{ id: string }>;

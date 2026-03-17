@@ -7,7 +7,7 @@ export default async function Page() {
   const user = await getCurrentUser();
   if (!user) throw new Error("Unauthorized");
 
-  const projects = await getUserProjects(user.id);
+  const { rows: projects } = await getUserProjects(user.id);
 
   const completedProjects = projects.filter(
     (p) => p.status === 'ANALYSIS_COMPLETE'

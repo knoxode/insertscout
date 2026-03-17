@@ -8,6 +8,9 @@ type PaginationOptions = {
   search?: string;
 };
 
+export type GenomeAnnotationRow =
+  Awaited<ReturnType<typeof getReferenceAnnotationRows>>["rows"][number];
+
 export async function getReferenceAnnotationRows(
   userId: string,
   options?: PaginationOptions

@@ -16,7 +16,7 @@ import fs from "fs/promises";
 
 export abstract class BaseStorageProvider implements StorageProvider {
   constructor(
-    private backend: StorageBackend,
+    protected backend: StorageBackend,
     private storageBase = DEFAULT_STORAGE_BASE
   ) { }
 

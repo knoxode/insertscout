@@ -30,7 +30,7 @@ export function computeProjectReadiness(
 
   if (!hasTdna) {
     warnings.push(
-      "No T-DNA assembly selected. Insertion inference will be less precise.",
+      "No Ti Plasmid selected. Insertion inference will be less precise.",
     );
   }
 

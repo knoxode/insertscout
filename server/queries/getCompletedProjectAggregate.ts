@@ -167,6 +167,19 @@ export async function getCompletedProjectAggregate(
     },
   });
 
+  if (!projectRow.genomeAssemblyId) {
+    throw new Error("Project is missing a genome assembly.");
+  }
+
+  const assemblyRow = await db.query.genomeAssemblies.findFirst({
+    where: eq(genomeAssemblies.id, projectRow.genomeAssemblyId),
+  });
+
+  if (!assemblyRow) {
+    throw new Error("Genome assembly not found for project.");
+  }
+
+
   if (!jobRows.length) {
     // It's valid for a project to have zero jobs, but a 'COMPLETED' project should normally have jobs.
     // Adjust behavior as desired.
@@ -176,7 +189,13 @@ export async function getCompletedProjectAggregate(
         name: projectRow.name,
         description: projectRow.description ?? null,
         createdAt: projectRow.createdAt,
+        status: projectRow.status,
         completedAt: projectRow.completedAt ?? new Date(),
+        genomeAssembly: {
+          id: assemblyRow.id,
+          name: assemblyRow?.name,
+          version: assemblyRow?.version,
+        }
       },
       jobs: [],
     };
@@ -227,14 +246,6 @@ export async function getCompletedProjectAggregate(
   });
 
   const artifactsByRun = groupBy(artifactRows, (a) => a.jobRunId);
-
-  const assemblyRow = await db.query.genomeAssemblies.findFirst({
-    where: eq(genomeAssemblies.id, projectRow.genomeAssemblyId),
-  });
-
-  if (!assemblyRow) {
-    throw new Error("Genome assembly not found for project.");
-  }
 
   /* -------------------------
      6️⃣ Build CompletedJobDTOs

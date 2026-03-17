@@ -40,7 +40,7 @@ export interface StorageProvider {
 }
 
 export interface StorageBackend {
-  uploadStream(destinationPath: string, stream: NodeJS.ReadableStream, opts?: { mode?: number }): Promise<void>;
+  uploadStream(destinationPath: string, stream: Readable, opts?: { mode?: number }): Promise<void>;
   uploadBuffer?(destinationPath: string, buffer: Buffer, opts?: { mode?: number }): Promise<void>;
 
   // atomic finalize ops
