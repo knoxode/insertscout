@@ -6,7 +6,6 @@ import { stat } from "fs/promises";
 
 import type { PublishedArtifact } from "./dbHelpers/classifyArtifact";
 import { classifyArtifact } from "./dbHelpers/classifyArtifact";
-import { artifactType } from "@/db";
 
 export async function publishJobResults({
   storageProvider,

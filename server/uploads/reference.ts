@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
-import { eq } from "drizzle-orm";
 import { referenceUploads } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { uploadFileBase } from "./base";
 import {
   validateGenomeUpload,
@@ -8,31 +8,7 @@ import {
 } from "server/uploads/validation";
 import { finalizeReferenceUpload } from "./finalizeReferenceUpload";
 import type { UploadType } from "@/lib/storage/types";
-
-/* -------------------------
-   Types for upload metadata
-   ------------------------- */
-
-type GenomeFastaMeta = {
-  name: string;
-  version?: string;
-  species?: string;
-};
-
-type TdnaFastaMeta = {
-  name: string;
-  version?: string;
-  // no species
-};
-
-type GenomeAnnotationMeta = {
-  name: string;
-  version?: string;
-  assemblyId: string;
-};
-// DB enum-derived type
-export type ReferenceUploadType =
-  typeof referenceUploads.$inferInsert["type"];
+import type { ReferenceUploadType, GenomeFastaMeta, GenomeAnnotationMeta, TdnaFastaMeta } from "./types";
 
 const referenceTypeToStorage: Record<
   ReferenceUploadType,
@@ -42,6 +18,8 @@ const referenceTypeToStorage: Record<
   GENOME_ANNOTATION: "annotation",
   TDNA_FASTA: "tdna",
 };
+
+
 
 /* =====================================================
    Implementation (general signature)
@@ -67,12 +45,13 @@ export async function uploadReference(
     validate: validator,
     storageNamespace: referenceTypeToStorage[type],
 
-    insertRow: async ({ originalName, size }) => {
+    insertRow: async ({ originalName, checksum, size }) => {
       const [row] = await db.insert(referenceUploads).values({
         userId,
         type, // DB enum value
         originalFilename: originalName,
         storedPath: "",
+        checksum,
         fileSizeBytes: size,
         status: "UPLOADING",
         retentionExpiresAt: new Date(
@@ -83,11 +62,10 @@ export async function uploadReference(
       return { id: row.id };
     },
 
-    updateAfterStore: async ({ id, storedPath, checksum }) => {
+    updateAfterStore: async ({ id, storedPath }) => {
       await db.update(referenceUploads)
         .set({
           storedPath,
-          checksum,
           status: "READY",
         })
         .where(eq(referenceUploads.id, id));

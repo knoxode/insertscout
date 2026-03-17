@@ -13,6 +13,8 @@ import { identInsertLoc } from "./identifyInsertionLoc";
 
 
 export async function runInsertionPipeline({
+  genomeFastaId,
+  tdnaFastaId,
   genomeFastaPath,
   plasmidAssemblyPath,
   readsFastqPath,
@@ -41,6 +43,12 @@ export async function runInsertionPipeline({
       throw new Error(
         "plasmidAssemblyPath is required when mode === 'plasmid_assembly'"
       );
+    }
+
+    if (!tdnaFastaId) {
+      throw new Error(
+        "tdnaFastaId is required when mode === 'plasmid_assembly'"
+      )
     }
 
     const combined = await BuildCombinedReference({

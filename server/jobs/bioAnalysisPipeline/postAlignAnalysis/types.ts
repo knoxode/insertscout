@@ -70,6 +70,9 @@ export type InsertionDetectionMode =
   | "border_sequence"
 
 export interface RunInsertionPipelineParams {
+  genomeFastaId: string | null;
+  tdnaFastaId?: string | null;
+  annotationId: string | null;
   genomeFastaPath: string;
   plasmidAssemblyPath?: string | null;
   readsFastqPath: string;

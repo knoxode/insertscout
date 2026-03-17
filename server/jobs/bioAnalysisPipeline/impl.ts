@@ -53,6 +53,10 @@ export async function runLegacyPipeline({
       : undefined;
 
     const results = await runInsertionPipeline({
+      genomeFastaId: context.genomeFastaId,
+      tdnaFastaId: context.tdnaFastaId,
+      annotationId: context.annotationId,
+
       genomeFastaPath: genomeAbsolute,
       plasmidAssemblyPath: tdnaAbsolute,
       readsFastqPath: readsAbsolute,

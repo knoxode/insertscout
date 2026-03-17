@@ -2,50 +2,26 @@
 
 import { storageProvider } from "@/lib/storage";
 import { revalidatePath } from "next/cache";
-import { ValidatedUploadFile } from "server/uploads/validation";
-import { UploadType } from "@/lib/storage/types";
+import type { BaseUploadConfig } from "./types";
 
 /* =========================
    Base Upload Orchestrator
    ========================= */
 
-type BaseUploadConfig = {
-  files: File[];
-  projectId?: string;
-  userId: string;
-
-  validate: (files: File[]) => ValidatedUploadFile[];
-
-  storageNamespace: UploadType;
-
-  insertRow: (args: {
-    originalName: string;
-    size: number;
-  }) => Promise<{ id: string }>;
-
-  updateAfterStore: (args: {
-    id: string;
-    storedPath: string;
-    checksum: string;
-  }) => Promise<void>;
-
-  finalize?: (args: { id: string }) => Promise<void>;
-
-  revalidate?: string;
-};
 
 export async function uploadFileBase(config: BaseUploadConfig) {
-  const validated = config.validate(config.files);
+  const validated = await config.validate(config.files);
 
   for (const fileData of validated) {
     // 1️⃣ Insert DB row
     const row = await config.insertRow({
       originalName: fileData.originalName,
       size: fileData.size,
+      checksum: fileData.checksum
     });
 
     // 2️⃣ Store file
-    const { storedPath, checksum } = await storageProvider.storeFile({
+    const { storedPath } = await storageProvider.storeFile({
       uploadType: config.storageNamespace,
       uploadId: row.id,
       projectId: config.projectId,
@@ -63,7 +39,6 @@ export async function uploadFileBase(config: BaseUploadConfig) {
     await config.updateAfterStore({
       id: row.id,
       storedPath,
-      checksum,
     });
 
     // 4️⃣ Optional finalize

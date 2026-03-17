@@ -1,4 +1,7 @@
 import getHumanReadableFileSize from "@/lib/filesizehelpers";
+import { createHash } from "crypto";
+import type { FileUploadValidationOptions, ValidatedUploadFile } from "./types";
+
 export class FileUploadValidationError extends Error {
   constructor(message: string) {
     super(message);
@@ -6,18 +9,6 @@ export class FileUploadValidationError extends Error {
   }
 }
 
-export type ValidatedUploadFile = {
-  originalName: string;
-  extension: string;
-  size: number;
-  file: File;
-};
-
-export type FileUploadValidationOptions = {
-  maxFiles?: number;
-  maxFileSizeBytes?: number;
-  allowedExtensions?: string[]; // Normalized with leading dot and lowercased
-};
 
 /* ========== defaults / presets ========== */
 
@@ -58,12 +49,24 @@ function detectExtension(filename: string): string {
   return "." + parts.pop();
 }
 
+async function computeSHA256(file: File): Promise<string> {
+  const hash = createHash("sha256");
+  const reader = file.stream().getReader();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) hash.update(value);
+  }
+  return hash.digest("hex");
+}
+
 /* ========== core validator (pure) ========== */
 
-export function validateFileUploadBase(
+export async function validateFileUploadBase(
   files: File[],
   opts?: FileUploadValidationOptions
-): ValidatedUploadFile[] {
+): Promise<ValidatedUploadFile[]> {
   const config: Required<FileUploadValidationOptions> = {
     ...DEFAULT_OPTIONS,
     ...(opts ?? {}),
@@ -72,6 +75,8 @@ export function validateFileUploadBase(
       e.startsWith(".") ? e.toLowerCase() : "." + e.toLowerCase()
     ),
   };
+
+  const allowed = new Set(config.allowedExtensions.map(e => e.toLowerCase()));
 
   if (!files || files.length === 0) {
     throw new FileUploadValidationError("No files provided.");
@@ -105,13 +110,23 @@ export function validateFileUploadBase(
       throw new FileUploadValidationError(`Filename has no extension: "${f.name}".`);
     }
 
-    if (!config.allowedExtensions.map((e) => e.toLowerCase()).includes(ext.toLowerCase())) {
+    if (!allowed.has(ext)) {
       throw new FileUploadValidationError(`File "${f.name}" has unsupported extension "${ext}".`);
+    }
+
+    let checksum: string;
+    try {
+      checksum = await computeSHA256(f);
+    } catch {
+      throw new FileUploadValidationError(
+        `Failed to compute checksum for "${f.name}".`
+      );
     }
 
     out.push({
       file: f,
       originalName: f.name,
+      checksum,
       extension: ext,
       size: f.size,
     });
@@ -122,21 +137,21 @@ export function validateFileUploadBase(
 
 /* ========== small typed wrappers for each upload type ========== */
 
-export function validateSampleUploads(files: File[], options?: Partial<FileUploadValidationOptions>) {
+export async function validateSampleUploads(files: File[], options?: Partial<FileUploadValidationOptions>) {
   const merged = { ...SAMPLE_UPLOAD_OPTIONS, ...(options ?? {}) };
   return validateFileUploadBase(files, merged);
 }
 
-export function validateGenomeUpload(files: File[], options?: Partial<FileUploadValidationOptions>) {
+export async function validateGenomeUpload(files: File[], options?: Partial<FileUploadValidationOptions>) {
   const merged = { ...GENOME_UPLOAD_OPTIONS, ...(options ?? {}) };
-  const validated = validateFileUploadBase(files, merged);
+  const validated = await validateFileUploadBase(files, merged);
   if (validated.length !== 1) {
     throw new FileUploadValidationError("Genome uploads must contain exactly one FASTA file (or a single archive).");
   }
   return validated;
 }
 
-export function validateAnnotationUploads(files: File[], options?: Partial<FileUploadValidationOptions>) {
+export async function validateAnnotationUploads(files: File[], options?: Partial<FileUploadValidationOptions>) {
   const merged = { ...ANNOTATION_UPLOAD_OPTIONS, ...(options ?? {}) };
   return validateFileUploadBase(files, merged);
 }

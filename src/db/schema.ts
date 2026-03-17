@@ -164,12 +164,13 @@ export const genomeAssemblies = pgTable(
     fastaPath: text("fasta_path").notNull(),
     indexPath: text("index_path"),
     remoteUri: text("remote_uri"),
-    checksum: text("checksum"),
+    checksum: text("checksum").notNull(),
     isLocked: boolean("is_locked").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
     uniqueIndex("idx_genome_assemblies_name_version").on(table.name, table.version),
+    uniqueIndex("idx_genome_assemblies_owner_checksum").on(table.ownerUserId, table.checksum),
     index("idx_genome_assemblies_owner").on(table.ownerUserId),
   ]
 );
@@ -202,7 +203,7 @@ export const genomeAnnotations = pgTable(
     indexStartedAt: timestamp("index_started_at"),
     indexedAt: timestamp("indexed_at"),
 
-    checksum: text("checksum"),
+    checksum: text("checksum").notNull(),
     provenance: referenceProvenance().notNull(),
     scope: referenceScope().notNull(),
 
@@ -236,7 +237,7 @@ export const sampleUploads = pgTable(
     originalFilename: text("original_filename").notNull(),
     storedPath: text("stored_path").notNull(),
     fileSizeBytes: bigint("file_size_bytes", { mode: "number" }).notNull(),
-    checksum: text("checksum"),
+    checksum: text("checksum").notNull(),
     status: uploadStatus().default("UPLOADING").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
 
@@ -280,7 +281,9 @@ export const referenceUploads = pgTable(
   (table) => [
     index("idx_reference_uploads_user_id").on(table.userId),
     index("idx_reference_uploads_retention").on(table.retentionExpiresAt),
+
     index("idx_reference_uploads_deleted_at").on(table.deletedAt),
+    uniqueIndex("idx_reference_uploads_user_type_checksum").on(table.userId, table.type, table.checksum),
     check(
       "reference_uploads_retention_check",
       sql`retention_expires_at > created_at`

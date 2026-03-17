@@ -23,13 +23,14 @@ export async function uploadSample(
     validate: validateSampleUploads,
     storageNamespace: "sample",
 
-    insertRow: async ({ originalName, size }) => {
+    insertRow: async ({ originalName, checksum, size }) => {
       const [row] = await db
         .insert(sampleUploads)
         .values({
           userId,
           projectId,
           originalFilename: originalName,
+          checksum,
           storedPath: "",
           fileSizeBytes: size,
           status: "UPLOADING",
@@ -42,12 +43,11 @@ export async function uploadSample(
       return { id: row.id };
     },
 
-    updateAfterStore: async ({ id, storedPath, checksum }) => {
+    updateAfterStore: async ({ id, storedPath }) => {
       await db
         .update(sampleUploads)
         .set({
           storedPath,
-          checksum,
           status: "READY",
         })
         .where(eq(sampleUploads.id, id));

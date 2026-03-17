@@ -81,6 +81,9 @@ export async function loadJobExecutionContext(jobId: string) {
 
   return {
     fastqPath: job.sampleUpload.storedPath,
+    genomeFastaId: job.genomeAssembly_genomeAssemblyId.id,
+    tdnaFastaId: hasTdna ? job.genomeAssembly_tdnaAssemblyId?.id ?? null : null,
+    annotationId: job.genomeAnnotation?.id ?? null,
     genomeFastaPath: job.genomeAssembly_genomeAssemblyId.fastaPath,
     tdnaFastaPath: hasTdna ? job.genomeAssembly_tdnaAssemblyId?.fastaPath ?? null : null,
     annotationPath: job.genomeAnnotation?.annotationPath ?? null,

@@ -7,44 +7,8 @@ import {
   referenceUploads,
 } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import type { GenomeFastaFinalizeArgs, GenomeAnnotationFinalizeArgs, TdnaFastaFinalizeArgs, FinalizeReferenceArgs } from "./types";
 
-/* ============================================================
-   Discriminated Union for Finalization Arguments
-   ============================================================ */
-
-type GenomeFastaFinalizeArgs = {
-  type: "GENOME_FASTA";
-  uploadId: string;
-  metadata: {
-    name: string;
-    version?: string;
-    species?: string;
-  };
-};
-
-type GenomeAnnotationFinalizeArgs = {
-  type: "GENOME_ANNOTATION";
-  uploadId: string;
-  metadata: {
-    name: string;
-    version?: string;
-    assemblyId: string;
-  };
-};
-
-type TdnaFastaFinalizeArgs = {
-  type: "TDNA_FASTA";
-  uploadId: string;
-  metadata: {
-    name: string;
-    version?: string;
-  };
-};
-
-export type FinalizeReferenceArgs =
-  | GenomeFastaFinalizeArgs
-  | GenomeAnnotationFinalizeArgs
-  | TdnaFastaFinalizeArgs;
 /* ============================================================
    Assembly Creation
    ============================================================ */
@@ -60,6 +24,10 @@ async function createAssemblyFromUpload(
     throw new Error("Upload missing storedPath.");
   }
 
+  if (!upload.checksum) {
+    throw new Error("Upload missing checksum");
+  }
+
   const assembly: typeof genomeAssemblies.$inferInsert = {
     sourceUploadId: upload.id,
     name: metadata.name,
@@ -73,7 +41,7 @@ async function createAssemblyFromUpload(
     scope: "PRIVATE",
     ownerUserId: upload.userId,
     fastaPath: upload.storedPath,
-    checksum: upload.checksum ?? null,
+    checksum: upload.checksum,
   };
 
   await db.insert(genomeAssemblies).values(assembly);
@@ -91,6 +59,10 @@ async function createGenomeAnnotationFromUpload(
     throw new Error("Upload missing storedPath.");
   }
 
+  if (!upload.checksum) {
+    throw new Error("Upload missing checksum.");
+  }
+
   const annotation: typeof genomeAnnotations.$inferInsert = {
     sourceUploadId: upload.id,
     assemblyId: metadata.assemblyId,
@@ -98,41 +70,13 @@ async function createGenomeAnnotationFromUpload(
     version: metadata.version ?? null,
     format: inferAnnotationFormat(upload.originalFilename),
     annotationPath: upload.storedPath,
-    checksum: upload.checksum ?? null,
+    checksum: upload.checksum,
     provenance: "USER",
     scope: "PRIVATE",
     ownerUserId: upload.userId,
   };
 
   await db.insert(genomeAnnotations).values(annotation);
-}
-
-/* ============================================================
-   TDNA Creation (placeholder)
-   ============================================================ */
-
-async function createTdnaFromUpload(
-  upload: typeof referenceUploads.$inferSelect,
-  metadata: TdnaFastaFinalizeArgs["metadata"]
-) {
-  if (!upload.storedPath) {
-    throw new Error("Upload missing storedPath.");
-  }
-
-  // Example skeleton:
-  /*
-  await db.insert(tdnaConstructs).values({
-    sourceUploadId: upload.id,
-    constructId: metadata.constructId,
-    name: metadata.name,
-    version: metadata.version ?? null,
-    fastaPath: upload.storedPath,
-    checksum: upload.checksum ?? null,
-    provenance: "USER",
-    scope: "PRIVATE",
-    ownerUserId: upload.userId,
-  });
-  */
 }
 
 /* ============================================================
