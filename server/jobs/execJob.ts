@@ -17,7 +17,7 @@ export default async function runJob(opts: {
     handlersLoaded = true;
   }
 
-  const jobType = bullJob.name || bullJob.data?.type;
+  const jobType = bullJob.data?.type || bullJob.name;
   if (!jobType) {
     throw new Error("Missing job type");
   }

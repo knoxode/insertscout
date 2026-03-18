@@ -17,6 +17,8 @@ export function resolveNamespace(uploadType: UploadType): string {
     case "job_artifact":
       return "artifacts";
 
+    case "combined_reference":
+      return "combined_references";
     default:
       throw new Error("Invalid upload type");
   }

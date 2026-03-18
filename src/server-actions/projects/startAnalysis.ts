@@ -12,7 +12,7 @@ export async function startAnalysisAction(projectId: string) {
   if (jobIds.length >= 0) {
     await pipelineQueue.addBulk(
       jobIds.map((jobId) => ({
-        name: "run-sample",
+        name: "bio-analysis-pipeline",
         data: { jobId },
         opts: {
           attempts: 3,

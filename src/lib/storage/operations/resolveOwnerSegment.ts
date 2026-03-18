@@ -8,6 +8,10 @@ export function resolveOwnerSegment(input: StoreFileInput): string {
         throw new Error("Sample uploads require projectId");
       return sanitizeSegment(input.projectId);
 
+    case "combined_reference":
+      if (!input.userId)
+        throw new Error("Combined reference uploads require userId");
+      return sanitizeSegment(input.userId);
     case "genome":
     case "annotation":
     case "tdna":
@@ -29,7 +33,6 @@ export function resolveOwnerSegment(input: StoreFileInput): string {
 
       return `${project}/${runId}`;
     }
-
     default:
       throw new Error(`Unhandled uploadType: ${input.uploadType}`);
   }

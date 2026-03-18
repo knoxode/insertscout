@@ -6,6 +6,7 @@ export type UploadType =
   | "genome"
   | "annotation"
   | "tdna"
+  | "combined_reference"
   ;
 
 export type FileSource =

@@ -28,7 +28,12 @@ export interface IndexCombinedReferenceParams {
 
 export interface BuildCombinedReferenceResult {
   combinedReferencePath: string;
+  combinedReferenceName: string;
   combinedIndexPath: string;
+
+  fastaSizeBytes: number;
+  indexSizeBytes: number;
+
   plasmidRotationOffset: number;
   cassetteLength: number;
   originalPlasmidLength: number;

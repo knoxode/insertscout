@@ -21,6 +21,9 @@ export async function publishJobResults({
 
   // 1: Upload primary artifacts
   for (const artifact of jobArtifacts) {
+    const name = basename(artifact);
+    if (name.startsWith("combinedReference.fasta")) continue;
+
     const stats = await stat(artifact);
 
     console.info("[publishJobResults] uploading artifact", {

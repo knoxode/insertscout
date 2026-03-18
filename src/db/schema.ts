@@ -23,6 +23,7 @@ export const artifactType = pgEnum("artifact_type", ["BAM", "BAI", "INSERTION_JS
 export const assemblyKind = pgEnum("assembly_kind", ["GENOME", "TDNA"]);
 export const jobRunStatus = pgEnum("job_run_status", ["RUNNING", "FAILED", "COMPLETED"]);
 export const jobStatus = pgEnum("job_status", ["RETRYING", "PENDING", "RUNNING", "FAILED", "COMPLETED"]);
+export const combinedReferencestatus = pgEnum("combined_reference_status", ["BUILDING", "READY", "FAILED"]);
 export const annotationIndexStatus = pgEnum("index_status", ["RETRYING", "PENDING", "RUNNING", "FAILED", "COMPLETED"]);
 export const projectStatus = pgEnum("project_status", ["ARCHIVED", "DRAFT", "ANALYSIS_RUNNING", "ANALYSIS_COMPLETE", "ANALYSIS_FAILED"]);
 export const referenceProvenance = pgEnum("reference_provenance", ["SYSTEM", "USER", "EXTERNAL"]);
@@ -170,7 +171,8 @@ export const genomeAssemblies = pgTable(
   },
   (table) => [
     uniqueIndex("idx_genome_assemblies_name_version").on(table.name, table.version),
-    uniqueIndex("idx_genome_assemblies_owner_checksum").on(table.ownerUserId, table.checksum),
+    uniqueIndex("idx_genome_assemblies_user_checksum").on(table.ownerUserId, table.checksum).where(sql`owner_user_id IS NOT NULL`),
+    uniqueIndex("idx_genome_assemblies_global_checksum").on(table.checksum).where(sql`owner_user_id IS NULL`),
     index("idx_genome_assemblies_owner").on(table.ownerUserId),
   ]
 );
@@ -219,6 +221,37 @@ export const genomeAnnotations = pgTable(
   ]
 );
 
+export const combinedFastaCache = pgTable(
+  "combined_fasta_cache",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+
+    genomeAssemblyId: uuid("genome_assembly_id")
+      .notNull()
+      .references(() => genomeAssemblies.id, { onDelete: "cascade" }),
+
+    plasmidAssemblyId: uuid("plasmid_assembly_id")
+      .notNull()
+      .references(() => genomeAssemblies.id, { onDelete: "cascade" }),
+
+    checksum: text("checksum").notNull(),
+
+    fastaPath: text("fasta_path").notNull(),
+    fastaIndexPath: text("fasta_index_path").notNull(),
+
+    cassetteLength: integer("cassette_length").notNull(),
+    originalPlasmidLength: integer("original_plasmid_length").notNull(),
+    backboneStart: integer("backbone_start").notNull(),
+    plasmidRotationOffset: integer("plasmid_rotation_offset").notNull(),
+    status: combinedReferencestatus().notNull(),
+
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("idx_combined_fasta_unique")
+      .on(table.genomeAssemblyId, table.plasmidAssemblyId),
+  ]
+);
 
 /* =========================
    SAMPLE UPLOADS
@@ -306,7 +339,7 @@ export const jobs = pgTable(
       .notNull()
       .references(() => projects.id),
     status: jobStatus().default("PENDING").notNull(),
-    tdnaAssemblyId: uuid("tdna_assembly_id").notNull().references(() => genomeAssemblies.id),
+    tdnaAssemblyId: uuid("tdna_assembly_id").references(() => genomeAssemblies.id, { onDelete: "set null" }),
     genomeAssemblyId: uuid("genome_assembly_id").notNull().references(() => genomeAssemblies.id),
     annotationId: uuid("annotation_id").references(() => genomeAnnotations.id),
     parametersJson: jsonb("parameters_json").default({}).notNull(),

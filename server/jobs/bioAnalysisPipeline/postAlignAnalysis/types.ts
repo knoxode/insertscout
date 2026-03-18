@@ -1,4 +1,6 @@
+import { genomeAnnotations, genomeAssemblies, jobsRelations } from "@/db";
 import { ExtractOpts } from "../types";
+import { InferSelectModel } from "drizzle-orm";
 
 
 
@@ -70,9 +72,8 @@ export type InsertionDetectionMode =
   | "border_sequence"
 
 export interface RunInsertionPipelineParams {
-  genomeFastaId: string | null;
-  tdnaFastaId?: string | null;
-  annotationId: string | null;
+  genomeAssemblyDB: InferSelectModel<typeof genomeAssemblies>,
+  tdnaAssemblyDB?: InferSelectModel<typeof genomeAssemblies> | null,
   genomeFastaPath: string;
   plasmidAssemblyPath?: string | null;
   readsFastqPath: string;

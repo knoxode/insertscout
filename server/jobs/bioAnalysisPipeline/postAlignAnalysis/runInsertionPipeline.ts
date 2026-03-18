@@ -1,8 +1,7 @@
 import path from "path";
 
-import BuildCombinedReference from "../combineReferences/buildCombinedReference";
+import getOrCreateCombinedReference from "../combineReferences/getOrCreateCombinedReferences";
 import { runAlignmentBAM } from "../combineReferences/buildCombinedAlignmentBAM";
-
 import { streamSamSegments } from "../generalHelpers/parseSAM";
 import { classifyReads } from "./classifyReads";
 import { classifyReadsBorderMode } from "./classifyReadsBorderMode";
@@ -13,8 +12,8 @@ import { identInsertLoc } from "./identifyInsertionLoc";
 
 
 export async function runInsertionPipeline({
-  genomeFastaId,
-  tdnaFastaId,
+  genomeAssemblyDB,
+  tdnaAssemblyDB,
   genomeFastaPath,
   plasmidAssemblyPath,
   readsFastqPath,
@@ -45,15 +44,17 @@ export async function runInsertionPipeline({
       );
     }
 
-    if (!tdnaFastaId) {
+    if (!tdnaAssemblyDB) {
       throw new Error(
-        "tdnaFastaId is required when mode === 'plasmid_assembly'"
+        "tdnaAssemblyDB is required when mode === 'plasmid_assembly'"
       )
     }
 
-    const combined = await BuildCombinedReference({
+    const combined = await getOrCreateCombinedReference({
+      genomeAssemblyDB,
+      tdnaAssemblyDB,
       genomeFastaPath,
-      assemblyFastaPath: plasmidAssemblyPath,
+      plasmidAssemblyPath: plasmidAssemblyPath,
       workspacePath
     });
 

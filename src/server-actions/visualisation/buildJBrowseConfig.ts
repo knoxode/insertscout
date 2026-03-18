@@ -1,7 +1,7 @@
 'use server'
 
 import { db } from '@/lib/db'
-import { jobs, jobRuns, artifacts, projects, genomeAnnotations, genomeAssemblies } from '@/db/schema'
+import { jobs, jobRuns, artifacts, projects, genomeAnnotations, genomeAssemblies, combinedFastaCache } from '@/db/schema'
 import { eq, and, desc, like } from 'drizzle-orm'
 import { auth } from '@/lib/authentication/auth'
 import storageProvider from '@/lib/storage'
@@ -9,11 +9,78 @@ import { headers } from 'next/headers'
 import fs from "fs/promises"
 import path from "path"
 
+
+// --------------------------------------------------
+// 🔧 Reference resolver (NEW)
+// --------------------------------------------------
+
+async function resolveReferenceUrls({
+  genomeAssemblyId,
+  plasmidAssemblyId
+}: {
+  genomeAssemblyId: string
+  plasmidAssemblyId: string | null
+}) {
+  // ----------------------------------------
+  // Combined reference case
+  // ----------------------------------------
+  if (plasmidAssemblyId) {
+    const [combinedRef] = await db
+      .select()
+      .from(combinedFastaCache)
+      .where(and(
+        eq(combinedFastaCache.genomeAssemblyId, genomeAssemblyId),
+        eq(combinedFastaCache.plasmidAssemblyId, plasmidAssemblyId)
+      ))
+      .limit(1)
+
+    if (!combinedRef || combinedRef.status !== "READY") {
+      throw new Error("Combined reference not ready")
+    }
+
+    return {
+      fastaUrl: await storageProvider.getPublicUrl(combinedRef.fastaPath),
+      faiUrl: await storageProvider.getPublicUrl(combinedRef.fastaIndexPath)
+    }
+  }
+
+  // ----------------------------------------
+  // Genome-only case
+  // ----------------------------------------
+
+  const [assembly] = await db
+    .select()
+    .from(genomeAssemblies)
+    .where(eq(genomeAssemblies.id, genomeAssemblyId))
+    .limit(1)
+
+  if (!assembly) {
+    throw new Error("Genome assembly not found")
+  }
+
+  if (!assembly.indexPath) {
+    throw new Error("Genome assembly index missing")
+  }
+
+  return {
+    fastaUrl: await storageProvider.getPublicUrl(assembly.fastaPath),
+    faiUrl: await storageProvider.getPublicUrl(assembly.indexPath)
+  }
+}
+
+// --------------------------------------------------
+// Main function
+// --------------------------------------------------
+
 export async function buildJBrowseConfig(jobId: string) {
   const session = await auth.api.getSession({
     headers: await headers(),
   })
   if (!session?.user) return null
+
+  // --------------------------------------------------
+  // Job + ownership
+  // --------------------------------------------------
 
   const [jobResult] = await db
     .select({
@@ -22,6 +89,7 @@ export async function buildJBrowseConfig(jobId: string) {
       genomeAssemblyId: jobs.genomeAssemblyId,
       genomeAssemblyName: genomeAssemblies.name,
       genomeAssemblyVersion: genomeAssemblies.version,
+      plasmidAssemblyId: jobs.tdnaAssemblyId,
     })
     .from(jobs)
     .innerJoin(projects, eq(jobs.projectId, projects.id))
@@ -31,6 +99,10 @@ export async function buildJBrowseConfig(jobId: string) {
 
   if (!jobResult || jobResult.projectOwnerId !== session.user.id) return null
 
+  // --------------------------------------------------
+  // Latest completed run
+  // --------------------------------------------------
+
   const [jobRun] = await db
     .select()
     .from(jobRuns)
@@ -39,6 +111,10 @@ export async function buildJBrowseConfig(jobId: string) {
     .limit(1)
 
   if (!jobRun) return null
+
+  // --------------------------------------------------
+  // BAM / BAI
+  // --------------------------------------------------
 
   const [bam] = await db
     .select()
@@ -54,21 +130,20 @@ export async function buildJBrowseConfig(jobId: string) {
 
   if (!bam || !bai) throw new Error('Missing BAM or BAI artifact')
 
-  const [fastaArtifact] = await db
-    .select()
-    .from(artifacts)
-    .where(and(eq(artifacts.jobRunId, jobRun.id), like(artifacts.path, '%/combinedReference.fasta')))
-    .limit(1)
+  // --------------------------------------------------
+  // Reference (NEW abstraction)
+  // --------------------------------------------------
 
-  const [faiArtifact] = await db
-    .select()
-    .from(artifacts)
-    .where(and(eq(artifacts.jobRunId, jobRun.id), like(artifacts.path, '%/combinedReference.fasta.fai')))
-    .limit(1)
+  const { fastaUrl, faiUrl } = await resolveReferenceUrls({
+    genomeAssemblyId: jobResult.genomeAssemblyId,
+    plasmidAssemblyId: jobResult.plasmidAssemblyId
+  })
 
-  if (!fastaArtifact || !faiArtifact) {
-    throw new Error('Missing combined reference FASTA or FAI artifact')
-  }
+  const bamUrl = await storageProvider.getPublicUrl(bam.path)
+  const baiUrl = await storageProvider.getPublicUrl(bai.path)
+  // --------------------------------------------------
+  // Loci
+  // --------------------------------------------------
 
   const [lociArtifact] = await db
     .select()
@@ -78,16 +153,18 @@ export async function buildJBrowseConfig(jobId: string) {
 
   if (!lociArtifact) throw new Error('Missing InsertionLoci.json artifact')
 
+  const lociPath = await storageProvider.materializeToLocalPath(lociArtifact.path)
+  const lociData = JSON.parse(await fs.readFile(lociPath, 'utf-8'))
+
+  // --------------------------------------------------
+  // Annotation
+  // --------------------------------------------------
+
   const [annotation] = await db
     .select()
     .from(genomeAnnotations)
     .where(eq(genomeAnnotations.assemblyId, jobResult.genomeAssemblyId))
     .limit(1)
-
-  const bamUrl = await storageProvider.getPublicUrl(bam.path)
-  const baiUrl = await storageProvider.getPublicUrl(bai.path)
-  const fastaUrl = await storageProvider.getPublicUrl(fastaArtifact.path)
-  const faiUrl = await storageProvider.getPublicUrl(faiArtifact.path)
 
   let gffUrl: string | null = null
   let gffIndexUrl: string | null = null
@@ -106,8 +183,9 @@ export async function buildJBrowseConfig(jobId: string) {
     }
   }
 
-  const lociPath = await storageProvider.materializeToLocalPath(lociArtifact.path)
-  const lociData = JSON.parse(await fs.readFile(lociPath, 'utf-8'))
+  // --------------------------------------------------
+  // Initial locus
+  // --------------------------------------------------
 
   const padding = 5000
 
@@ -115,11 +193,14 @@ export async function buildJBrowseConfig(jobId: string) {
 
   if (Array.isArray(lociData) && lociData.length > 0) {
     const first = lociData[0]
-
     initialLocus = `${first.chr}:${Math.max(0, first.position - padding)}-${first.position + padding}`
   } else {
     initialLocus = 'chr1:1-10000'
   }
+
+  // --------------------------------------------------
+  // JBrowse config
+  // --------------------------------------------------
 
   const assemblyName = `Reference Genome - ${jobResult.genomeAssemblyName} ${jobResult.genomeAssemblyVersion}`
 
@@ -138,7 +219,6 @@ export async function buildJBrowseConfig(jobId: string) {
     },
   ]
 
-  // ORDER: annotation first
   const tracks: any[] = []
 
   if (gffUrl && gffIndexUrl) {
@@ -147,25 +227,11 @@ export async function buildJBrowseConfig(jobId: string) {
       trackId: 'annotation',
       name: 'Genome annotation',
       assemblyNames: [assemblyName],
-
       adapter: {
         type: 'Gff3TabixAdapter',
         gffGzLocation: { uri: gffUrl },
         index: { location: { uri: gffIndexUrl } },
       },
-
-      displays: [
-        {
-          type: 'LinearBasicDisplay',
-          renderer: {
-            type: 'CanvasFeatureRenderer',
-            showLabels: true,
-            labels: {
-              nameColor: 'white',
-            },
-          },
-        },
-      ],
     })
   }
 
@@ -181,10 +247,9 @@ export async function buildJBrowseConfig(jobId: string) {
     },
   })
 
-  const cfg = {
-    assemblies,
-    tracks,
+  return {
+    cfg: { assemblies, tracks },
+    initialLocus,
+    lociData
   }
-
-  return { cfg, initialLocus, lociData }
 }

@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { storageProvider } from "@/lib/storage";
-import { projects, genomeAssemblies, jobs, jobRuns, artifacts } from "@/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { projects, genomeAssemblies, jobs, jobRuns, artifacts, combinedFastaCache } from "@/db/schema";
+import { eq, and, inArray } from "drizzle-orm";
 import { CollapsedBreakpoint as InsertionLocus } from "server/jobs/bioAnalysisPipeline/postAlignAnalysis/types";
 
 import type { ProjectBase } from "./projectTypes";
@@ -60,7 +60,6 @@ export type CompletedJobDTO = {
   reference: {
     combinedFasta: ArtifactDTO;
     combinedFai: ArtifactDTO;
-    rotatedPlasmidFasta: ArtifactDTO;
   };
 
   analysis: {
@@ -175,10 +174,62 @@ export async function getCompletedProjectAggregate(
     where: eq(genomeAssemblies.id, projectRow.genomeAssemblyId),
   });
 
+
   if (!assemblyRow) {
     throw new Error("Genome assembly not found for project.");
   }
 
+
+  let referenceSource:
+    | {
+      type: "combined";
+      fastaPath: string;
+      faiPath: string;
+    }
+    | {
+      type: "genome_only";
+      fastaPath: string;
+      faiPath: string;
+    }
+
+  if (!projectRow.genomeAssemblyId) {
+    throw new Error("Missing genomeAssemblyId");
+  }
+
+  const genomeAssemblyId = projectRow.genomeAssemblyId;
+
+  if (projectRow.tdnaAssemblyId != null) {
+    const plasmidAssemblyId = projectRow.tdnaAssemblyId;
+
+    const combined = await db.query.combinedFastaCache.findFirst({
+      where: (tbl, { and, eq }) =>
+        and(
+          eq(tbl.genomeAssemblyId, genomeAssemblyId),
+          eq(tbl.plasmidAssemblyId, plasmidAssemblyId)
+        ),
+    });
+
+    if (!combined) {
+      throw new Error(
+        `No combined reference found for genome=${projectRow.genomeAssemblyId} plasmid=${projectRow.tdnaAssemblyId}`
+      )
+    }
+
+    referenceSource = {
+      type: "combined",
+      fastaPath: combined.fastaPath,
+      faiPath: combined.fastaIndexPath
+    }
+  } else {
+    if (!assemblyRow.indexPath) {
+      throw new Error("Genome assembly missing indexPath")
+    }
+    referenceSource = {
+      type: "genome_only",
+      fastaPath: assemblyRow.fastaPath,
+      faiPath: assemblyRow.indexPath
+    }
+  }
 
   if (!jobRows.length) {
     // It's valid for a project to have zero jobs, but a 'COMPLETED' project should normally have jobs.
@@ -246,7 +297,6 @@ export async function getCompletedProjectAggregate(
   });
 
   const artifactsByRun = groupBy(artifactRows, (a) => a.jobRunId);
-
   /* -------------------------
      6️⃣ Build CompletedJobDTOs
   -------------------------- */
@@ -263,9 +313,6 @@ export async function getCompletedProjectAggregate(
     // normalize required artifacts by filename suffix (prefer an explicit artifact.type if available)
     const bamRow = findByFilenameSuffix(artifactsForRun, "alignment.sorted.bam");
     const baiRow = findByFilenameSuffix(artifactsForRun, "alignment.sorted.bam.bai");
-    const combinedFastaRow = findByFilenameSuffix(artifactsForRun, "combinedReference.fasta");
-    const combinedFaiRow = findByFilenameSuffix(artifactsForRun, "combinedReference.fasta.fai");
-    const rotatedPlasmidRow = findByFilenameSuffix(artifactsForRun, "rotated_plasmid.fasta");
     const insertionJsonRow = findByFilenameSuffix(artifactsForRun, "insertionLoci.json");
     const manifestRow = findByFilenameSuffix(artifactsForRun, "manifest.json");
 
@@ -273,9 +320,6 @@ export async function getCompletedProjectAggregate(
     const missing: string[] = [];
     if (!bamRow) missing.push("alignment.sorted.bam");
     if (!baiRow) missing.push("alignment.sorted.bam.bai");
-    if (!combinedFastaRow) missing.push("combinedReference.fasta");
-    if (!combinedFaiRow) missing.push("combinedReference.fasta.fai");
-    if (!rotatedPlasmidRow) missing.push("rotated_plasmid.fasta");
     if (!insertionJsonRow) missing.push("insertionLoci.json");
     if (!manifestRow) missing.push("manifest.json");
 
@@ -288,9 +332,19 @@ export async function getCompletedProjectAggregate(
     // map artifact rows -> DTOs
     const bam = mapArtifactRowToDTO(bamRow);
     const bai = mapArtifactRowToDTO(baiRow);
-    const combinedFasta = mapArtifactRowToDTO(combinedFastaRow);
-    const combinedFai = mapArtifactRowToDTO(combinedFaiRow);
-    const rotatedPlasmid = mapArtifactRowToDTO(rotatedPlasmidRow);
+    const combinedFasta: ArtifactDTO = {
+      id: `ref-fasta-${projectRow.id}`,
+      path: referenceSource.fastaPath,
+      sizeBytes: 0,
+      createdAt: projectRow.createdAt,
+    };
+
+    const combinedFai: ArtifactDTO = {
+      id: `ref-fai-${projectRow.id}`,
+      path: referenceSource.faiPath,
+      sizeBytes: 0,
+      createdAt: projectRow.createdAt,
+    };
     const insertionJson = mapArtifactRowToDTO(insertionJsonRow);
     const insertionRaw = await storageProvider.readText(insertionJson.path);
 
@@ -339,7 +393,6 @@ export async function getCompletedProjectAggregate(
       reference: {
         combinedFasta,
         combinedFai,
-        rotatedPlasmidFasta: rotatedPlasmid,
       },
       summary: {
         insertionCount: insertionCount,

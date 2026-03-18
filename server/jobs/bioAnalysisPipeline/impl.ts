@@ -38,7 +38,7 @@ export async function runLegacyPipeline({
 
     const genomeAbsolute =
       await storageProvider.materializeToLocalPath(
-        context.genomeFastaPath
+        context.genomeAssembly.fastaPath
       );
 
     const readsAbsolute =
@@ -46,19 +46,22 @@ export async function runLegacyPipeline({
         context.fastqPath
       );
 
-    const tdnaAbsolute = context.tdnaFastaPath
-      ? await storageProvider.materializeToLocalPath(
-        context.tdnaFastaPath
-      )
-      : undefined;
+    let tdnaAbsolute: string | undefined;
+
+    if (context.tdnaAssembly?.fastaPath) {
+      tdnaAbsolute = await storageProvider.materializeToLocalPath(
+        context.tdnaAssembly.fastaPath
+      );
+    }
 
     const results = await runInsertionPipeline({
-      genomeFastaId: context.genomeFastaId,
-      tdnaFastaId: context.tdnaFastaId,
-      annotationId: context.annotationId,
 
+      genomeAssemblyDB: context.genomeAssembly,
+
+      tdnaAssemblyDB: context.tdnaAssembly,
       genomeFastaPath: genomeAbsolute,
       plasmidAssemblyPath: tdnaAbsolute,
+
       readsFastqPath: readsAbsolute,
       workspacePath: workspace,
       threads,

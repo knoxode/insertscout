@@ -29,7 +29,8 @@ export default async function BuildCombinedReference({
     }
   };
 
-  const combinedReferencePath = path.join(workspacePath, "combinedReference.fasta");
+  const combinedReferenceName = "genome.fasta";
+  const combinedReferencePath = path.join(workspacePath, combinedReferenceName);
   const combinedIndexPath = combinedReferencePath + ".fai";
 
   await fs.promises.mkdir(workspacePath, { recursive: true });
@@ -73,10 +74,14 @@ export default async function BuildCombinedReference({
         combinedIndexPath,
       })
     );
-
+    const fastaStats = await fs.promises.stat(combinedReferencePath);
+    const indexStats = await fs.promises.stat(combinedIndexPath);
     return {
       combinedReferencePath,
+      combinedReferenceName,
       combinedIndexPath,
+      fastaSizeBytes: fastaStats.size,
+      indexSizeBytes: indexStats.size,
       plasmidRotationOffset: plasmidModel.rotationOffset,
       cassetteLength: plasmidModel.cassette.length,
       originalPlasmidLength: plasmidModel.originalLength,

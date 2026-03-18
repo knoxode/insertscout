@@ -73,6 +73,9 @@ export async function GET(
     console.log("📚 Serving reference annotation")
     // optionally validate owner segment if desired
   }
+  else if (storedPath.startsWith("combined_references/")) {
+    console.log("📚 Serving Combined Reference")
+  }
 
   else {
     console.log("❌ Unknown storage namespace")
