@@ -3,6 +3,7 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { ReferenceUploadCard } from "@/components/references/ReferenceUploadCard";
+import { ConfirmDeleteButton } from "@/ui/user/delete-button";
 import { Badge } from "@/components/ui/badge";
 import getHumanReadableFileSize from "@/lib/filesizehelpers";
 
@@ -62,6 +63,37 @@ export default function DraftSamplesSection({
         new Date(
           row.original.createdAt
         ).toLocaleString(),
+    },
+
+    {
+      id: "actions",
+      header: "",
+      cell: ({ row }) => {
+        const sample = row.original;
+
+        return (
+          <div className="flex justify-end gap-2">
+            <ConfirmDeleteButton
+              title="Delete Sample?"
+              description={
+                <>
+                  This will permanently delete{" "}
+                  <span className="text-neutral-100 font-medium">
+                    {sample.id}
+                  </span>
+                  . This action cannot be undone.
+                </>
+              }
+              onConfirmAction={() =>
+                fetch(`/api/samples/${sample.id}`, {
+                  method: "DELETE",
+                })
+              }
+              onSuccessAction={() => window.location.reload()}
+            />
+          </div>
+        );
+      },
     },
   ];
 
