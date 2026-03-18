@@ -1,22 +1,27 @@
-import type { JobHandler } from "./types";
 
-const handlers = new Map<string, JobHandler>();
+import type { JobHandler, JobName } from "./types";
 
-export function registerHandler(name: string, handler: JobHandler) {
-  if (handlers.has(name)) {
-    console.warn(`Overwriting handler for job type "${name}"`);
+import { bioAnalysisPipelineHandler } from "./definitions/bioAnalysisPipeline";
+import { indexGenomeAnnotationHandler } from "./definitions/indexGenomeAnnotation";
+import { deleteProjectHandler, deleteSampleHandler } from "./definitions/deletion";
+
+type HandlerMap = {
+  [K in JobName]: JobHandler<K>;
+};
+
+export const handlers: HandlerMap = {
+  "bio-analysis-pipeline": bioAnalysisPipelineHandler,
+  "index-genome-annotation": indexGenomeAnnotationHandler,
+  "delete-project": deleteProjectHandler,
+  "delete-sample": deleteSampleHandler
+}
+
+export function getHandler<T extends JobName>(name: T): JobHandler<T> {
+  const handler = handlers[name];
+
+  if (!handler) {
+    throw new Error(`No handler registered for job "${name}"`);
   }
-  handlers.set(name, handler);
-}
 
-export function getHandler(name: string): JobHandler | undefined {
-  return handlers.get(name);
-}
-
-// explicit loader: import handler modules that call registerHandler()
-// Keep explicit imports so you control startup ordering.
-export async function loadHandlers() {
-  await import("./bioAnalysisPipeline/handler");
-
-  await import("./indexGenomeAnnotation/handler");
+  return handler;
 }

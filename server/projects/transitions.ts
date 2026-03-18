@@ -110,9 +110,14 @@ export async function startAnalysis(projectId: string): Promise<string[]> {
     return createdJobIds;
   });
 
-  // 🔥 Enqueue AFTER transaction commits
   for (const jobId of createdJobIds) {
-    await pipelineQueue.add("run", { jobId });
+    await pipelineQueue.add("run", { jobId }, {
+      attempts: 3,
+      backoff: {
+        type: "exponential",
+        delay: 1000,
+      },
+    });
   }
 
   return createdJobIds;

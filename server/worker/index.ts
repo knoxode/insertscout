@@ -1,24 +1,25 @@
 import "dotenv/config";
 import { Worker } from "bullmq";
 import { redisConnection } from "../queue/redisConnection";
-import runJob from "../jobs/execJob";
-import { reconcileAnnotationIndexing } from "../jobs/indexGenomeAnnotation/reconcile";
-import { loadHandlers, getHandler } from "../jobs/registry";
+import runJob from "../jobs/runJob";
+
 async function bootstrap() {
   console.log("Worker booting...");
-
-  await loadHandlers(); // 🔥 REQUIRED
-
-  await reconcileAnnotationIndexing();
 
   const worker = new Worker(
     "pipeline",
     async (bullJob) => {
-      console.log("Received job:", bullJob.name, bullJob.id);
+      console.log(JSON.stringify({
+        level: "info",
+        event: "worker.received",
+        jobName: bullJob.name,
+        jobId: bullJob.id,
+        workerId: process.env.WORKER_ID ?? "worker-1",
+        timestamp: new Date().toISOString(),
+      }));
 
       await runJob({
         workerId: process.env.WORKER_ID ?? "worker-1",
-        jobId: bullJob.data.jobId,
         bullJob,
       });
     },
@@ -36,4 +37,7 @@ async function bootstrap() {
   console.log("Worker started");
 }
 
-bootstrap();
+bootstrap().catch((err) => {
+  console.error("Worker bootstrap failed", err);
+  process.exit(1);
+});

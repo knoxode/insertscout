@@ -139,6 +139,7 @@ export const projects = pgTable(
 
     createdAt: timestamp("created_at").defaultNow().notNull(),
     completedAt: timestamp("completed_at"),
+    deletedAt: timestamp("deleted_at"),
 
     failedAt: timestamp("failed_at"),
   },
@@ -246,6 +247,7 @@ export const combinedFastaCache = pgTable(
     status: combinedReferencestatus().notNull(),
 
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    deletedAt: timestamp("deleted_at"),
   },
   (table) => [
     uniqueIndex("idx_combined_fasta_unique")
@@ -346,6 +348,7 @@ export const jobs = pgTable(
     priority: integer("priority").default(0).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     startedAt: timestamp("started_at"),
+    deletedAt: timestamp("deleted_at"),
     finishedAt: timestamp("finished_at"),
   }
 );
@@ -361,6 +364,7 @@ export const jobRuns = pgTable(
     workerId: text("worker_id").notNull(),
     startedAt: timestamp("started_at").defaultNow().notNull(),
     finishedAt: timestamp("finished_at"),
+    deletedAt: timestamp("deleted_at"),
     heartbeatAt: timestamp("heartbeat_at").defaultNow().notNull(),
     errorMessage: text("error_message"),
     exitCode: integer("exit_code"),
@@ -379,6 +383,7 @@ export const artifacts = pgTable(
     path: text("path").notNull(),
     sizeBytes: bigint("size_bytes", { mode: "number" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    deletedAt: timestamp("created_at")
   }
 );
 

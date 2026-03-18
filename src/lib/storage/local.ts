@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { pipeline } from "stream/promises";
 import type { StorageBackend, StorageProvider } from "./types";
 import { BaseStorageProvider } from "./base";
+import { tryCatch } from "bullmq";
 
 const DEFAULT_STORAGE_BASE =
   process.env.STORAGE_PATH || path.join(process.cwd(), "storage");
@@ -57,9 +58,12 @@ function makeLocalBackend(basePath = DEFAULT_STORAGE_BASE): StorageBackend {
 
     async delete(p) {
       const a = abs(basePath, p);
-      await fs.promises.unlink(a).catch(() => { });
+      try {
+        await fs.promises.unlink(a);
+      } catch (err: any) {
+        if (err.code !== "ENOENT") throw err;
+      }
     },
-
     async exists(p) {
       try {
         await fs.promises.stat(abs(basePath, p));
@@ -86,6 +90,21 @@ export class LocalStorageProvider extends BaseStorageProvider {
 
   async getPublicUrl(storedPath: string): Promise<string> {
     return `${this.publicBaseUrl}/api/storage/${storedPath}`;
+  }
+
+  async delete(storedPath: string): Promise<string> {
+    if (this.backend?.delete) {
+
+      try {
+        await this.backend.delete(storedPath);
+
+        return `Deleted: ${storedPath}`;
+      } catch (e: any) {
+        return `Error occurred during deletion: ${e.message ?? e}`;
+      }
+    } else {
+      return `[STORAGE_PROVIDER INTERNAL ERROR]: Backend somehow doesn't have a deletion function`;
+    }
   }
 }
 

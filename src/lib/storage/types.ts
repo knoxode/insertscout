@@ -34,6 +34,7 @@ export interface StorageProvider {
   storeFile(input: StoreFileInput): Promise<StoreFileResult>;
   materializeToLocalPath(storedPath: string): Promise<string>;
   readText(storedPath: string): Promise<string>;
+  delete(storedPath: string): Promise<string>;
   getPublicUrl(
     storedPath: string,
     options?: { expiresIn?: number }
