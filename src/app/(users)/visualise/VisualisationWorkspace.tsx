@@ -1,4 +1,7 @@
+"use client";
+
 import { useState, useMemo, useTransition, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { CompletedProjectDTO } from 'server/queries/getCompletedProjectAggregate';
 import type { Config } from '@/ui/user/projects/visualise/types';
 import { buildJBrowseConfig } from '@/server-actions/visualisation/buildJBrowseConfig';
@@ -6,13 +9,16 @@ import JBrowseCard from '@/ui/user/projects/visualise/JbrowseCard';
 
 type Props = {
   projects?: CompletedProjectDTO[];
-  onProjectSelected?: (project: CompletedProjectDTO | null) => void;
+  selectedSampleId?: string | null; // 👈 comes from URL (via parent)
 };
 
 export default function VisualisationWorkspace({
   projects = [],
-  onProjectSelected,
+  selectedSampleId,
 }: Props) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
   const [selectedJobId, setSelectedJobId] = useState<string>('');
   const [config, setConfig] = useState<Config | null>(null);
@@ -33,20 +39,66 @@ export default function VisualisationWorkspace({
   const jobs = selectedProject?.jobs ?? [];
 
   /* ---------------------------------------
-     Emit project selection to parent
+     Build sample index (O(1) lookup)
+  ---------------------------------------- */
+
+  const sampleIndex = useMemo(() => {
+    const map = new Map<
+      string,
+      { projectId: string; jobId: string }
+    >();
+
+    for (const p of projects) {
+      for (const j of p.jobs) {
+        map.set(j.sample.id, {
+          projectId: p.project.id,
+          jobId: j.jobId,
+        });
+      }
+    }
+
+    return map;
+  }, [projects]);
+
+  /* ---------------------------------------
+     Sync URL → state (deep linking)
   ---------------------------------------- */
 
   useEffect(() => {
-    if (!onProjectSelected) return;
+    if (!selectedSampleId || projects.length === 0) return;
 
-    onProjectSelected(selectedProject);
-  }, [selectedProject, onProjectSelected]);
+    const match = sampleIndex.get(selectedSampleId);
+    if (!match) return;
+
+    // Avoid redundant reload
+    if (match.jobId === selectedJobId && config) return;
+
+    setSelectedProjectId(match.projectId);
+    handleJobChange(match.jobId);
+  }, [selectedSampleId, projects, sampleIndex]);
 
   /* ---------------------------------------
-     Handle job selection
+     Update URL helper
+  ---------------------------------------- */
+
+  function updateSampleInUrl(sampleId: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('sampleId', sampleId);
+
+    router.replace(`?${params.toString()}`, { scroll: false });
+  }
+
+  /* ---------------------------------------
+     Handle job selection (user-driven)
   ---------------------------------------- */
 
   async function handleJobChange(jobId: string) {
+    const job = jobs.find((j) => j.jobId === jobId);
+
+    if (job && job.sample.id !== selectedSampleId) {
+      updateSampleInUrl(job.sample.id);
+    }
+
     setSelectedJobId(jobId);
     setConfig(null);
     setInitialLocus(null);
@@ -73,6 +125,7 @@ export default function VisualisationWorkspace({
           First select a project, then choose a sample. Only completed jobs are
           available for visualisation.
         </p>
+
         <div className="flex gap-6">
           {/* Project Select */}
           <div className="flex flex-col gap-2">
@@ -90,6 +143,7 @@ export default function VisualisationWorkspace({
                 setSelectedJobId('');
                 setConfig(null);
                 setInitialLocus(null);
+                setLoci(null);
               }}
             >
               <option value="" disabled>

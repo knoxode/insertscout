@@ -1,7 +1,14 @@
 import { db } from "@/lib/db";
 import { storageProvider } from "@/lib/storage";
-import { projects, genomeAssemblies, jobs, jobRuns, artifacts, combinedFastaCache } from "@/db/schema";
-import { eq, and, inArray } from "drizzle-orm";
+import {
+  projects,
+  genomeAssemblies,
+  jobs,
+  jobRuns,
+  artifacts,
+  sampleUploads,
+} from "@/db/schema";
+import { eq, and, isNull, inArray } from "drizzle-orm";
 import { CollapsedBreakpoint as InsertionLocus } from "server/jobs/bioAnalysisPipeline/postAlignAnalysis/types";
 
 import type { ProjectBase } from "./projectTypes";
@@ -50,7 +57,7 @@ export type CompletedJobDTO = {
   summary: {
     insertionCount: number;
     insertions: InsertionLocus[];
-  }
+  };
 
   alignment: {
     bam: ArtifactDTO;
@@ -79,7 +86,7 @@ export type CompletedProjectDTO = {
       id: string;
       name: string;
       version: string;
-    }
+    };
   };
 
   jobs: CompletedJobDTO[];
@@ -101,7 +108,6 @@ function groupBy<T, K extends string | number>(arr: T[], keyFn: (t: T) => K) {
 }
 
 function mapArtifactRowToDTO(row: any): ArtifactDTO {
-  // adjust property names if your artifact table uses different column names
   return {
     id: row.id,
     path: row.path ?? row.filename ?? row.key,
@@ -149,22 +155,34 @@ export async function getCompletedProjectAggregate(
     throw new Error("Unauthorized.");
   }
 
-  // Require a completed project to be in COMPLETED state (exact enum string may vary).
   if (projectRow.status !== "ANALYSIS_COMPLETE") {
     throw new Error("Project is not completed.");
   }
 
   /* -------------------------
      2️⃣ Fetch Jobs (logical units) for project
-     - A Job is created per sample
+        - A Job is created per sample
+        - Exclude deleted samples at the SQL layer
   -------------------------- */
 
-  const jobRows = await db.query.jobs.findMany({
-    where: eq(jobs.projectId, projectId),
-    with: {
-      sampleUpload: true,
-    },
-  });
+  const jobRowsRaw = await db
+    .select({
+      job: jobs,
+      sampleUpload: sampleUploads,
+    })
+    .from(jobs)
+    .innerJoin(sampleUploads, eq(sampleUploads.id, jobs.sampleUploadId))
+    .where(
+      and(
+        eq(jobs.projectId, projectId),
+        isNull(sampleUploads.deletedAt),
+      ),
+    );
+
+  const jobRows = jobRowsRaw.map((row) => ({
+    ...row.job,
+    sampleUpload: row.sampleUpload,
+  }));
 
   if (!projectRow.genomeAssemblyId) {
     throw new Error("Project is missing a genome assembly.");
@@ -174,11 +192,9 @@ export async function getCompletedProjectAggregate(
     where: eq(genomeAssemblies.id, projectRow.genomeAssemblyId),
   });
 
-
   if (!assemblyRow) {
     throw new Error("Genome assembly not found for project.");
   }
-
 
   let referenceSource:
     | {
@@ -190,11 +206,7 @@ export async function getCompletedProjectAggregate(
       type: "genome_only";
       fastaPath: string;
       faiPath: string;
-    }
-
-  if (!projectRow.genomeAssemblyId) {
-    throw new Error("Missing genomeAssemblyId");
-  }
+    };
 
   const genomeAssemblyId = projectRow.genomeAssemblyId;
 
@@ -205,35 +217,34 @@ export async function getCompletedProjectAggregate(
       where: (tbl, { and, eq }) =>
         and(
           eq(tbl.genomeAssemblyId, genomeAssemblyId),
-          eq(tbl.plasmidAssemblyId, plasmidAssemblyId)
+          eq(tbl.plasmidAssemblyId, plasmidAssemblyId),
         ),
     });
 
     if (!combined) {
       throw new Error(
-        `No combined reference found for genome=${projectRow.genomeAssemblyId} plasmid=${projectRow.tdnaAssemblyId}`
-      )
+        `No combined reference found for genome=${projectRow.genomeAssemblyId} plasmid=${projectRow.tdnaAssemblyId}`,
+      );
     }
 
     referenceSource = {
       type: "combined",
       fastaPath: combined.fastaPath,
-      faiPath: combined.fastaIndexPath
-    }
+      faiPath: combined.fastaIndexPath,
+    };
   } else {
     if (!assemblyRow.indexPath) {
-      throw new Error("Genome assembly missing indexPath")
+      throw new Error("Genome assembly missing indexPath");
     }
+
     referenceSource = {
       type: "genome_only",
       fastaPath: assemblyRow.fastaPath,
-      faiPath: assemblyRow.indexPath
-    }
+      faiPath: assemblyRow.indexPath,
+    };
   }
 
   if (!jobRows.length) {
-    // It's valid for a project to have zero jobs, but a 'COMPLETED' project should normally have jobs.
-    // Adjust behavior as desired.
     return {
       project: {
         id: projectRow.id,
@@ -244,9 +255,9 @@ export async function getCompletedProjectAggregate(
         completedAt: projectRow.completedAt ?? new Date(),
         genomeAssembly: {
           id: assemblyRow.id,
-          name: assemblyRow?.name,
-          version: assemblyRow?.version,
-        }
+          name: assemblyRow.name,
+          version: assemblyRow.version,
+        },
       },
       jobs: [],
     };
@@ -256,37 +267,39 @@ export async function getCompletedProjectAggregate(
 
   /* -------------------------
      3️⃣ Fetch JobRuns for all jobs (attempts)
-     We'll select the latest successful run per job.
+        We'll select the latest successful run per job.
   -------------------------- */
 
   const jobRunRows = await db.query.jobRuns.findMany({
     where: inArray(jobRuns.jobId, jobIds),
   });
 
-  // group runs by jobId
   const runsByJob = groupBy(jobRunRows, (r) => r.jobId);
 
-  // For each job, pick the latest SUCCESS run (by completedAt)
-  const latestSuccessfulRunsByJob = new Map<string, any>(); // jobId -> jobRunRow
+  const latestSuccessfulRunsByJob = new Map<string, any>();
+
   for (const job of jobRows) {
     const runsForJob = runsByJob.get(job.id) ?? [];
     const successRuns = runsForJob
-      .filter((r): r is typeof r & { finishedAt: Date } =>
-        r.status === "COMPLETED" && r.finishedAt !== null
+      .filter(
+        (r): r is typeof r & { finishedAt: Date } =>
+          r.status === "COMPLETED" && r.finishedAt !== null,
       )
       .slice()
-      .sort((a, b) =>
-        b.finishedAt.getTime() - a.finishedAt.getTime()
-      );
+      .sort((a, b) => b.finishedAt.getTime() - a.finishedAt.getTime());
 
     if (!successRuns.length) {
-      throw new Error(`Job ${job.id} has no successful runs — project cannot be considered completed.`);
+      throw new Error(
+        `Job ${job.id} has no successful runs — project cannot be considered completed.`,
+      );
     }
 
     latestSuccessfulRunsByJob.set(job.id, successRuns[0]);
   }
 
-  const successfulRunIds = Array.from(latestSuccessfulRunsByJob.values()).map((r) => r.id);
+  const successfulRunIds = Array.from(latestSuccessfulRunsByJob.values()).map(
+    (r) => r.id,
+  );
 
   /* -------------------------
      4️⃣ Fetch artifacts for the selected successful runs only
@@ -297,115 +310,124 @@ export async function getCompletedProjectAggregate(
   });
 
   const artifactsByRun = groupBy(artifactRows, (a) => a.jobRunId);
+
   /* -------------------------
      6️⃣ Build CompletedJobDTOs
   -------------------------- */
 
-  const completedJobs: CompletedJobDTO[] = await Promise.all(jobRows.map(async (jobRow) => {
-    const chosenRun = latestSuccessfulRunsByJob.get(jobRow.id);
-    if (!chosenRun) {
-      // should not happen because we already asserted, but keep defensive.
-      throw new Error(`No successful run found for job ${jobRow.id}`);
-    }
+  const completedJobs: CompletedJobDTO[] = await Promise.all(
+    jobRows.map(async (jobRow) => {
+      const chosenRun = latestSuccessfulRunsByJob.get(jobRow.id);
+      if (!chosenRun) {
+        throw new Error(`No successful run found for job ${jobRow.id}`);
+      }
 
-    const artifactsForRun = artifactsByRun.get(chosenRun.id) ?? [];
+      const artifactsForRun = artifactsByRun.get(chosenRun.id) ?? [];
 
-    // normalize required artifacts by filename suffix (prefer an explicit artifact.type if available)
-    const bamRow = findByFilenameSuffix(artifactsForRun, "alignment.sorted.bam");
-    const baiRow = findByFilenameSuffix(artifactsForRun, "alignment.sorted.bam.bai");
-    const insertionJsonRow = findByFilenameSuffix(artifactsForRun, "insertionLoci.json");
-    const manifestRow = findByFilenameSuffix(artifactsForRun, "manifest.json");
-
-    // enforce invariants — fail fast if pipeline contract violated
-    const missing: string[] = [];
-    if (!bamRow) missing.push("alignment.sorted.bam");
-    if (!baiRow) missing.push("alignment.sorted.bam.bai");
-    if (!insertionJsonRow) missing.push("insertionLoci.json");
-    if (!manifestRow) missing.push("manifest.json");
-
-    if (missing.length) {
-      throw new Error(
-        `Job ${jobRow.id} (run ${chosenRun.id}) is missing required artifacts: ${missing.join(", ")}`,
+      const bamRow = findByFilenameSuffix(
+        artifactsForRun,
+        "alignment.sorted.bam",
       );
-    }
-
-    // map artifact rows -> DTOs
-    const bam = mapArtifactRowToDTO(bamRow);
-    const bai = mapArtifactRowToDTO(baiRow);
-    const combinedFasta: ArtifactDTO = {
-      id: `ref-fasta-${projectRow.id}`,
-      path: referenceSource.fastaPath,
-      sizeBytes: 0,
-      createdAt: projectRow.createdAt,
-    };
-
-    const combinedFai: ArtifactDTO = {
-      id: `ref-fai-${projectRow.id}`,
-      path: referenceSource.faiPath,
-      sizeBytes: 0,
-      createdAt: projectRow.createdAt,
-    };
-    const insertionJson = mapArtifactRowToDTO(insertionJsonRow);
-    const insertionRaw = await storageProvider.readText(insertionJson.path);
-
-    let insertionData: unknown;
-
-    try {
-      insertionData = JSON.parse(insertionRaw);
-    } catch (err) {
-      throw new Error(
-        `Invalid JSON in insertionLoci.json for job ${jobRow.id}`
+      const baiRow = findByFilenameSuffix(
+        artifactsForRun,
+        "alignment.sorted.bam.bai",
       );
-    }
+      const insertionJsonRow = findByFilenameSuffix(
+        artifactsForRun,
+        "insertionLoci.json",
+      );
+      const manifestRow = findByFilenameSuffix(artifactsForRun, "manifest.json");
 
-    const insertions: InsertionLocus[] = Array.isArray(insertionData)
-      ? insertionData as InsertionLocus[]
-      : Array.isArray((insertionData as any)?.insertions)
-        ? (insertionData as any).insertions as InsertionLocus[]
-        : [];
+      const missing: string[] = [];
+      if (!bamRow) missing.push("alignment.sorted.bam");
+      if (!baiRow) missing.push("alignment.sorted.bam.bai");
+      if (!insertionJsonRow) missing.push("insertionLoci.json");
+      if (!manifestRow) missing.push("manifest.json");
 
-    const insertionCount = insertions.length;
-    const manifest = mapArtifactRowToDTO(manifestRow);
+      if (missing.length) {
+        throw new Error(
+          `Job ${jobRow.id} (run ${chosenRun.id}) is missing required artifacts: ${missing.join(
+            ", ",
+          )}`,
+        );
+      }
 
-    // sample lookup (jobRow.sampleId expected)
-    const sampleDto = {
-      id: jobRow.sampleUpload?.id ?? null,
-      originalFilename: jobRow.sampleUpload?.originalFilename ?? null,
-      fileSizeBytes: jobRow.sampleUpload?.fileSizeBytes ?? null,
-    };
+      const bam = mapArtifactRowToDTO(bamRow);
+      const bai = mapArtifactRowToDTO(baiRow);
 
-    // attemptNumber optional (depends on jobRuns schema)
-    const attemptNumber = (chosenRun as any).attemptNumber ?? (chosenRun as any).attempt ?? undefined;
+      const combinedFasta: ArtifactDTO = {
+        id: `ref-fasta-${projectRow.id}`,
+        path: referenceSource.fastaPath,
+        sizeBytes: 0,
+        createdAt: projectRow.createdAt,
+      };
 
-    const exec: ExecutionDTO = {
-      runId: chosenRun.id,
-      attemptNumber,
-      startedAt: new Date(chosenRun.startedAt),
-      completedAt: new Date(chosenRun.completedAt),
-      pipelineVersion: chosenRun.pipelineVersion ?? null,
-    };
+      const combinedFai: ArtifactDTO = {
+        id: `ref-fai-${projectRow.id}`,
+        path: referenceSource.faiPath,
+        sizeBytes: 0,
+        createdAt: projectRow.createdAt,
+      };
 
-    const completedJob: CompletedJobDTO = {
-      jobId: jobRow.id,
-      sample: sampleDto,
-      execution: exec,
-      alignment: { bam, bai },
-      reference: {
-        combinedFasta,
-        combinedFai,
-      },
-      summary: {
-        insertionCount: insertionCount,
-        insertions: insertions,
-      },
-      analysis: {
-        insertionLociJson: insertionJson,
-      },
-      manifest,
-    };
+      const insertionJson = mapArtifactRowToDTO(insertionJsonRow);
+      const insertionRaw = await storageProvider.readText(insertionJson.path);
 
-    return completedJob;
-  })
+      let insertionData: unknown;
+      try {
+        insertionData = JSON.parse(insertionRaw);
+      } catch {
+        throw new Error(
+          `Invalid JSON in insertionLoci.json for job ${jobRow.id}`,
+        );
+      }
+
+      const insertions: InsertionLocus[] = Array.isArray(insertionData)
+        ? (insertionData as InsertionLocus[])
+        : Array.isArray((insertionData as any)?.insertions)
+          ? ((insertionData as any).insertions as InsertionLocus[])
+          : [];
+
+      const insertionCount = insertions.length;
+      const manifest = mapArtifactRowToDTO(manifestRow);
+
+      const sampleDto = {
+        id: jobRow.sampleUpload?.id ?? null,
+        originalFilename: jobRow.sampleUpload?.originalFilename ?? null,
+        fileSizeBytes: jobRow.sampleUpload?.fileSizeBytes ?? null,
+      };
+
+      const attemptNumber =
+        (chosenRun as any).attemptNumber ?? (chosenRun as any).attempt ?? undefined;
+
+      const exec: ExecutionDTO = {
+        runId: chosenRun.id,
+        attemptNumber,
+        startedAt: new Date(chosenRun.startedAt),
+        completedAt: new Date(chosenRun.completedAt),
+        pipelineVersion: chosenRun.pipelineVersion ?? null,
+      };
+
+      const completedJob: CompletedJobDTO = {
+        jobId: jobRow.id,
+        sample: sampleDto,
+        execution: exec,
+        alignment: { bam, bai },
+        reference: {
+          combinedFasta,
+          combinedFai,
+        },
+        summary: {
+          insertionCount,
+          insertions,
+        },
+        analysis: {
+          insertionLociJson: insertionJson,
+        },
+        manifest,
+      };
+
+      return completedJob;
+    }),
   );
 
   /* -------------------------

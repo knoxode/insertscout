@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ProjectSummary } from "@/lib/types/overview-page";
 import { jobBadgeClass } from "@/lib/overview-helpers/helpers";
 import { formatShortDate } from "@/lib/timeHelpers/time-helpers";
-import { ConfirmDeleteButton } from "../delete-project-button";
+import { ConfirmDeleteButton } from "../../delete-button";
 
 export const projectColumns: ColumnDef<ProjectSummary>[] = [
   {

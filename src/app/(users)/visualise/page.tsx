@@ -3,9 +3,17 @@ import { getUserProjects } from 'server/queries/projects';
 import { getCompletedProjectAggregate } from 'server/queries/getCompletedProjectAggregate';
 import VisualisationPageClient from './VisualisationPageClient';
 
-export default async function Page() {
+type Props = {
+  searchParams: Promise<{
+    sampleId?: string;
+  }>;
+};
+
+export default async function Page({ searchParams }: Props) {
   const user = await getCurrentUser();
   if (!user) throw new Error("Unauthorized");
+
+  const resolvedSearchParams = await searchParams;
 
   const { rows: projects } = await getUserProjects(user.id);
 
@@ -19,5 +27,15 @@ export default async function Page() {
     )
   );
 
-  return <VisualisationPageClient projects={aggregates} />;
+  const initialSampleId =
+    typeof resolvedSearchParams.sampleId === 'string'
+      ? resolvedSearchParams.sampleId
+      : null;
+
+  return (
+    <VisualisationPageClient
+      projects={aggregates}
+      initialSampleId={initialSampleId}
+    />
+  );
 }

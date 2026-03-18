@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import { requestSampleDeletion } from "server/samples/transitions";
+import { auth } from "@/lib/authentication/auth";
+
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await auth.api.getSession({
+    headers: req.headers,
+  });
+
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id: sampleId } = await params;
+
+  console.log("SAMPLE DELETE API HIT", sampleId);
+  const startTime = Date.now();
+
+  console.log(JSON.stringify({
+    level: "info",
+    event: "sample.delete.request",
+    sampleId,
+    timestamp: new Date().toISOString(),
+  }));
+
+  try {
+    await requestSampleDeletion(sampleId);
+
+    const durationMs = Date.now() - startTime;
+
+    console.log(JSON.stringify({
+      level: "info",
+      event: "sample.delete.success",
+      sampleId,
+      durationMs,
+      timestamp: new Date().toISOString(),
+    }));
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    const durationMs = Date.now() - startTime;
+
+    console.error(JSON.stringify({
+      level: "error",
+      event: "sample.delete.failure",
+      sampleId,
+      durationMs,
+      error: serializeError(error),
+      timestamp: new Date().toISOString(),
+    }));
+
+    return NextResponse.json(
+      { error: "Failed to delete sample" },
+      { status: 500 }
+    );
+  }
+}
+
+function serializeError(err: unknown) {
+  if (err instanceof Error) {
+    return {
+      message: err.message,
+      stack: err.stack,
+      name: err.name,
+    };
+  }
+  return { value: String(err) };
+}
+

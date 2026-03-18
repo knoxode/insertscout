@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { sampleUploads } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, isNull, and } from "drizzle-orm";
+import { pipelineQueue } from "server/queue/pipelineQueue";
 import { SampleTransitionError } from "./types";
 
 /* =========================
@@ -62,25 +63,71 @@ export async function markSampleFailed(sampleId: string) {
    ========================= */
 
 export async function requestSampleDeletion(sampleId: string) {
-  await db.transaction(async (tx) => {
-    const sample = await tx.query.sampleUploads.findFirst({
-      where: eq(sampleUploads.id, sampleId),
-    });
+  const startTime = Date.now();
+  const now = new Date();
 
-    if (!sample) {
-      throw new SampleTransitionError("Sample not found.");
+  console.log(JSON.stringify({
+    level: "info",
+    event: "sample.deletion.requested",
+    sampleId,
+    timestamp: now.toISOString(),
+  }));
+
+  const [sample] = await db
+    .update(sampleUploads)
+    .set({
+      deletionRequestedAt: now,
+    })
+    .where(
+      and(
+        eq(sampleUploads.id, sampleId),
+        isNull(sampleUploads.deletedAt),
+        isNull(sampleUploads.deletionRequestedAt),
+      )
+    )
+    .returning({ id: sampleUploads.id });
+
+  if (!sample) {
+    console.log(JSON.stringify({
+      level: "info",
+      event: "sample.deletion.noop",
+      sampleId,
+      reason: "already_deleted_or_already_requested",
+      durationMs: Date.now() - startTime,
+      timestamp: new Date().toISOString(),
+    }));
+
+    return;
+  }
+
+  console.log(JSON.stringify({
+    level: "info",
+    event: "sample.deletion.transitioned",
+    sampleId,
+    durationMs: Date.now() - startTime,
+    timestamp: new Date().toISOString(),
+  }));
+
+  // enqueue ONLY if we won the transition
+  await pipelineQueue.add(
+    "delete-sample",
+    { sampleId },
+    {
+      jobId: `delete-sample-${sampleId}`,
+      attempts: 3,
+      backoff: {
+        type: "exponential",
+        delay: 1000,
+      },
     }
+  );
 
-    if (sample.status === "DELETED") {
-      throw new SampleTransitionError("Sample already deleted.");
-    }
-
-    await tx
-      .update(sampleUploads)
-      .set({
-        status: "DELETING",
-        deletionRequestedAt: new Date(),
-      })
-      .where(eq(sampleUploads.id, sampleId));
-  });
+  console.log(JSON.stringify({
+    level: "info",
+    event: "sample.deletion.enqueued",
+    sampleId,
+    jobId: `delete-sample-${sampleId}`,
+    durationMs: Date.now() - startTime,
+    timestamp: new Date().toISOString(),
+  }));
 }

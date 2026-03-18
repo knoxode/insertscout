@@ -1,15 +1,56 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useMemo } from 'react';
 import VisualisationWorkspace from './VisualisationWorkspace';
 import type { CompletedProjectDTO } from 'server/queries/getCompletedProjectAggregate';
 
 type Props = {
   projects: CompletedProjectDTO[];
+  initialSampleId: string | null;
 };
 
-export default function VisualisationPageClient({ projects }: Props) {
-  const [activeAssembly, setActiveAssembly] = useState<string | null>(null);
+export default function VisualisationPageClient({
+  projects,
+  initialSampleId,
+}: Props) {
+
+  /* ---------------------------------------
+     Build sample → project index
+  ---------------------------------------- */
+
+  const sampleIndex = useMemo(() => {
+    const map = new Map<
+      string,
+      { project: CompletedProjectDTO }
+    >();
+
+    for (const p of projects) {
+      for (const j of p.jobs) {
+        map.set(j.sample.id, { project: p });
+      }
+    }
+
+    return map;
+  }, [projects]);
+
+  /* ---------------------------------------
+     Derive active assembly from URL
+  ---------------------------------------- */
+
+  const activeAssembly = useMemo(() => {
+    if (!initialSampleId) return null;
+
+    const match = sampleIndex.get(initialSampleId);
+    if (!match) return null;
+
+    const assembly = match.project.project.genomeAssembly;
+
+    return `${assembly.name} ${assembly.version}`;
+  }, [initialSampleId, sampleIndex]);
+
+  /* ---------------------------------------
+     Render
+  ---------------------------------------- */
 
   return (
     <div className="p-8 space-y-8">
@@ -43,12 +84,7 @@ export default function VisualisationPageClient({ projects }: Props) {
 
       <VisualisationWorkspace
         projects={projects}
-        onProjectSelected={(project) => {
-          setActiveAssembly(
-            project
-              ? `${project.project.genomeAssembly.name} ${project.project.genomeAssembly.version}` : null
-          );
-        }}
+        selectedSampleId={initialSampleId}
       />
     </div>
   );
