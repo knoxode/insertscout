@@ -227,11 +227,30 @@ export async function buildJBrowseConfig(jobId: string) {
       trackId: 'annotation',
       name: 'Genome annotation',
       assemblyNames: [assemblyName],
+
       adapter: {
         type: 'Gff3TabixAdapter',
         gffGzLocation: { uri: gffUrl },
         index: { location: { uri: gffIndexUrl } },
       },
+
+      displays: [
+        {
+          type: 'LinearBasicDisplay',
+
+          renderer: {
+            type: 'CanvasFeatureRenderer',
+
+            // gene body color
+            color1: '#facc15',
+
+            // 🔑 THIS is the key fix
+            labels: {
+              nameColor: 'white',
+            },
+          },
+        },
+      ],
     })
   }
 
