@@ -5,6 +5,7 @@ import { projects } from "@/db/schema";
 import { getCurrentUser } from "@/server-actions/auth/getCurrentUser";
 import { redirect } from "next/navigation";
 import { validateCreateProject, } from "server/projects/validation";
+import { computeRetentionExpiry } from "server/projects/retention";
 
 export async function createProjectAction(formData: FormData) {
   const user = await getCurrentUser();
@@ -27,6 +28,7 @@ export async function createProjectAction(formData: FormData) {
       name: input.name.trim(),
       description: input.description,
       userId: user.id,
+      retentionExpiresAt: computeRetentionExpiry()
     })
     .returning();
 

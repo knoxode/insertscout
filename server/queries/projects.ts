@@ -8,6 +8,7 @@ import {
   countDistinct,
   max,
   sql,
+  isNull
 } from "drizzle-orm";
 
 import type { ProjectSummary } from "@/lib/types/overview-page";
@@ -16,6 +17,7 @@ type PaginationOptions = {
   page?: number;
   pageSize?: number;
   search?: string;
+  includeDeleted?: boolean;
 };
 
 export async function getUserProjects(
@@ -25,14 +27,18 @@ export async function getUserProjects(
   const page = options?.page ?? 1;
   const pageSize = options?.pageSize ?? 25;
   const search = options?.search ?? null;
-
   const offset = (page - 1) * pageSize;
 
-  const baseFilter = eq(projects.userId, userId);
 
-  const whereClause = search
-    ? and(baseFilter, ilike(projects.name, `%${search}%`))
-    : baseFilter;
+  const includeDeleted = options?.includeDeleted === true;
+
+  const filters = [
+    eq(projects.userId, userId),
+    !includeDeleted ? isNull(projects.deletedAt) : undefined,
+    search ? ilike(projects.name, `%${search}%`) : undefined,
+  ].filter(Boolean);
+
+  const whereClause = and(...filters);
 
   const latestJobs = db
     .select({

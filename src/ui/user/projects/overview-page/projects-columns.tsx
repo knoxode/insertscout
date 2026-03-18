@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ProjectSummary } from "@/lib/types/overview-page";
 import { jobBadgeClass } from "@/lib/overview-helpers/helpers";
 import { formatShortDate } from "@/lib/timeHelpers/time-helpers";
+import { ConfirmDeleteButton } from "../delete-project-button";
 
 export const projectColumns: ColumnDef<ProjectSummary>[] = [
   {
@@ -75,15 +76,38 @@ export const projectColumns: ColumnDef<ProjectSummary>[] = [
   {
     id: "actions",
     header: "",
-    cell: ({ row }) => (
-      <div className="text-right">
-        <Link
-          href={`/projects/${row.original.id}`}
-          className="text-sm px-3 py-1 rounded-md border border-neutral-700 hover:border-neutral-600"
-        >
-          View
-        </Link>
-      </div>
-    ),
-  },
+    cell: ({ row }) => {
+      const project = row.original;
+
+      return (
+        <div className="flex justify-end gap-2">
+          <Link
+            href={`/projects/${project.id}`}
+            className="text-sm px-3 py-1 rounded-md border border-neutral-700 hover:border-neutral-600"
+          >
+            View
+          </Link>
+
+          <ConfirmDeleteButton
+            title="Delete project?"
+            description={
+              <>
+                This will permanently delete{" "}
+                <span className="text-neutral-100 font-medium">
+                  {project.name}
+                </span>
+                . This action cannot be undone.
+              </>
+            }
+            onConfirmAction={() =>
+              fetch(`/api/projects/${project.id}`, {
+                method: "DELETE",
+              })
+            }
+            onSuccessAction={() => window.location.reload()}
+          />
+        </div>
+      );
+    },
+  }
 ];

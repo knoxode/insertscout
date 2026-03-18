@@ -139,6 +139,8 @@ export const projects = pgTable(
 
     createdAt: timestamp("created_at").defaultNow().notNull(),
     completedAt: timestamp("completed_at"),
+    retentionExpiresAt: timestamp("retention_expires_at"),
+    deletionRequestedAt: timestamp("deletion_requested_at"),
     deletedAt: timestamp("deleted_at"),
 
     failedAt: timestamp("failed_at"),
@@ -383,7 +385,7 @@ export const artifacts = pgTable(
     path: text("path").notNull(),
     sizeBytes: bigint("size_bytes", { mode: "number" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
-    deletedAt: timestamp("created_at")
+    deletedAt: timestamp("deleted_at")
   }
 );
 

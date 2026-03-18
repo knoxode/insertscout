@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { projects, sampleUploads, jobs, } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 
 import { computeProjectReadiness } from "./readiness";
 import { ProjectAggregate, SampleSummary } from "./types";
@@ -43,6 +43,10 @@ export async function startAnalysis(projectId: string): Promise<string[]> {
       throw new ProjectTransitionError(
         "Only DRAFT projects may start analysis.",
       );
+    }
+
+    if (project.deletedAt || project.deletionRequestedAt) {
+      throw new ProjectTransitionError("Project has been deleted.");
     }
 
     const samples = await tx.query.sampleUploads.findMany({
@@ -111,7 +115,9 @@ export async function startAnalysis(projectId: string): Promise<string[]> {
   });
 
   for (const jobId of createdJobIds) {
-    await pipelineQueue.add("run", { jobId }, {
+    await pipelineQueue.add(
+      "bio-analysis-pipeline",
+      { jobId }, {
       attempts: 3,
       backoff: {
         type: "exponential",
@@ -119,6 +125,75 @@ export async function startAnalysis(projectId: string): Promise<string[]> {
       },
     });
   }
-
   return createdJobIds;
+}
+
+export async function requestProjectDeletion(projectId: string) {
+  const startTime = Date.now();
+  const now = new Date();
+
+  console.log(JSON.stringify({
+    level: "info",
+    event: "project.deletion.requested",
+    projectId,
+    timestamp: now.toISOString(),
+  }));
+
+  const [project] = await db
+    .update(projects)
+    .set({
+      deletionRequestedAt: now,
+    })
+    .where(
+      and(
+        eq(projects.id, projectId),
+        isNull(projects.deletedAt),
+        isNull(projects.deletionRequestedAt),
+      )
+    )
+    .returning({ id: projects.id });
+
+  if (!project) {
+    console.log(JSON.stringify({
+      level: "info",
+      event: "project.deletion.noop",
+      projectId,
+      reason: "already_deleted_or_already_requested",
+      durationMs: Date.now() - startTime,
+      timestamp: new Date().toISOString(),
+    }));
+
+    return;
+  }
+
+  console.log(JSON.stringify({
+    level: "info",
+    event: "project.deletion.transitioned",
+    projectId,
+    durationMs: Date.now() - startTime,
+    timestamp: new Date().toISOString(),
+  }));
+
+  // enqueue ONLY if we won the transition
+  await pipelineQueue.add(
+    "delete-project",
+    { projectId },
+    {
+      jobId: `delete-project-${projectId}`,
+      attempts: 3,
+      backoff: {
+        type: "exponential",
+        delay: 1000,
+      },
+    }
+  );
+
+  console.log(JSON.stringify({
+    level: "info",
+    event: "project.deletion.enqueued",
+    projectId,
+    jobId: `delete-project-${projectId}`,
+    durationMs: Date.now() - startTime,
+    timestamp: new Date().toISOString(),
+  }));
 }
