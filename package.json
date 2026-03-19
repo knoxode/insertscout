@@ -9,7 +9,9 @@
     "lint": "eslint",
     "test": "vitest",
     "test:run": "vitest run",
-    "dev:worker": "tsx server/worker/index.ts"
+    "dev:worker": "tsx server/worker/index.ts",
+    "build:worker": "tsc -p tsconfig.worker.json",
+    "start:worker": "node dist-worker/server/worker/index.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1010.0",

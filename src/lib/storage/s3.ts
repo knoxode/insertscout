@@ -122,6 +122,19 @@ export class S3StorageProvider extends BaseStorageProvider {
     });
   }
 
+  async delete(storedPath: string): Promise<string> {
+    if (this.backend?.delete) {
+      try {
+        await this.backend.delete(storedPath);
+        return `Deleted: ${storedPath}`;
+      } catch (e: any) {
+        return `Error occurred during deletion: ${e.message ?? e}`;
+      }
+    } else {
+      return `[STORAGE_PROVIDER INTERNAL ERROR]: Backend somehow doesn't have a deletion function`;
+    }
+  }
+
   async materializeToLocalPath(storedPath: string): Promise<string> {
     const tmpPath = path.join(
       os.tmpdir(),
