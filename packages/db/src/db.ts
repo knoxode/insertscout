@@ -1,20 +1,33 @@
-import { drizzle } from "drizzle-orm/node-postgres";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
 import * as relations from "./relations";
-const connectionString = process.env.DATABASE_URL;
 
-if (!connectionString) {
-  throw new Error("DATABASE_URL is not defined");
+type AppSchema = typeof schema & typeof relations;
+export type Db = NodePgDatabase<AppSchema>;
+
+let dbInstance: Db | undefined;
+
+function createDb(): Db {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL is not defined");
+  }
+
+  const pool = new Pool({ connectionString });
+
+  return drizzle(pool, {
+    schema: {
+      ...schema,
+      ...relations,
+    },
+  }) as Db;
 }
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-});
-
-export const db = drizzle(pool, {
-  schema: {
-    ...schema,
-    ...relations
-  }
-});
+export const db: Db = new Proxy({} as Db, {
+  get(_target, prop, receiver) {
+    const realDb = (dbInstance ??= createDb());
+    const value = Reflect.get(realDb, prop, receiver);
+    return typeof value === "function" ? value.bind(realDb) : value;
+  },
+}) as Db;
