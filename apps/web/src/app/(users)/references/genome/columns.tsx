@@ -1,0 +1,73 @@
+"use client";
+
+import { ColumnDef } from "@tanstack/react-table";
+import type { GenomeAssembly } from "@insertscout/db/types";
+import { Badge } from "@/ui/data-table/badge";
+
+
+export const genomeColumns: ColumnDef<GenomeAssembly>[] = [
+  {
+    header: "Assembly",
+    accessorKey: "name",
+    cell: ({ row }) => {
+      const g = row.original;
+
+      return (
+        <div className="flex flex-col" >
+          <span className="font-medium text-white" >
+            {g.name}
+          </span>
+          < span className="text-xs text-neutral-500" >
+            v{g.version}
+          </span>
+        </div>
+      );
+    },
+  },
+
+  {
+    header: "Species",
+    accessorKey: "species",
+    cell: ({ row }) => (
+      <Badge variant="outline" className="uppercase">
+        {row.original.species}
+      </Badge>
+    ),
+  },
+  {
+    header: "Owner",
+    accessorKey: "provenance",
+    cell: ({ row }) => {
+      const prov = row.original.provenance;
+
+      return (
+        <span
+          className={`
+            text-xs font-medium uppercase tracking-wide
+            ${prov === "SYSTEM"
+              ? "text-indigo-400"
+              : prov === "USER"
+                ? "text-emerald-400"
+                : "text-amber-400"
+            }
+          `}
+        >
+          {prov}
+        </span>
+      );
+    },
+  },
+
+  {
+    header: "Created",
+    accessorKey: "createdAt",
+    cell: ({ row }) => {
+      const date = new Date(row.original.createdAt);
+      return (
+        <span className="text-sm text-neutral-400" >
+          {date.toLocaleDateString()}
+        </span>
+      );
+    },
+  },
+];

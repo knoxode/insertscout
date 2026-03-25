@@ -1,0 +1,45 @@
+export declare function findJobsByIds(jobIds: string[]): Promise<{
+    id: string;
+    createdAt: Date;
+    status: "RUNNING" | "FAILED" | "COMPLETED" | "RETRYING" | "PENDING";
+    deletedAt: Date | null;
+    genomeAssemblyId: string;
+    tdnaAssemblyId: string | null;
+    annotationId: string | null;
+    parametersJson: unknown;
+    projectId: string;
+    sampleUploadId: string;
+    priority: number;
+    startedAt: Date | null;
+    finishedAt: Date | null;
+}[]>;
+export declare function findJobsByProjectId(projectId: string): Promise<{
+    id: string;
+    createdAt: Date;
+    status: "RUNNING" | "FAILED" | "COMPLETED" | "RETRYING" | "PENDING";
+    deletedAt: Date | null;
+    genomeAssemblyId: string;
+    tdnaAssemblyId: string | null;
+    annotationId: string | null;
+    parametersJson: unknown;
+    projectId: string;
+    sampleUploadId: string;
+    priority: number;
+    startedAt: Date | null;
+    finishedAt: Date | null;
+}[]>;
+export declare function findJobsBySampleId(sampleId: string): Promise<{
+    id: string;
+    createdAt: Date;
+    status: "RUNNING" | "FAILED" | "COMPLETED" | "RETRYING" | "PENDING";
+    deletedAt: Date | null;
+    genomeAssemblyId: string;
+    tdnaAssemblyId: string | null;
+    annotationId: string | null;
+    parametersJson: unknown;
+    projectId: string;
+    sampleUploadId: string;
+    priority: number;
+    startedAt: Date | null;
+    finishedAt: Date | null;
+}[]>;

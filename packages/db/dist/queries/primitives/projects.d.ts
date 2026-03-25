@@ -1,0 +1,34 @@
+export declare function findSingleProjectById(projectId: string): Promise<{
+    id: string;
+    name: string;
+    createdAt: Date;
+    userId: string;
+    description: string | null;
+    status: "ARCHIVED" | "DRAFT" | "ANALYSIS_RUNNING" | "ANALYSIS_COMPLETE" | "ANALYSIS_FAILED";
+    retentionExpiresAt: Date | null;
+    deletionRequestedAt: Date | null;
+    deletedAt: Date | null;
+    genomeAssemblyId: string | null;
+    tdnaAssemblyId: string | null;
+    annotationId: string | null;
+    parametersJson: Record<string, unknown>;
+    completedAt: Date | null;
+    failedAt: Date | null;
+} | undefined>;
+export declare function findProjectOwnedByUser(projectId: string, userId: string): Promise<{
+    id: string;
+    name: string;
+    createdAt: Date;
+    userId: string;
+    description: string | null;
+    status: "ARCHIVED" | "DRAFT" | "ANALYSIS_RUNNING" | "ANALYSIS_COMPLETE" | "ANALYSIS_FAILED";
+    retentionExpiresAt: Date | null;
+    deletionRequestedAt: Date | null;
+    deletedAt: Date | null;
+    genomeAssemblyId: string | null;
+    tdnaAssemblyId: string | null;
+    annotationId: string | null;
+    parametersJson: Record<string, unknown>;
+    completedAt: Date | null;
+    failedAt: Date | null;
+} | undefined>;

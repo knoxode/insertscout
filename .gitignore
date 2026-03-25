@@ -30,6 +30,7 @@ Thumbs.db
 !.vscode/settings.json
 !.vscode/extensions.json
 
+storage/*
 storage/**
 
 public/genomes/*

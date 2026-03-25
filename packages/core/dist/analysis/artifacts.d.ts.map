@@ -1,0 +1,1 @@
+{"version":3,"file":"artifacts.d.ts","sourceRoot":"","sources":["../../src/analysis/artifacts.ts"],"names":[],"mappings":"AAAA,MAAM,MAAM,YAAY,GACpB,KAAK,GACL,KAAK,GACL,gBAAgB,GAChB,UAAU,GACV,KAAK,GACL,OAAO,CAAC;AAEZ,MAAM,MAAM,gBAAgB,GAAG;IAC7B,IAAI,EAAE,YAAY,CAAC;IACnB,IAAI,EAAE,MAAM,CAAC;IACb,SAAS,EAAE,MAAM,CAAC;CACnB,CAAC"}
