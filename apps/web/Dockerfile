@@ -28,7 +28,7 @@ RUN --mount=type=cache,target=/pnpm/store \
 # -----------------------------
 FROM base AS builder
 
-COPY --from=deps /repo/node_modules ./node_modules
+COPY --from=deps /repo/ ./
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json tsconfig.base.json ./
 COPY apps/web apps/web
 COPY packages/core packages/core
