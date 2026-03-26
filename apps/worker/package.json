@@ -2,29 +2,26 @@
   "name": "@insertscout/worker",
   "version": "0.1.0",
   "private": true,
-
   "scripts": {
-    "dev": "tsx src/index.ts",
-    "build": "tsc -p tsconfig.json",
+    "dev": "tsx worker/index.ts",
+    "build": "tsup worker/index.ts --format cjs --out-dir dist --clean",
     "start": "node dist/index.js",
     "lint": "eslint ."
   },
-
   "dependencies": {
     "@insertscout/core": "workspace:*",
     "@insertscout/db": "workspace:*",
-    "@insertscout/storage": "workspace:*",
     "@insertscout/queue": "workspace:*",
-
+    "@insertscout/storage": "workspace:*",
     "bullmq": "5.71.0",
-    "ioredis": "5.10.1",
-    "dotenv": "^17.3.1"
+    "dotenv": "^17.3.1",
+    "ioredis": "5.10.1"
   },
-
   "devDependencies": {
-    "tsx": "^4.21.0",
-    "typescript": "^5.9.3",
     "@types/node": "^25.2.3",
-    "eslint": "^10.0.0"
+    "eslint": "^10.0.0",
+    "tsup": "^8.5.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
   }
 }
