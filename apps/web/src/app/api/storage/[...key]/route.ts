@@ -2,9 +2,6 @@ import { NextRequest } from "next/server";
 import fs from "node:fs";
 import { Readable } from "node:stream";
 import { stat } from "node:fs/promises";
-import { auth } from "@/lib/authentication/auth";
-import { apiFileRetrieve } from "@insertscout/core/storage/webApi";
-
 export const dynamic = "force-dynamic";
 
 function reasonToStatus(reason: string): number {
@@ -32,6 +29,11 @@ export async function GET(
   }
 
   const storedPath = key.join("/").replace(/^\/+/, "");
+
+  const [{ auth }, { apiFileRetrieve }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/storage/webApi"),
+  ]);
 
   const session = await auth.api.getSession({
     headers: req.headers,
