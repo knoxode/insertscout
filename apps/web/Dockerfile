@@ -27,6 +27,8 @@ RUN --mount=type=cache,target=/pnpm/store \
 # Build
 # -----------------------------
 FROM base AS builder
+ARG SKIP_DB_INIT
+ENV SKIP_DB_INIT=$SKIP_DB_INIT
 
 COPY --from=deps /repo/ ./
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json tsconfig.base.json ./

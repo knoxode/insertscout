@@ -9,6 +9,11 @@ export type Db = NodePgDatabase<AppSchema>;
 let dbInstance: Db | undefined;
 
 function createDb(): Db {
+  // build-time escape hatch
+  if (process.env.SKIP_DB_INIT === "1") {
+    throw new Error("DB init skipped");
+  }
+
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL is not defined");
@@ -26,8 +31,11 @@ function createDb(): Db {
 
 export const db: Db = new Proxy({} as Db, {
   get(_target, prop, receiver) {
-    const realDb = (dbInstance ??= createDb());
-    const value = Reflect.get(realDb, prop, receiver);
-    return typeof value === "function" ? value.bind(realDb) : value;
+    if (!dbInstance) {
+      dbInstance = createDb();
+    }
+
+    const value = Reflect.get(dbInstance, prop, receiver);
+    return typeof value === "function" ? value.bind(dbInstance) : value;
   },
 }) as Db;
