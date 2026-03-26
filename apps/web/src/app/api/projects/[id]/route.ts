@@ -5,10 +5,12 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
 
-  const [{ auth }, { requestProjectDeletion }] = await Promise.all([
+  const [{ getAuth }, { requestProjectDeletion }] = await Promise.all([
     import("@/lib/authentication/auth"),
     import("@insertscout/core/project/transitions"),
   ]);
+
+  const auth = getAuth();
 
   const session = await auth.api.getSession({
     headers: req.headers,

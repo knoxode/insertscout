@@ -4,11 +4,13 @@ import { projects } from "@insertscout/db/schema";
 
 export async function POST(req: NextRequest) {
   try {
-    const [{ auth }, { db }] = await Promise.all([
+    const [{ getAuth }, { db }] = await Promise.all([
       import("@/lib/authentication/auth"),
       import("@insertscout/db"),
       import("@insertscout/db/schema")
     ]);
+    const auth = getAuth();
+
     const session = await auth.api.getSession({ headers: req.headers });
 
     if (!session || !session.user) {

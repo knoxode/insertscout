@@ -13,13 +13,15 @@ export default async function ProjectsPage(
     }>
   }
 ) {
-  const [{ auth }, { getCurrentUserCore }, { getUserProjects }, { getRecentJobsForUser }, { getOverviewSummary }] = await Promise.all([
+  const [{ getAuth }, { getCurrentUserCore }, { getUserProjects }, { getRecentJobsForUser }, { getOverviewSummary }] = await Promise.all([
     import("@/lib/authentication/auth"),
     import("@insertscout/core/users/getCurrent"),
     import("@insertscout/core/project/getUserProjects"),
     import("@insertscout/core/activity/recent"),
     import("@insertscout/core/overview/overview")
   ]);
+
+  const auth = getAuth();
 
   const session = await auth.api.getSession({
     headers: await headers(),

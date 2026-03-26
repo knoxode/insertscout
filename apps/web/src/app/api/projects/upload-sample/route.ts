@@ -4,11 +4,13 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
 
-  const [{ auth }, { uploadSample }, { getCurrentUserCore }] = await Promise.all([
+  const [{ getAuth }, { uploadSample }, { getCurrentUserCore }] = await Promise.all([
     import("@/lib/authentication/auth"),
     import("@insertscout/core/uploads/sampleUploads"),
     import("@insertscout/core/users/getCurrent")
   ]);
+
+  const auth = getAuth();
 
   const session = await auth.api.getSession({
     headers: await headers(),

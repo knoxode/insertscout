@@ -6,9 +6,11 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
 export async function createProjectAction(formData: FormData) {
-  const [{ auth }] = await Promise.all([
+  const [{ getAuth }] = await Promise.all([
     import("@/lib/authentication/auth"),
   ]);
+
+  const auth = getAuth();
 
   const session = await auth.api.getSession({
     headers: await headers(),

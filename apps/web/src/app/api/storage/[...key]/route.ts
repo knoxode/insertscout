@@ -30,10 +30,12 @@ export async function GET(
 
   const storedPath = key.join("/").replace(/^\/+/, "");
 
-  const [{ auth }, { apiFileRetrieve }] = await Promise.all([
+  const [{ getAuth }, { apiFileRetrieve }] = await Promise.all([
     import("@/lib/authentication/auth"),
     import("@insertscout/core/storage/webApi"),
   ]);
+
+  const auth = getAuth();
 
   const session = await auth.api.getSession({
     headers: req.headers,

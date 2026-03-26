@@ -14,7 +14,7 @@ export default async function ProjectPage({ params }: Props) {
   const { id: projectId } = await params;
   console.log("ProjectPage projectId:", projectId);
 
-  const [{ auth }, { getCurrentUserCore }, { getDraftProjectAggregate }, { getCompletedProjectAggregate }, { getProjectStatus }] = await Promise.all([
+  const [{ getAuth }, { getCurrentUserCore }, { getDraftProjectAggregate }, { getCompletedProjectAggregate }, { getProjectStatus }] = await Promise.all([
     import("@/lib/authentication/auth"),
     import("@insertscout/core/users/getCurrent"),
 
@@ -23,6 +23,7 @@ export default async function ProjectPage({ params }: Props) {
     import("@insertscout/core/project/getCurrentProject")
   ]);
 
+  const auth = getAuth();
 
   const session = await auth.api.getSession({
     headers: await headers(),

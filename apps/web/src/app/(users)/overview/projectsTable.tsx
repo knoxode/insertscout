@@ -9,11 +9,13 @@ export default async function JobsPage({
   searchParams: { page?: string; pageSize?: string };
 }) {
 
-  const [{ auth }, { getRecentJobsForUser }, { getCurrentUserCore }] = await Promise.all([
+  const [{ getAuth }, { getRecentJobsForUser }, { getCurrentUserCore }] = await Promise.all([
     import("@/lib/authentication/auth"),
     import("@insertscout/core/activity/recent"),
     import("@insertscout/core/users/getCurrent")
   ]);
+
+  const auth = getAuth();
 
   const session = await auth.api.getSession({
     headers: await headers(),

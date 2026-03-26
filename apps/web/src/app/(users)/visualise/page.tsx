@@ -10,12 +10,14 @@ type Props = {
 
 export default async function Page({ searchParams }: Props) {
 
-  const [{ auth }, { getCurrentUserCore }, { getUserProjects }, { getCompletedProjectAggregate }] = await Promise.all([
+  const [{ getAuth }, { getCurrentUserCore }, { getUserProjects }, { getCompletedProjectAggregate }] = await Promise.all([
     import("@/lib/authentication/auth"),
     import("@insertscout/core/users/getCurrent"),
     import("@insertscout/core/project/getUserProjects"),
     import("@insertscout/core/project/getCompletedProjectAggregate")
   ]);
+
+  const auth = getAuth();
 
   const session = await auth.api.getSession({
     headers: await headers(),

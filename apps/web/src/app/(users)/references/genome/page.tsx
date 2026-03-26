@@ -14,11 +14,13 @@ export default async function ReferenceGenomesPage(
   }
 ) {
 
-  const [{ auth }, { getCurrentUserCore }, { getReferenceGenomesPaginated }] = await Promise.all([
+  const [{ getAuth }, { getCurrentUserCore }, { getReferenceGenomesPaginated }] = await Promise.all([
     import("@/lib/authentication/auth"),
     import("@insertscout/core/users/getCurrent"),
     import("@insertscout/db/queries/views")
   ]);
+
+  const auth = getAuth();
 
   const session = await auth.api.getSession({
     headers: await headers(),
