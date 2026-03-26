@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { GenomeFastaMeta, TdnaFastaMeta, GenomeAnnotationMeta } from "@insertscout/core/uploads/types";
-import { uploadReference } from "@insertscout/core/uploads/reference";
 import type { ReferenceUploadType } from "@insertscout/db/operations/uploads";
 
 export async function POST(req: NextRequest) {
   try {
+    const [{ uploadReference }] = await Promise.all([
+      import("@insertscout/core/uploads/reference")
+
+    ]);
     const form = await req.formData();
 
     const userId = form.get("userId") as string;
