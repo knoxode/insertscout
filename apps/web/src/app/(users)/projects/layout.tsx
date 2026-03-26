@@ -1,25 +1,10 @@
 import NavBar from "@/ui/user/projects/sidenav";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 
 export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [{ getAuth }] = await Promise.all([
-    import("@/lib/authentication/auth")
-  ]);
-
-  const auth = getAuth();
-
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user) {
-    redirect("/auth/login");
-  }
 
   return (
     <div className="flex h-screen">
