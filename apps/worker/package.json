@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "tsx worker/index.ts",
-    "build": "tsup worker/index.ts --format cjs --out-dir dist --clean",
+    "build": "tsup --config tsup.config.ts",
     "start": "node dist/index.js",
     "lint": "eslint ."
   },
