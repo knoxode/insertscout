@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
-import { requestProjectDeletion } from "@insertscout/core/project/transitions";
-import { auth } from "@/lib/authentication/auth";
 
 export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+
+  const [{ auth }, { requestProjectDeletion }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/project/transitions"),
+  ]);
+
   const session = await auth.api.getSession({
     headers: req.headers,
   });
@@ -15,6 +19,8 @@ export async function DELETE(
   }
 
   const { id: projectId } = await params;
+
+
 
   console.log("PROJECT DELETE API HIT", projectId);
   const startTime = Date.now();
