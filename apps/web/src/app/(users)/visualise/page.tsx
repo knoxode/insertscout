@@ -1,7 +1,3 @@
-import { getCurrentUserCore } from '@insertscout/core/users/getCurrent';
-import { getUserProjects } from '@insertscout/core/project/getUserProjects';
-import { getCompletedProjectAggregate } from "@insertscout/core/project/getCompletedProjectAggregate";
-import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
 import VisualisationPageClient from './VisualisationPageClient';
@@ -13,6 +9,13 @@ type Props = {
 };
 
 export default async function Page({ searchParams }: Props) {
+
+  const [{ auth }, { getCurrentUserCore }, { getUserProjects }, { getCompletedProjectAggregate }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/users/getCurrent"),
+    import("@insertscout/core/project/getUserProjects"),
+    import("@insertscout/core/project/getCompletedProjectAggregate")
+  ]);
 
   const session = await auth.api.getSession({
     headers: await headers(),

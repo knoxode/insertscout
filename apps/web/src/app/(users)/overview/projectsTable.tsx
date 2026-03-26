@@ -1,9 +1,5 @@
-
-import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
-import { getRecentJobsForUser } from "@insertscout/core/activity/recent";
-import { getCurrentUserCore } from "@insertscout/core/users/getCurrent";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { jobColumns } from "./projectTableColumns";
 
@@ -12,6 +8,13 @@ export default async function JobsPage({
 }: {
   searchParams: { page?: string; pageSize?: string };
 }) {
+
+  const [{ auth }, { getRecentJobsForUser }, { getCurrentUserCore }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/activity/recent"),
+    import("@insertscout/core/users/getCurrent")
+  ]);
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });

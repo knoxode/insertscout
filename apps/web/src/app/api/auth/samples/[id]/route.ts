@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { requestSampleDeletion } from "@insertscout/db/operations/deletion";
-import { auth } from "@/lib/authentication/auth";
 
 export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const [{ auth }, { requestSampleDeletion }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/db/operations/deletion")
+  ]);
   const session = await auth.api.getSession({
     headers: req.headers,
   });

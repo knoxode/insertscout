@@ -1,5 +1,4 @@
 'use server'
-import { auth } from '@/lib/authentication/auth'
 import getJBrowseData from '@insertscout/core/visualise/getJBrowseData'
 import { headers } from 'next/headers'
 // --------------------------------------------------
@@ -7,6 +6,9 @@ import { headers } from 'next/headers'
 // --------------------------------------------------
 
 export async function buildJBrowseConfig(jobId: string) {
+  const [{ auth }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+  ]);
   const session = await auth.api.getSession({
     headers: await headers(),
   })

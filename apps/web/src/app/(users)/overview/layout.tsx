@@ -1,5 +1,4 @@
 import NavBar from "@/ui/user/projects/sidenav";
-import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -8,6 +7,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const [{ auth }] = await Promise.all([
+    import("@/lib/authentication/auth")
+  ])
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });

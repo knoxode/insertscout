@@ -3,10 +3,13 @@
 import { createProjectCore } from "@insertscout/core/project/createProject";
 import { getCurrentUserCore } from "@insertscout/core/users/getCurrent";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 
 export async function createProjectAction(formData: FormData) {
+  const [{ auth }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+  ]);
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });

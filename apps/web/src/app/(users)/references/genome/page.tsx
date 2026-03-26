@@ -1,9 +1,6 @@
-import { getReferenceGenomesPaginated } from "@insertscout/db/queries/views";
 import { genomeColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
-import { getCurrentUserCore } from "@insertscout/core/users/getCurrent";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
-import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
 
@@ -16,6 +13,12 @@ export default async function ReferenceGenomesPage(
     }>
   }
 ) {
+
+  const [{ auth }, { getCurrentUserCore }, { getReferenceGenomesPaginated }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/users/getCurrent"),
+    import("@insertscout/db/queries/views")
+  ]);
 
   const session = await auth.api.getSession({
     headers: await headers(),

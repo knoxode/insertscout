@@ -1,10 +1,7 @@
-import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
 import { tdnaColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
-import { getCurrentUserCore } from "@insertscout/core/users/getCurrent";
-import { getTdnaAssemblies } from "@insertscout/db/queries/views";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
 
 export default async function ReferenceGenomesPage(
@@ -16,6 +13,13 @@ export default async function ReferenceGenomesPage(
     }>
   }
 ) {
+
+  const [{ auth }, { getCurrentUserCore }, { getTdnaAssemblies }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/users/getCurrent"),
+    import("@insertscout/db/queries/views")
+  ]);
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });

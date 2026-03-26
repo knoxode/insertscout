@@ -1,10 +1,5 @@
-import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
-import { getCurrentUserCore } from "@insertscout/core/users/getCurrent";
-import { getDraftProjectAggregate } from "@insertscout/core/project/getDraftProjectAggregate";
-import { getCompletedProjectAggregate } from "@insertscout/core/project/getCompletedProjectAggregate";
-import { getProjectStatus } from "@insertscout/core/project/getCurrentProject";
 import ProjectHeader from "@/ui/user/projects/individual-project/header";
 import DraftProjectScreen from "@/ui/user/projects/individual-project/DraftProjectScreen/DraftProjectScreen";
 import RunningProjectScreen from "@/ui/user/projects/individual-project/RunningProjectScreen/RunningProjectScreen";
@@ -18,6 +13,16 @@ type Props = {
 export default async function ProjectPage({ params }: Props) {
   const { id: projectId } = await params;
   console.log("ProjectPage projectId:", projectId);
+
+  const [{ auth }, { getCurrentUserCore }, { getDraftProjectAggregate }, { getCompletedProjectAggregate }, { getProjectStatus }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/users/getCurrent"),
+
+    import("@insertscout/core/project/getDraftProjectAggregate"),
+    import("@insertscout/core/project/getCompletedProjectAggregate"),
+    import("@insertscout/core/project/getCurrentProject")
+  ]);
+
 
   const session = await auth.api.getSession({
     headers: await headers(),

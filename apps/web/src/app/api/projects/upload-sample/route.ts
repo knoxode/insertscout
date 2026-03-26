@@ -1,11 +1,15 @@
-import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
 import { NextRequest, NextResponse } from "next/server";
-import { uploadSample } from "@insertscout/core/uploads/sampleUploads";
-import { getCurrentUserCore } from "@insertscout/core/users/getCurrent";
 
 export async function POST(req: NextRequest) {
+
+  const [{ auth }, { uploadSample }, { getCurrentUserCore }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/uploads/sampleUploads"),
+    import("@insertscout/core/users/getCurrent")
+  ]);
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });

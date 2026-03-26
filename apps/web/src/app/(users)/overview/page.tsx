@@ -1,11 +1,6 @@
-import { getRecentJobsForUser } from "@insertscout/core/activity/recent";
-import { getOverviewSummary } from "@insertscout/core/overview/overview";
-import { getUserProjects } from "@insertscout/core/project/getUserProjects";
 import SummaryCardRow from "@/ui/user/projects/overview-page/summary-row";
 import ProjectsTable from "@/ui/user/projects/overview-page/project-table";
 import RecentJobsTable from "@/ui/user/projects/overview-page/recent-activity";
-import { getCurrentUserCore } from "@insertscout/core/users/getCurrent";
-import { auth } from "@/lib/authentication/auth";
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
 
@@ -18,6 +13,14 @@ export default async function ProjectsPage(
     }>
   }
 ) {
+  const [{ auth }, { getCurrentUserCore }, { getUserProjects }, { getRecentJobsForUser }, { getOverviewSummary }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/users/getCurrent"),
+    import("@insertscout/core/project/getUserProjects"),
+    import("@insertscout/core/activity/recent"),
+    import("@insertscout/core/overview/overview")
+  ]);
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });

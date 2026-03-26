@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { auth } from "@/lib/authentication/auth";
-import { db } from "@insertscout/db";
 import { projects } from "@insertscout/db/schema";
 
 export async function POST(req: NextRequest) {
   try {
+    const [{ auth }, { db }] = await Promise.all([
+      import("@/lib/authentication/auth"),
+      import("@insertscout/db"),
+      import("@insertscout/db/schema")
+    ]);
     const session = await auth.api.getSession({ headers: req.headers });
 
     if (!session || !session.user) {
