@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { connection } from "next/server";
 
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
@@ -13,6 +14,8 @@ type Props = {
 };
 
 export default async function ProjectPage({ params }: Props) {
+  await connection();
+
   const { id: projectId } = await params;
   console.log("ProjectPage projectId:", projectId);
 
