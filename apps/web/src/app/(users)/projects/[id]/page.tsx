@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
 import ProjectHeader from "@/ui/user/projects/individual-project/header";
