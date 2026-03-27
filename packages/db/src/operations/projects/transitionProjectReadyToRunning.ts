@@ -31,15 +31,17 @@ export async function createJobRowsThenSetProjectToRunning(projectId: string): P
         throw new ProjectTransitionError(
           `Project ${projectId} is missing genomeAssemblyId, so analysis cannot start`
         );
-      };
+      }
 
       return {
-        projectId,
         sampleUploadId: row.sampleUploadId,
+        projectId,
+        status: "PENDING" as const,
+        tdnaAssemblyId: row.tdnaAssemblyId ?? null,
         genomeAssemblyId: row.genomeAssemblyId,
-        tdnaAssemblyId: row.tdnaAssemblyId,
-        annotationId: row.annotationId,
-        parametersJson: row.parametersJson,
+        annotationId: row.annotationId ?? null,
+        parametersJson: row.parametersJson ?? {},
+        priority: 0,
       };
     });
 
