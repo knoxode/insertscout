@@ -1,5 +1,5 @@
 import { db } from "../../db";
-import { combinedFastaCache, genomeAssemblies, projects } from "../../schema";
+import { combinedFastaCache, genomeAssemblies } from "../../schema";
 import { eq, and, or } from "drizzle-orm";
 import type { StorageAPICombinedReferenceLookup } from "./types";
 
@@ -34,11 +34,7 @@ export async function findCombinedReferenceUserValidated(
       status: combinedFastaCache.status,
     })
     .from(combinedFastaCache)
-    .innerJoin(
-      genomeAssemblies,
-      eq(genomeAssemblies.id, combinedFastaCache.genomeAssemblyId)
-    )
-    .innerJoin(projects, eq(projects.genomeAssemblyId, combinedFastaCache.genomeAssemblyId))
+    .innerJoin(genomeAssemblies, eq(genomeAssemblies.id, combinedFastaCache.genomeAssemblyId))
     .where(
       and(
         eq(combinedFastaCache.id, combinedAssemblyId),
@@ -46,6 +42,11 @@ export async function findCombinedReferenceUserValidated(
       )
     )
     .limit(1);
+
+  console.debug(
+    `[DB - findCombinedReferenceUserValidated]: lookup id=${combinedAssemblyId} user=${userId}\n` +
+    `result=${JSON.stringify(result, null, 2)}`
+  );
 
   if (!result) {
     return {
@@ -59,7 +60,7 @@ export async function findCombinedReferenceUserValidated(
     return {
       ok: false,
       reason: "UNAUTHORIZED",
-      message: `[DB - findCombinedReferenceUserValidated]: ${userId} does not match owner`,
+      message: `[DB - findCombinedReferenceUserValidated]: ownership mismatch\nrequesting user id=${userId}, returned owner id=${result.ownerId}`,
     };
   }
 
@@ -89,11 +90,7 @@ export async function findCombinedReferenceIndexUserValidated(
       status: combinedFastaCache.status,
     })
     .from(combinedFastaCache)
-    .innerJoin(
-      genomeAssemblies,
-      eq(genomeAssemblies.id, combinedFastaCache.genomeAssemblyId)
-    )
-    .innerJoin(projects, eq(projects.genomeAssemblyId, combinedFastaCache.genomeAssemblyId))
+    .innerJoin(genomeAssemblies, eq(genomeAssemblies.id, combinedFastaCache.genomeAssemblyId))
     .where(
       and(
         eq(combinedFastaCache.id, combinedAssemblyId),
@@ -101,6 +98,11 @@ export async function findCombinedReferenceIndexUserValidated(
       )
     )
     .limit(1);
+
+  console.debug(
+    `[DB - findCombinedReferenceIndexUserValidated]: lookup id=${combinedAssemblyId} user=${userId}\n` +
+    `result=${JSON.stringify(result, null, 2)}`
+  );
 
   if (!result) {
     return {
@@ -114,7 +116,7 @@ export async function findCombinedReferenceIndexUserValidated(
     return {
       ok: false,
       reason: "UNAUTHORIZED",
-      message: `[DB - findCombinedReferenceIndexUserValidated]: ${userId} does not match owner ${result.ownerId}`,
+      message: `[DB - findCombinedReferenceIndexUserValidated]: ownership mismatch\nrequesting user id=${userId}, returned owner id=${result.ownerId}`,
     };
   }
 

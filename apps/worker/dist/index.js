@@ -13860,16 +13860,22 @@ async function runAlignmentBAM({
       bamPath
     ]);
     minimap.stdout.pipe(sort.stdin);
-    minimap.stderr.on("data", (d) => process.stderr.write(d));
+    let minimapStderr = "";
+    minimap.stderr.on("data", (d) => {
+      const s = d.toString();
+      minimapStderr += s;
+      process.stderr.write(s);
+    });
     sort.stderr.on("data", (d) => process.stderr.write(d));
     let minimapDone = false;
     let sortDone = false;
     const maybeResolve = () => {
       if (minimapDone && sortDone) resolve();
     };
-    minimap.on("close", (code) => {
+    minimap.on("close", (code, signal) => {
       if (code !== 0) {
-        return reject(new Error(`minimap2 failed with code ${code}`));
+        return reject(new Error(`minimap2 failed with code ${code}, signal=${signal}
+${minimapStderr}`));
       }
       minimapDone = true;
       maybeResolve();
@@ -14603,7 +14609,7 @@ async function runLegacyPipeline({
   jobId,
   bullJob
 }) {
-  const threads = 8;
+  const threads = Number(process.env.PIPELINE_THREADS ?? 2);
   let workspace = null;
   const jobRun = await startJobRun({ jobId, workerId });
   if (!jobRun) {
@@ -15186,7 +15192,7 @@ async function findJobRunsByJobIds(jobIds) {
 // ../../packages/db/dist/operations/deletion/_internal/safeDBDelete.js
 async function safeDBDelete(table, idColumn, deletedAtColumn, id) {
   const result = await db.update(table).set({
-    [deletedAtColumn.name]: /* @__PURE__ */ new Date()
+    deletedAt: /* @__PURE__ */ new Date()
   }).where(and(eq(idColumn, id), isNull(deletedAtColumn))).returning({ id: idColumn });
   return result.length > 0;
 }
@@ -15214,7 +15220,7 @@ async function softDeleteJobRun(jobRunId) {
 
 // ../../packages/db/dist/operations/deletion/softDeleteProject.js
 async function softDeleteProject(projectId) {
-  const result = safeDBDelete(projects, projects.id, projects.deletedAt, projectId);
+  const result = await safeDBDelete(projects, projects.id, projects.deletedAt, projectId);
   if (!result) {
     return false;
   }
@@ -15488,6 +15494,7 @@ async function bootstrap() {
     },
     {
       connection: redisConnection,
+      prefix: "insertscout",
       concurrency: Number(process.env.WORKER_CONCURRENCY ?? 4)
     }
   );
