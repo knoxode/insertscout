@@ -27,6 +27,7 @@ async function bootstrap() {
     },
     {
       connection: redisConnection,
+      prefix: "insertscout",
       concurrency: Number(process.env.WORKER_CONCURRENCY ?? 4),
     }
   );
