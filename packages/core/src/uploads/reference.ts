@@ -1,5 +1,6 @@
 import { validateGenomeUpload, validateAnnotationUploads } from "./validation";
 import { finalizeReferenceUpload, updateAfterReferenceUploadStoreDB } from "@insertscout/db/operations/uploads";
+import { jobQueue } from "@insertscout/queue";
 import { storageProvider, type UploadType, type StoreFileResult } from "@insertscout/storage";
 import type { GenomeFastaMeta, GenomeAnnotationMeta, TdnaFastaMeta } from "./types";
 import type { GenomeFastaFinalizeArgs, TdnaFastaFinalizeArgs, ReferenceUploadType } from "@insertscout/db/operations/uploads";
@@ -87,6 +88,19 @@ export async function uploadReference(
           uploadId: insertRowDBCall.id,
           metadata: annMeta,
         });
+        await jobQueue.add(
+          "index-genome-annotation",
+          {
+            annotationId: insertRowDBCall.id,
+          },
+          {
+            attempts: 3,
+            backoff: {
+              type: "exponential",
+              delay: 1000,
+            },
+          }
+        );
         break;
       }
 

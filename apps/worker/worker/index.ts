@@ -8,6 +8,12 @@ async function bootstrap() {
 
   const workerId = process.env.WORKER_ID ?? "worker-1";
 
+  if (!process.env.WORKER_ID) {
+    console.log(`WORKER_ID Environmental variable not set. Falling back to default...`);
+  };
+
+  console.log(`WORKER_ID: ${workerId}`);
+
   const worker = new Worker(
     JOB_QUEUE_NAME,
     async (bullJob) => {
