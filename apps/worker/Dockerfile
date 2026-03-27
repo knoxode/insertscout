@@ -45,6 +45,7 @@ RUN corepack enable \
  && apt-get install -y --no-install-recommends \
     build-essential \
     samtools \
+    tabix \
     bamtools \
     curl \
     perl \
@@ -84,6 +85,8 @@ RUN samtools --version
 RUN minimap2 --version
 RUN command -v gff3sort
 RUN gff3sort --version || true
+RUN command -v bgzip
+RUN command -v tabix
 
 RUN --mount=type=cache,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile
