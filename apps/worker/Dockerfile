@@ -40,7 +40,32 @@ ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 
 RUN corepack enable \
- && useradd --system --uid 1001 worker
+ && useradd --system --uid 1001 worker \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends \
+    build-essential \
+    samtools \
+    bamtools \
+    curl \
+    perl \
+    perl-doc \
+    sensible-utils \
+    cpanminus \
+    libsort-naturally-perl \
+    minimap2 \
+    libhts-dev \
+    ca-certificates \
+ && cpanm --no-interactive --notest Sort::Topological \
+ && apt-get purge -y --auto-remove build-essential cpanminus \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN perl -MSort::Topological -e 'print "ok\n"'
+
+RUN curl -L https://github.com/billzt/gff3sort/archive/refs/heads/master.tar.gz \
+    | tar -xz \
+ && mv gff3sort-master/gff3sort.pl /usr/local/bin/gff3sort \
+ && chmod +x /usr/local/bin/gff3sort \
+ && rm -rf gff3sort-master
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/worker/package.json apps/worker/package.json
@@ -54,6 +79,11 @@ COPY --from=builder /repo/packages/core/dist ./packages/core/dist
 COPY --from=builder /repo/packages/db/dist ./packages/db/dist
 COPY --from=builder /repo/packages/storage/dist ./packages/storage/dist
 COPY --from=builder /repo/packages/queue/dist ./packages/queue/dist
+
+RUN samtools --version
+RUN minimap2 --version
+RUN command -v gff3sort
+RUN gff3sort --version || true
 
 RUN --mount=type=cache,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile
