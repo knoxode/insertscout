@@ -25,7 +25,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${robotoSans.variable} ${robotMono.variable} antialiased`}>
-        <div className="min-h-screen bg-gradient-to-br from-neutral-900 via-indigo-950/20 to-black text-neutral-100">
+        <div className="min-h-screen bg-[linear-gradient(135deg,#171717_0%,#1c1c28_38%,#2f2a63_50%,#161622_62%,#000000_100%)] text-neutral-100">
           {children}
         </div>
       </body>

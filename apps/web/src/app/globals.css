@@ -103,7 +103,7 @@ body {
   @apply bg-fuchsia-950/50
          border border-neutral-700
          backdrop-blur-md
-         shadow-[0_10px_40_px_rgba(0,0,0,0.45)]
+         shadow-[0_10_px_40_px_rgba(0,0,0,0.45)]
          rounded-2xl
          px-8 py-10;
 }

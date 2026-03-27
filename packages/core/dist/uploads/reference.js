@@ -1,5 +1,6 @@
 import { validateGenomeUpload, validateAnnotationUploads } from "./validation";
 import { finalizeReferenceUpload, updateAfterReferenceUploadStoreDB } from "@insertscout/db/operations/uploads";
+import { jobQueue } from "@insertscout/queue";
 import { storageProvider } from "@insertscout/storage";
 import { insertReferenceUploadDB } from "@insertscout/db/operations/uploads";
 const referenceTypeToStorage = {
@@ -59,6 +60,15 @@ export async function uploadReference(userId, type, files, metadata) {
                     type,
                     uploadId: insertRowDBCall.id,
                     metadata: annMeta,
+                });
+                await jobQueue.add("index-genome-annotation", {
+                    annotationId: insertRowDBCall.id,
+                }, {
+                    attempts: 3,
+                    backoff: {
+                        type: "exponential",
+                        delay: 1000,
+                    },
                 });
                 break;
             }
