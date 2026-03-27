@@ -36,7 +36,7 @@ export async function findCombinedReferenceUserValidated(
     .from(combinedFastaCache)
     .innerJoin(
       genomeAssemblies,
-      eq(genomeAssemblies.kind, "TDNA")
+      eq(genomeAssemblies.id, combinedFastaCache.genomeAssemblyId)
     )
     .innerJoin(projects, eq(projects.genomeAssemblyId, combinedFastaCache.genomeAssemblyId))
     .where(
@@ -91,7 +91,7 @@ export async function findCombinedReferenceIndexUserValidated(
     .from(combinedFastaCache)
     .innerJoin(
       genomeAssemblies,
-      eq(genomeAssemblies.kind, "TDNA")
+      eq(genomeAssemblies.id, combinedFastaCache.genomeAssemblyId)
     )
     .innerJoin(projects, eq(projects.genomeAssemblyId, combinedFastaCache.genomeAssemblyId))
     .where(
@@ -106,7 +106,7 @@ export async function findCombinedReferenceIndexUserValidated(
     return {
       ok: false,
       reason: "NOT_FOUND",
-      message: `[DB - findCombinedReferenceUserValidated]: No combined reference found for combinedAssemblyId: ${combinedAssemblyId}`,
+      message: `[DB - findCombinedReferenceIndexUserValidated]: No combined reference found for combinedAssemblyId: ${combinedAssemblyId}`,
     };
   }
 
@@ -114,7 +114,7 @@ export async function findCombinedReferenceIndexUserValidated(
     return {
       ok: false,
       reason: "UNAUTHORIZED",
-      message: `[DB - findCombinedReferenceUserValidated]: ${userId} does not match owner`,
+      message: `[DB - findCombinedReferenceIndexUserValidated]: ${userId} does not match owner ${result.ownerId}`,
     };
   }
 
@@ -122,7 +122,7 @@ export async function findCombinedReferenceIndexUserValidated(
     return {
       ok: false,
       reason: "NOT_FOUND",
-      message: `[DB - findCombinedReferenceUserValidated]: Combined reference exists but fastaPath is missing`,
+      message: `[DB - findCombinedReferenceIndexUserValidated]: Combined reference exists but fastaIndexPath is missing`,
     };
   }
 
