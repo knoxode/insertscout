@@ -26,6 +26,7 @@ export type CascadeResult = {
  * - result: the handler's return type
  */
 export type JobMap = {
+  //Jobs initialised by end-users
   "bio-analysis-pipeline": {
     payload: { jobId: string };
     result: void;
@@ -50,6 +51,11 @@ export type JobMap = {
       CascadeResult,
       "deletedSamples" | "deletedJobs" | "deletedJobRuns" | "deletedArtifacts"
     >;
+  };
+  //Scheduled (backend) jobs
+  "reconcile-genome-annotation-indexing": {
+    payload: {};
+    result: void;
   };
 };
 

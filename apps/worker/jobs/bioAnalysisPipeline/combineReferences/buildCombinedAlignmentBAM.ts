@@ -51,7 +51,12 @@ export async function runAlignmentBAM({
     // Pipe minimap2 stdout directly into samtools sort
     minimap.stdout.pipe(sort.stdin);
 
-    minimap.stderr.on("data", d => process.stderr.write(d));
+    let minimapStderr = "";
+    minimap.stderr.on("data", d => {
+      const s = d.toString();
+      minimapStderr += s;
+      process.stderr.write(s);
+    });
     sort.stderr.on("data", d => process.stderr.write(d));
 
     let minimapDone = false;
@@ -61,9 +66,9 @@ export async function runAlignmentBAM({
       if (minimapDone && sortDone) resolve();
     };
 
-    minimap.on("close", code => {
+    minimap.on("close", (code, signal) => {
       if (code !== 0) {
-        return reject(new Error(`minimap2 failed with code ${code}`));
+        return reject(new Error(`minimap2 failed with code ${code}, signal=${signal}\n${minimapStderr}`));
       }
       minimapDone = true;
       maybeResolve();

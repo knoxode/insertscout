@@ -24,11 +24,13 @@ export async function GET(
 ): Promise<Response> {
   const { key } = await params;
 
+  const requestId = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+  const storedPath = key.join("/").replace(/^\/+/, "");
+
   if (!key || key.length === 0) {
+    console.warn("[storage-api]", { requestId, reason: "missing_key" });
     return new Response("Bad request", { status: 400 });
   }
-
-  const storedPath = key.join("/").replace(/^\/+/, "");
 
   const [{ getAuth }, { apiFileRetrieve }] = await Promise.all([
     import("@/lib/authentication/auth"),
@@ -42,6 +44,11 @@ export async function GET(
   });
 
   if (!session?.user) {
+    console.warn("[storage-api]", {
+      requestId,
+      reason: "no_session",
+      path: storedPath,
+    });
     return new Response("Unauthorized", { status: 401 });
   }
 
@@ -50,6 +57,14 @@ export async function GET(
   const result = await apiFileRetrieve(storedPath, key, session.user.id);
 
   if (!result.ok) {
+    console.warn("[storage-api]", {
+      requestId,
+      userId: session.user.id,
+      path: storedPath,
+      reason: result.reason,
+      message: result.message,
+    });
+
     return new Response(result.message, {
       status: reasonToStatus(result.reason),
     });
@@ -77,6 +92,7 @@ export async function GET(
 
   const match = range.match(/bytes=(\d*)-(\d*)/);
   if (!match) {
+    console.warn("[storage-api]", { requestId, reason: "invalid_range", range });
     return new Response("Invalid Range", { status: 416 });
   }
 
@@ -84,6 +100,13 @@ export async function GET(
   const end = match[2] ? parseInt(match[2], 10) : fileSize - 1;
 
   if (start >= fileSize) {
+    console.warn("[storage-api]", {
+      requestId,
+      reason: "range_not_satisfiable",
+      start,
+      fileSize,
+    });
+
     return new Response("Range Not Satisfiable", {
       status: 416,
       headers: {

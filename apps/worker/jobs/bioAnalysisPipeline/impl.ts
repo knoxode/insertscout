@@ -17,7 +17,7 @@ export async function runLegacyPipeline({
   jobId: string;
   bullJob: BullJob;
 }) {
-  const threads = 8;
+  const threads = Number(process.env.PIPELINE_THREADS ?? 2);
   let workspace: string | null = null;
 
   const jobRun = await startJobRun({ jobId, workerId });

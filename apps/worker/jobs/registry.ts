@@ -2,6 +2,7 @@ import type { JobHandler, JobName } from "@insertscout/core/jobs/types";
 
 import { bioAnalysisPipelineHandler } from "./definitions/bioAnalysisPipeline";
 import { indexGenomeAnnotationHandler } from "./definitions/indexGenomeAnnotation";
+import { reconcileGenomeAnnotationIndexingHandler } from "./definitions/reconcileGenomeAnnoIdx";
 import { deleteProjectHandler, deleteSampleHandler } from "./definitions/deletion";
 
 type HandlerMap = {
@@ -11,6 +12,7 @@ type HandlerMap = {
 export const handlers: HandlerMap = {
   "bio-analysis-pipeline": bioAnalysisPipelineHandler,
   "index-genome-annotation": indexGenomeAnnotationHandler,
+  "reconcile-genome-annotation-indexing": reconcileGenomeAnnotationIndexingHandler,
   "delete-project": deleteProjectHandler,
   "delete-sample": deleteSampleHandler
 }

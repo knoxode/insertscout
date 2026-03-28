@@ -48,6 +48,10 @@ export type JobMap = {
         };
         result: Pick<CascadeResult, "deletedSamples" | "deletedJobs" | "deletedJobRuns" | "deletedArtifacts">;
     };
+    "reconcile-genome-annotation-indexing": {
+        payload: {};
+        result: void;
+    };
 };
 export type JobName = keyof JobMap;
 export type JobPayload<T extends JobName> = JobMap[T]["payload"];

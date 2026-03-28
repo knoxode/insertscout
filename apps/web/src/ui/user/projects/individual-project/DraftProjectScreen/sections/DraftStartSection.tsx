@@ -1,6 +1,6 @@
 import { startAnalysis } from "@insertscout/core/project/transitions";
 import type { ProjectReadinessResult } from "@insertscout/core/project/readiness";
-
+import { revalidatePath } from "next/cache";
 type Props = {
   projectId: string;
   readiness: ProjectReadinessResult;
@@ -12,6 +12,8 @@ async function startAnalysisAction(formData: FormData) {
   if (typeof projectId !== "string") return;
 
   await startAnalysis(projectId);
+
+  revalidatePath(`/projects/${projectId}`);
 }
 
 export default function DraftStartSection({ projectId, readiness }: Props) {

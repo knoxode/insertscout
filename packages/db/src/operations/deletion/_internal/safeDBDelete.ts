@@ -11,7 +11,7 @@ export async function safeDBDelete(
   const result = await db
     .update(table)
     .set({
-      [deletedAtColumn.name]: new Date(),
+      deletedAt: new Date(),
     } as any)
     .where(
       and(

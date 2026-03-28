@@ -4,7 +4,7 @@ import { db } from "../../db";
 import { eq, and, isNull } from "drizzle-orm";
 
 export async function softDeleteProject(projectId: string): Promise<boolean> {
-  const result = safeDBDelete(projects, projects.id, projects.deletedAt, projectId);
+  const result = await safeDBDelete(projects, projects.id, projects.deletedAt, projectId);
 
   if (!result) {
     return false;
