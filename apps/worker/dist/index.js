@@ -5892,12 +5892,12 @@ function pgEnumObjectWithSchema(enumName, values, schema) {
 // ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_kysely@0.28.13_pg@8.20.0/node_modules/drizzle-orm/subquery.js
 var Subquery = class {
   static [entityKind] = "Subquery";
-  constructor(sql2, fields, alias, isWith = false, usedTables = []) {
+  constructor(sql2, fields, alias2, isWith = false, usedTables = []) {
     this._ = {
       brand: "Subquery",
       sql: sql2,
       selectedFields: fields,
-      alias,
+      alias: alias2,
       isWith,
       usedTables
     };
@@ -6221,11 +6221,11 @@ var SQL = class _SQL {
   getSQL() {
     return this;
   }
-  as(alias) {
-    if (alias === void 0) {
+  as(alias2) {
+    if (alias2 === void 0) {
       return this;
     }
-    return new _SQL.Aliased(this, alias);
+    return new _SQL.Aliased(this, alias2);
   }
   mapWith(decoder) {
     this.decoder = typeof decoder === "function" ? { mapFromDriverValue: decoder } : decoder;
@@ -6421,8 +6421,8 @@ var ColumnAliasProxyHandler = class {
   }
 };
 var TableAliasProxyHandler = class {
-  constructor(alias, replaceOriginalName) {
-    this.alias = alias;
+  constructor(alias2, replaceOriginalName) {
+    this.alias = alias2;
     this.replaceOriginalName = replaceOriginalName;
   }
   static [entityKind] = "TableAliasProxyHandler";
@@ -6465,8 +6465,8 @@ var TableAliasProxyHandler = class {
   }
 };
 var RelationTableAliasProxyHandler = class {
-  constructor(alias) {
-    this.alias = alias;
+  constructor(alias2) {
+    this.alias = alias2;
   }
   static [entityKind] = "RelationTableAliasProxyHandler";
   get(target, prop) {
@@ -6485,19 +6485,19 @@ function aliasedTableColumn(column, tableAlias) {
     new ColumnAliasProxyHandler(new Proxy(column.table, new TableAliasProxyHandler(tableAlias, false)))
   );
 }
-function mapColumnsInAliasedSQLToAlias(query, alias) {
-  return new SQL.Aliased(mapColumnsInSQLToAlias(query.sql, alias), query.fieldAlias);
+function mapColumnsInAliasedSQLToAlias(query, alias2) {
+  return new SQL.Aliased(mapColumnsInSQLToAlias(query.sql, alias2), query.fieldAlias);
 }
-function mapColumnsInSQLToAlias(query, alias) {
+function mapColumnsInSQLToAlias(query, alias2) {
   return sql.join(query.queryChunks.map((c) => {
     if (is(c, Column)) {
-      return aliasedTableColumn(c, alias);
+      return aliasedTableColumn(c, alias2);
     }
     if (is(c, SQL)) {
-      return mapColumnsInSQLToAlias(c, alias);
+      return mapColumnsInSQLToAlias(c, alias2);
     }
     if (is(c, SQL.Aliased)) {
-      return mapColumnsInAliasedSQLToAlias(c, alias);
+      return mapColumnsInAliasedSQLToAlias(c, alias2);
     }
     return c;
   }));
@@ -8868,8 +8868,8 @@ var PgDialect = class {
     const tableName = table[PgTable.Symbol.Name];
     const tableSchema = table[PgTable.Symbol.Schema];
     const origTableName = table[PgTable.Symbol.OriginalName];
-    const alias = tableName === origTableName ? void 0 : tableName;
-    const tableSql = sql`${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias && sql` ${sql.identifier(alias)}`}`;
+    const alias2 = tableName === origTableName ? void 0 : tableName;
+    const tableSql = sql`${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias2 && sql` ${sql.identifier(alias2)}`}`;
     const setSql = this.buildUpdateSet(table, set);
     const fromSql = from && sql.join([sql.raw(" from "), this.buildFromTable(from)]);
     const joinsSql = this.buildJoins(joins);
@@ -8953,17 +8953,17 @@ var PgDialect = class {
         const tableName = table[PgTable.Symbol.Name];
         const tableSchema = table[PgTable.Symbol.Schema];
         const origTableName = table[PgTable.Symbol.OriginalName];
-        const alias = tableName === origTableName ? void 0 : joinMeta.alias;
+        const alias2 = tableName === origTableName ? void 0 : joinMeta.alias;
         joinsArray.push(
-          sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias && sql` ${sql.identifier(alias)}`}${onSql}`
+          sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias2 && sql` ${sql.identifier(alias2)}`}${onSql}`
         );
       } else if (is(table, View)) {
         const viewName = table[ViewBaseConfig].name;
         const viewSchema = table[ViewBaseConfig].schema;
         const origViewName = table[ViewBaseConfig].originalName;
-        const alias = viewName === origViewName ? void 0 : joinMeta.alias;
+        const alias2 = viewName === origViewName ? void 0 : joinMeta.alias;
         joinsArray.push(
-          sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${viewSchema ? sql`${sql.identifier(viewSchema)}.` : void 0}${sql.identifier(origViewName)}${alias && sql` ${sql.identifier(alias)}`}${onSql}`
+          sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${viewSchema ? sql`${sql.identifier(viewSchema)}.` : void 0}${sql.identifier(origViewName)}${alias2 && sql` ${sql.identifier(alias2)}`}${onSql}`
         );
       } else {
         joinsArray.push(
@@ -9005,7 +9005,7 @@ var PgDialect = class {
     const fieldsList = fieldsFlat ?? orderSelectedFields(fields);
     for (const f of fieldsList) {
       if (is(f.field, Column) && getTableName(f.field.table) !== (is(table, Subquery) ? table._.alias : is(table, PgViewBase) ? table[ViewBaseConfig].name : is(table, SQL) ? void 0 : getTableName(table)) && !((table2) => joins?.some(
-        ({ alias }) => alias === (table2[Table.Symbol.IsAlias] ? getTableName(table2) : table2[Table.Symbol.BaseName])
+        ({ alias: alias2 }) => alias2 === (table2[Table.Symbol.IsAlias] ? getTableName(table2) : table2[Table.Symbol.BaseName])
       ))(f.field.table)) {
         const tableName = getTableName(f.field.table);
         throw new Error(
@@ -10612,15 +10612,15 @@ var PgSelectQueryBuilderBase = class extends TypedQueryBuilder {
     const { typings: _typings, ...rest } = this.dialect.sqlToQuery(this.getSQL());
     return rest;
   }
-  as(alias) {
+  as(alias2) {
     const usedTables = [];
     usedTables.push(...extractUsedTable(this.config.table));
     if (this.config.joins) {
       for (const it of this.config.joins) usedTables.push(...extractUsedTable(it.table));
     }
     return new Proxy(
-      new Subquery(this.getSQL(), this.config.fields, alias, false, [...new Set(usedTables)]),
-      new SelectionProxyHandler({ alias, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
+      new Subquery(this.getSQL(), this.config.fields, alias2, false, [...new Set(usedTables)]),
+      new SelectionProxyHandler({ alias: alias2, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
     );
   }
   /** @internal */
@@ -10721,7 +10721,7 @@ var QueryBuilder = class {
     this.dialect = is(dialect, PgDialect) ? dialect : void 0;
     this.dialectConfig = is(dialect, PgDialect) ? void 0 : dialect;
   }
-  $with = (alias, selection) => {
+  $with = (alias2, selection) => {
     const queryBuilder = this;
     const as = (qb) => {
       if (typeof qb === "function") {
@@ -10731,10 +10731,10 @@ var QueryBuilder = class {
         new WithSubquery(
           qb.getSQL(),
           selection ?? ("getSelectedFields" in qb ? qb.getSelectedFields() ?? {} : {}),
-          alias,
+          alias2,
           true
         ),
-        new SelectionProxyHandler({ alias, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
+        new SelectionProxyHandler({ alias: alias2, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
       );
     };
     return { as };
@@ -11628,7 +11628,7 @@ var PgDatabase = class {
    * const result = await db.with(sq).select({ name: sq.name }).from(sq);
    * ```
    */
-  $with = (alias, selection) => {
+  $with = (alias2, selection) => {
     const self = this;
     const as = (qb) => {
       if (typeof qb === "function") {
@@ -11638,10 +11638,10 @@ var PgDatabase = class {
         new WithSubquery(
           qb.getSQL(),
           selection ?? ("getSelectedFields" in qb ? qb.getSelectedFields() ?? {} : {}),
-          alias,
+          alias2,
           true
         ),
-        new SelectionProxyHandler({ alias, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
+        new SelectionProxyHandler({ alias: alias2, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
       );
     };
     return { as };
@@ -11865,6 +11865,11 @@ async function hashQuery(sql2, params) {
   const hashArray = [...new Uint8Array(hashBuffer)];
   const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
   return hashHex;
+}
+
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_kysely@0.28.13_pg@8.20.0/node_modules/drizzle-orm/pg-core/alias.js
+function alias(table, alias2) {
+  return new Proxy(table, new TableAliasProxyHandler(alias2, false));
 }
 
 // ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_kysely@0.28.13_pg@8.20.0/node_modules/drizzle-orm/pg-core/session.js
@@ -13914,16 +13919,22 @@ async function runAlignmentBAM({
       bamPath
     ]);
     minimap.stdout.pipe(sort.stdin);
-    minimap.stderr.on("data", (d) => process.stderr.write(d));
+    let minimapStderr = "";
+    minimap.stderr.on("data", (d) => {
+      const s = d.toString();
+      minimapStderr += s;
+      process.stderr.write(s);
+    });
     sort.stderr.on("data", (d) => process.stderr.write(d));
     let minimapDone = false;
     let sortDone = false;
     const maybeResolve = () => {
       if (minimapDone && sortDone) resolve();
     };
-    minimap.on("close", (code) => {
+    minimap.on("close", (code, signal) => {
       if (code !== 0) {
-        return reject(new Error(`minimap2 failed with code ${code}`));
+        return reject(new Error(`minimap2 failed with code ${code}, signal=${signal}
+${minimapStderr}`));
       }
       minimapDone = true;
       maybeResolve();
@@ -14304,7 +14315,7 @@ function collapseBreakpoints(raw, maxMergeDistance = 50) {
     arr.push(b);
     groups.set(key, arr);
   }
-  const loci = [];
+  const loci2 = [];
   for (const [key, hits] of groups.entries()) {
     hits.sort((a, b) => a.position - b.position);
     const firstHit = hits[0];
@@ -14323,7 +14334,7 @@ function collapseBreakpoints(raw, maxMergeDistance = 50) {
       if (left === void 0 || right === void 0) return;
       const rep = n % 2 === 1 ? left : Math.floor((left + right) / 2);
       const supportingReads = Array.from(new Set(cluster.map((c) => c.readId)));
-      loci.push({
+      loci2.push({
         chr,
         strand,
         position: rep,
@@ -14346,14 +14357,14 @@ function collapseBreakpoints(raw, maxMergeDistance = 50) {
     }
     flushCluster();
   }
-  loci.sort((a, b) => {
+  loci2.sort((a, b) => {
     if (a.chr < b.chr) return -1;
     if (a.chr > b.chr) return 1;
     if (a.strand < b.strand) return -1;
     if (a.strand > b.strand) return 1;
     return a.position - b.position;
   });
-  return loci;
+  return loci2;
 }
 
 // jobs/bioAnalysisPipeline/postAlignAnalysis/identifyInsertionLoc.ts
@@ -14657,7 +14668,7 @@ async function runLegacyPipeline({
   jobId,
   bullJob
 }) {
-  const threads = 8;
+  const threads = Number(process.env.PIPELINE_THREADS ?? 2);
   let workspace = null;
   const jobRun = await startJobRun({ jobId, workerId });
   if (!jobRun) {
@@ -15172,6 +15183,51 @@ var indexGenomeAnnotationHandler = async ({ payload, workerId, bullJob }) => {
   });
 };
 
+// ../../packages/db/dist/queries/domain/jbrowse.js
+var bam = alias(artifacts, "bam");
+var bai = alias(artifacts, "bai");
+var loci = alias(artifacts, "loci");
+var latestRuns = db.$with("latest_runs").as(db.select({
+  id: jobRuns.id,
+  jobId: jobRuns.jobId,
+  finishedAt: jobRuns.finishedAt,
+  rn: sql`row_number() over (
+        partition by ${jobRuns.jobId}
+        order by ${jobRuns.finishedAt} desc
+      )`.as("rn")
+}).from(jobRuns).where(eq(jobRuns.status, "COMPLETED")));
+
+// ../../packages/db/dist/queries/domain/genomeAnnotations.js
+async function findAnnotationsNeedingIndexing() {
+  return db.query.genomeAnnotations.findMany({
+    where: or(eq(genomeAnnotations.indexStatus, "PENDING"), eq(genomeAnnotations.indexStatus, "FAILED"))
+  });
+}
+
+// jobs/indexGenomeAnnotation/reconcile.ts
+async function reconcileAnnotationIndexing() {
+  const pending = await findAnnotationsNeedingIndexing();
+  console.info(`[reconcile] ${pending.length} annotations need indexing`);
+  for (const annotation of pending) {
+    await jobQueue.add(
+      "index-genome-annotation",
+      { annotationId: annotation.id },
+      {
+        jobId: `index-annotation-${annotation.id}`,
+        attempts: 3,
+        backoff: { type: "exponential", delay: 3e4 },
+        removeOnComplete: 1e3,
+        removeOnFail: 1e3
+      }
+    );
+  }
+}
+
+// jobs/definitions/reconcileGenomeAnnoIdx.ts
+var reconcileGenomeAnnotationIndexingHandler = async () => {
+  return reconcileAnnotationIndexing();
+};
+
 // ../../packages/db/dist/operations/locks/projectLock.js
 async function acquireProjectLock(projectId) {
   const q = sql`
@@ -15240,7 +15296,7 @@ async function findJobRunsByJobIds(jobIds) {
 // ../../packages/db/dist/operations/deletion/_internal/safeDBDelete.js
 async function safeDBDelete(table, idColumn, deletedAtColumn, id) {
   const result = await db.update(table).set({
-    [deletedAtColumn.name]: /* @__PURE__ */ new Date()
+    deletedAt: /* @__PURE__ */ new Date()
   }).where(and(eq(idColumn, id), isNull(deletedAtColumn))).returning({ id: idColumn });
   return result.length > 0;
 }
@@ -15268,7 +15324,7 @@ async function softDeleteJobRun(jobRunId) {
 
 // ../../packages/db/dist/operations/deletion/softDeleteProject.js
 async function softDeleteProject(projectId) {
-  const result = safeDBDelete(projects, projects.id, projects.deletedAt, projectId);
+  const result = await safeDBDelete(projects, projects.id, projects.deletedAt, projectId);
   if (!result) {
     return false;
   }
@@ -15439,6 +15495,7 @@ var deleteSampleHandler = async ({ payload }) => {
 var handlers = {
   "bio-analysis-pipeline": bioAnalysisPipelineHandler,
   "index-genome-annotation": indexGenomeAnnotationHandler,
+  "reconcile-genome-annotation-indexing": reconcileGenomeAnnotationIndexingHandler,
   "delete-project": deleteProjectHandler,
   "delete-sample": deleteSampleHandler
 };
@@ -15520,10 +15577,64 @@ async function runJob({
   }
 }
 
+// jobs/schedulers/idxGenomeAnno.ts
+async function registerIndexGenomeAnnotationSchedulers() {
+  await jobQueue.upsertJobScheduler(
+    "reconcile-genome-annotation-indexing",
+    { every: 10 * 60 * 1e3 },
+    {
+      name: "reconcile-genome-annotation-indexing",
+      data: {},
+      opts: {
+        attempts: 3,
+        backoff: { type: "exponential", delay: 3e4 },
+        removeOnComplete: 1e3,
+        removeOnFail: 1e3
+      }
+    }
+  );
+}
+
+// ../../packages/core/dist/container-entrypoint-helpers/env-vars.js
+function requireEnv(name) {
+  const value = process.env[name];
+  if (!value || value.trim() === "") {
+    throw new Error(`[ENV] Missing required environment variable: ${name}`);
+  }
+  return value;
+}
+function requireNumberEnv(name) {
+  const value = requireEnv(name);
+  const parsed = Number(value);
+  if (Number.isNaN(parsed)) {
+    throw new Error(`[ENV] Environment variable ${name} must be a number. Got: ${value}`);
+  }
+  return parsed;
+}
+
 // worker/index.ts
+function validateEnv() {
+  return {
+    DATABASE_URL: requireEnv("DATABASE_URL"),
+    PUBLIC_API_BASE: requireEnv("PUBLIC_API_BASE"),
+    REDIS_HOST: requireEnv("REDIS_HOST"),
+    REDIS_PORT: requireNumberEnv("REDIS_PORT"),
+    REDIS_PASSWORD: requireEnv("REDIS_PASSWORD"),
+    STORAGE_LOC: requireEnv("STORAGE_LOC"),
+    WORKER_CONCURRENCY: requireNumberEnv("WORKER_CONCURRENCY"),
+    PIPELINE_THREADS: requireNumberEnv("PIPELINE_THREADS"),
+    WORKER_ID: process.env.WORKER_ID ?? "worker-1"
+  };
+}
 async function bootstrap() {
   console.log("Worker booting...");
-  const workerId = process.env.WORKER_ID ?? "worker-1";
+  const env = validateEnv();
+  if (!process.env.WORKER_ID) {
+    console.log(`WORKER_ID Environmental variable not set. Falling back to default...`);
+  }
+  ;
+  console.log(`WORKER_ID: ${env.WORKER_ID}`);
+  await registerIndexGenomeAnnotationSchedulers();
   const worker = new import_bullmq3.Worker(
     JOB_QUEUE_NAME,
     async (bullJob) => {
@@ -15532,16 +15643,17 @@ async function bootstrap() {
         event: "worker.received",
         jobName: bullJob.name,
         jobId: bullJob.id,
-        workerId,
+        workerId: env.WORKER_ID,
         timestamp: (/* @__PURE__ */ new Date()).toISOString()
       }));
       await runJob({
-        workerId,
+        workerId: env.WORKER_ID,
         bullJob
       });
     },
     {
       connection: redisConnection,
+      prefix: "insertscout",
       concurrency: Number(process.env.WORKER_CONCURRENCY ?? 4)
     }
   );
@@ -15552,7 +15664,7 @@ async function bootstrap() {
       jobId: job?.id,
       jobName: job?.name,
       error: err.message,
-      workerId
+      workerId: env.WORKER_ID
     }));
   });
   worker.on("completed", (job) => {
@@ -15561,7 +15673,7 @@ async function bootstrap() {
       event: "worker.completed",
       jobId: job.id,
       jobName: job.name,
-      workerId
+      workerId: env.WORKER_ID
     }));
   });
   console.log("Worker started");
