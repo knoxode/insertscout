@@ -14,6 +14,10 @@ export function getAuth() {
           type: "string",
           input: false,
         },
+        userEmailPreference: {
+          type: "string",
+          input: false,
+        },
       },
     },
     emailAndPassword: {

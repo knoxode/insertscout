@@ -12347,6 +12347,7 @@ __export(schema_exports, {
   session: () => session,
   uploadStatus: () => uploadStatus,
   user: () => user,
+  userEmailPreference: () => userEmailPreference,
   userRole: () => userRole,
   verification: () => verification
 });
@@ -12356,6 +12357,10 @@ var annotationFormat = pgEnum("annotation_format", [
   "BED"
 ]);
 var userRole = pgEnum("user_role", ["user", "admin"]);
+var userEmailPreference = pgEnum("user_email_preference", [
+  "in",
+  "out"
+]);
 var artifactType = pgEnum("artifact_type", [
   "BAM",
   "BAI",
@@ -12421,6 +12426,7 @@ var user = pgTable("user", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
   role: text("role").default("user").notNull(),
+  userEmailPreference: text("user_email_preference").default("in").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => /* @__PURE__ */ new Date()).notNull()
 });
@@ -12820,11 +12826,27 @@ async function markJobRunCompleted({ jobId, jobRunId }) {
       throw new Error(`[DB: markJobRunCompleted] Job not found: ${jobId}`);
     }
     const projectId = job.projectId;
+    const project = await tx.query.projects.findFirst({
+      where: eq(projects.id, projectId),
+      columns: {
+        id: true,
+        userId: true
+      }
+    });
+    if (!project) {
+      throw new Error(`[DB: markJobRunCompleted] Project not found: ${projectId}`);
+    }
+    const userId = project.userId;
     const activeJob = await tx.query.jobs.findFirst({
       where: and(eq(jobs.projectId, projectId), or(eq(jobs.status, "PENDING"), eq(jobs.status, "RETRYING"), eq(jobs.status, "RUNNING")))
     });
-    if (activeJob)
-      return;
+    if (activeJob) {
+      return {
+        projectId,
+        userId,
+        status: "STILL_RUNNING"
+      };
+    }
     const failedJob = await tx.query.jobs.findFirst({
       where: and(eq(jobs.projectId, projectId), eq(jobs.status, "FAILED"))
     });
@@ -12833,12 +12855,21 @@ async function markJobRunCompleted({ jobId, jobRunId }) {
         status: "ANALYSIS_FAILED",
         failedAt: now
       }).where(eq(projects.id, projectId));
-    } else {
-      await tx.update(projects).set({
-        status: "ANALYSIS_COMPLETE",
-        completedAt: now
-      }).where(eq(projects.id, projectId));
+      return {
+        projectId,
+        userId,
+        status: "ANALYSIS_FAILED"
+      };
     }
+    await tx.update(projects).set({
+      status: "ANALYSIS_COMPLETE",
+      completedAt: now
+    }).where(eq(projects.id, projectId));
+    return {
+      projectId,
+      userId,
+      status: "ANALYSIS_COMPLETE"
+    };
   });
 }
 
@@ -14681,9 +14712,7 @@ async function runLegacyPipeline({
     const genomeAbsolute = storageProvider.getLocalPath(
       context.genomeAssembly.fastaPath
     );
-    const readsAbsolute = storageProvider.getLocalPath(
-      context.fastqPath
-    );
+    const readsAbsolute = storageProvider.getLocalPath(context.fastqPath);
     let tdnaAbsolute;
     if (context.tdnaAssembly?.fastaPath) {
       tdnaAbsolute = storageProvider.getLocalPath(
@@ -14710,15 +14739,39 @@ async function runLegacyPipeline({
       results,
       projectId: context.projectId
     });
-    await insertArtifactsForRunDB({ jobRunId: jobRun.id, artifactList: artifacts2 });
+    await insertArtifactsForRunDB({
+      jobRunId: jobRun.id,
+      artifactList: artifacts2
+    });
     console.info("[runJob] artifacts persisted", {
       jobRunId: jobRun.id,
       count: artifacts2.length
     });
-    await markJobRunCompleted({
+    const completionData = await markJobRunCompleted({
       jobId,
       jobRunId: jobRun.id
     });
+    if (completionData.status === "ANALYSIS_COMPLETE") {
+      const response = await fetch(
+        "http://web:3000/api/email/project-completed",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${process.env.WORKER_WEBHOOK_TOKEN}`
+          },
+          body: JSON.stringify({
+            projectId: completionData.projectId,
+            userId: completionData.userId,
+            message: "Your analysis is complete"
+          })
+        }
+      );
+      if (!response.ok) {
+        const text2 = await response.text();
+        throw new Error(`Email webhook failed: ${response.status} ${text2}`);
+      }
+    }
   } catch (err) {
     const isFinalAttempt = bullJob.attemptsMade >= (bullJob.opts.attempts ?? 1);
     await markJobRunFailed({
@@ -14733,10 +14786,7 @@ async function runLegacyPipeline({
       try {
         await import_promises7.default.rm(workspace, { recursive: true, force: true });
       } catch (cleanupErr) {
-        console.error(
-          `Workspace cleanup failed for ${workspace}`,
-          cleanupErr
-        );
+        console.error(`Workspace cleanup failed for ${workspace}`, cleanupErr);
       }
     }
   }
@@ -15621,6 +15671,7 @@ function validateEnv() {
     REDIS_PORT: requireNumberEnv("REDIS_PORT"),
     REDIS_PASSWORD: requireEnv("REDIS_PASSWORD"),
     STORAGE_LOC: requireEnv("STORAGE_LOC"),
+    WORKER_WEBHOOK_TOKEN: requireEnv("WORKER_WEBHOOK_TOKEN"),
     WORKER_CONCURRENCY: requireNumberEnv("WORKER_CONCURRENCY"),
     PIPELINE_THREADS: requireNumberEnv("PIPELINE_THREADS"),
     WORKER_ID: process.env.WORKER_ID ?? "worker-1"
@@ -15630,22 +15681,25 @@ async function bootstrap() {
   console.log("Worker booting...");
   const env = validateEnv();
   if (!process.env.WORKER_ID) {
-    console.log(`WORKER_ID Environmental variable not set. Falling back to default...`);
+    console.log(
+      `WORKER_ID Environmental variable not set. Falling back to default...`
+    );
   }
-  ;
   console.log(`WORKER_ID: ${env.WORKER_ID}`);
   await registerIndexGenomeAnnotationSchedulers();
   const worker = new import_bullmq3.Worker(
     JOB_QUEUE_NAME,
     async (bullJob) => {
-      console.log(JSON.stringify({
-        level: "info",
-        event: "worker.received",
-        jobName: bullJob.name,
-        jobId: bullJob.id,
-        workerId: env.WORKER_ID,
-        timestamp: (/* @__PURE__ */ new Date()).toISOString()
-      }));
+      console.log(
+        JSON.stringify({
+          level: "info",
+          event: "worker.received",
+          jobName: bullJob.name,
+          jobId: bullJob.id,
+          workerId: env.WORKER_ID,
+          timestamp: (/* @__PURE__ */ new Date()).toISOString()
+        })
+      );
       await runJob({
         workerId: env.WORKER_ID,
         bullJob
@@ -15658,23 +15712,27 @@ async function bootstrap() {
     }
   );
   worker.on("failed", (job, err) => {
-    console.error(JSON.stringify({
-      level: "error",
-      event: "worker.failed",
-      jobId: job?.id,
-      jobName: job?.name,
-      error: err.message,
-      workerId: env.WORKER_ID
-    }));
+    console.error(
+      JSON.stringify({
+        level: "error",
+        event: "worker.failed",
+        jobId: job?.id,
+        jobName: job?.name,
+        error: err.message,
+        workerId: env.WORKER_ID
+      })
+    );
   });
   worker.on("completed", (job) => {
-    console.log(JSON.stringify({
-      level: "info",
-      event: "worker.completed",
-      jobId: job.id,
-      jobName: job.name,
-      workerId: env.WORKER_ID
-    }));
+    console.log(
+      JSON.stringify({
+        level: "info",
+        event: "worker.completed",
+        jobId: job.id,
+        jobName: job.name,
+        workerId: env.WORKER_ID
+      })
+    );
   });
   console.log("Worker started");
 }

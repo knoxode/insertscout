@@ -1,11 +1,10 @@
-import NavBar from "@/ui/user/projects/sidenav";
+import NavBar from "@/ui/nav-bar/sidenav";
 
 export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-
   return (
     <div className="flex h-screen">
       <NavBar />

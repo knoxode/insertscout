@@ -1,5 +1,6 @@
 export declare const annotationFormat: import("drizzle-orm/pg-core").PgEnum<["GTF", "GFF3", "BED"]>;
 export declare const userRole: import("drizzle-orm/pg-core").PgEnum<["user", "admin"]>;
+export declare const userEmailPreference: import("drizzle-orm/pg-core").PgEnum<["in", "out"]>;
 export declare const artifactType: import("drizzle-orm/pg-core").PgEnum<["BAM", "BAI", "INSERTION_JSON", "MANIFEST", "LOG", "OTHER"]>;
 export declare const assemblyKind: import("drizzle-orm/pg-core").PgEnum<["GENOME", "TDNA"]>;
 export declare const jobRunStatus: import("drizzle-orm/pg-core").PgEnum<["RUNNING", "FAILED", "COMPLETED"]>;
@@ -102,6 +103,23 @@ export declare const user: import("drizzle-orm/pg-core").PgTableWithColumns<{
         }, {}, {}>;
         role: import("drizzle-orm/pg-core").PgColumn<{
             name: "role";
+            tableName: "user";
+            dataType: "string";
+            columnType: "PgText";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        userEmailPreference: import("drizzle-orm/pg-core").PgColumn<{
+            name: "user_email_preference";
             tableName: "user";
             dataType: "string";
             columnType: "PgText";

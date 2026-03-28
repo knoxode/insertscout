@@ -24,6 +24,10 @@ export const annotationFormat = pgEnum("annotation_format", [
   "BED",
 ]);
 export const userRole = pgEnum("user_role", ["user", "admin"]);
+export const userEmailPreference = pgEnum("user_email_preference", [
+  "in",
+  "out",
+]);
 export const artifactType = pgEnum("artifact_type", [
   "BAM",
   "BAI",
@@ -94,6 +98,7 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
   role: text("role").default("user").notNull(),
+  userEmailPreference: text("user_email_preference").default("in").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()

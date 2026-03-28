@@ -1,7 +1,11 @@
 import { db } from "../../db";
 import { jobs, jobRuns, projects } from "../../schema";
-
 import { eq, and, or } from "drizzle-orm";
+
+type MarkJobRunCompletedResult =
+  | { projectId: string; userId: string; status: "STILL_RUNNING" }
+  | { projectId: string; userId: string; status: "ANALYSIS_FAILED" }
+  | { projectId: string; userId: string; status: "ANALYSIS_COMPLETE" };
 
 export async function markJobRunCompleted({
   jobId,
@@ -9,12 +13,12 @@ export async function markJobRunCompleted({
 }: {
   jobId: string;
   jobRunId: string;
-}) {
+}): Promise<MarkJobRunCompletedResult> {
   return db.transaction(async (tx) => {
     const now = new Date();
 
-    // 1️⃣ Mark run completed
-    await tx.update(jobRuns)
+    await tx
+      .update(jobRuns)
       .set({
         status: "COMPLETED",
         finishedAt: now,
@@ -22,21 +26,37 @@ export async function markJobRunCompleted({
       })
       .where(eq(jobRuns.id, jobRunId));
 
-    // 2️⃣ Mark job completed
-    const [job] = await tx.update(jobs)
+    const [job] = await tx
+      .update(jobs)
       .set({
         status: "COMPLETED",
         finishedAt: now,
       })
       .where(eq(jobs.id, jobId))
       .returning({ projectId: jobs.projectId });
+
     if (!job) {
       throw new Error(`[DB: markJobRunCompleted] Job not found: ${jobId}`);
     }
 
     const projectId = job.projectId;
 
-    // 3️⃣ Check for remaining active jobs
+    const project = await tx.query.projects.findFirst({
+      where: eq(projects.id, projectId),
+      columns: {
+        id: true,
+        userId: true,
+      },
+    });
+
+    if (!project) {
+      throw new Error(
+        `[DB: markJobRunCompleted] Project not found: ${projectId}`,
+      );
+    }
+
+    const userId = project.userId;
+
     const activeJob = await tx.query.jobs.findFirst({
       where: and(
         eq(jobs.projectId, projectId),
@@ -48,30 +68,46 @@ export async function markJobRunCompleted({
       ),
     });
 
-    if (activeJob) return;
+    if (activeJob) {
+      return {
+        projectId,
+        userId,
+        status: "STILL_RUNNING",
+      };
+    }
 
-    // 4️⃣ If no active jobs remain, check for failures
     const failedJob = await tx.query.jobs.findFirst({
-      where: and(
-        eq(jobs.projectId, projectId),
-        eq(jobs.status, "FAILED"),
-      ),
+      where: and(eq(jobs.projectId, projectId), eq(jobs.status, "FAILED")),
     });
 
     if (failedJob) {
-      await tx.update(projects)
+      await tx
+        .update(projects)
         .set({
           status: "ANALYSIS_FAILED",
           failedAt: now,
         })
         .where(eq(projects.id, projectId));
-    } else {
-      await tx.update(projects)
-        .set({
-          status: "ANALYSIS_COMPLETE",
-          completedAt: now,
-        })
-        .where(eq(projects.id, projectId));
+
+      return {
+        projectId,
+        userId,
+        status: "ANALYSIS_FAILED",
+      };
     }
+
+    await tx
+      .update(projects)
+      .set({
+        status: "ANALYSIS_COMPLETE",
+        completedAt: now,
+      })
+      .where(eq(projects.id, projectId));
+
+    return {
+      projectId,
+      userId,
+      status: "ANALYSIS_COMPLETE",
+    };
   });
 }

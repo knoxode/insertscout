@@ -55,9 +55,13 @@ RUN useradd --system --uid 1001 nextjs
 COPY --from=builder --chown=nextjs:nextjs /repo/apps/web/.next/standalone/ ./
 COPY --from=builder --chown=nextjs:nextjs /repo/apps/web/public ./apps/web/public
 COPY --from=builder --chown=nextjs:nextjs /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --chown=nextjs:nextjs apps/web/bootstrap/checkvars.sh ./apps/web/checkvars.sh
+
+RUN chmod +x /app/apps/web/checkvars.sh
 
 USER nextjs
-
 EXPOSE 3000
 
+
+ENTRYPOINT ["/app/apps/web/checkvars.sh"]
 CMD ["node", "/app/apps/web/server.js"]
