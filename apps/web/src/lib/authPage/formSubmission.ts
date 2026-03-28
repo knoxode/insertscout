@@ -1,26 +1,39 @@
+"use client";
 
 import { authClient } from "@/lib/authentication/auth-client";
 import type { AuthMode } from "@/ui/auth/AuthBox";
 
 export type formFields = {
-  fullName: string,
-  email: string,
-  password: string,
-}
+  name: string;
+  email: string;
+  password: string;
+};
 
 export async function loginWithGoogle() {
-  return authClient.signIn.social({ provider: "google", callbackURL: "/overview" });
+  return authClient.signIn.social({
+    provider: "google",
+    callbackURL: "/overview",
+  });
 }
 
 export async function loginWithGithub() {
-  return authClient.signIn.social({ provider: "github", callbackURL: "/overview" });
+  return authClient.signIn.social({
+    provider: "github",
+    callbackURL: "/overview",
+  });
 }
 
 export async function logout() {
   return authClient.signOut();
 }
 
-export async function sendToBetterAuth({ mode, form }: { mode: AuthMode; form: formFields }) {
+export async function sendToBetterAuth({
+  mode,
+  form,
+}: {
+  mode: AuthMode;
+  form: formFields;
+}) {
   if (mode === "login") {
     return authClient.signIn.email({
       email: form.email,
@@ -30,7 +43,7 @@ export async function sendToBetterAuth({ mode, form }: { mode: AuthMode; form: f
   }
 
   return authClient.signUp.email({
-    name: form.fullName,
+    name: form.name,
     email: form.email,
     password: form.password,
     callbackURL: "/overview",

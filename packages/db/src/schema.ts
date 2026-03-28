@@ -18,22 +18,70 @@ import { sql } from "drizzle-orm";
    ENUMS
    ========================= */
 
-export const annotationFormat = pgEnum("annotation_format", ["GTF", "GFF3", "BED"]);
-export const artifactType = pgEnum("artifact_type", ["BAM", "BAI", "INSERTION_JSON", "MANIFEST", "LOG", "OTHER"]);
+export const annotationFormat = pgEnum("annotation_format", [
+  "GTF",
+  "GFF3",
+  "BED",
+]);
+export const userRole = pgEnum("user_role", ["user", "admin"]);
+export const artifactType = pgEnum("artifact_type", [
+  "BAM",
+  "BAI",
+  "INSERTION_JSON",
+  "MANIFEST",
+  "LOG",
+  "OTHER",
+]);
 export const assemblyKind = pgEnum("assembly_kind", ["GENOME", "TDNA"]);
-export const jobRunStatus = pgEnum("job_run_status", ["RUNNING", "FAILED", "COMPLETED"]);
-export const jobStatus = pgEnum("job_status", ["RETRYING", "PENDING", "RUNNING", "FAILED", "COMPLETED"]);
-export const combinedReferencestatus = pgEnum("combined_reference_status", ["BUILDING", "READY", "FAILED"]);
-export const annotationIndexStatus = pgEnum("index_status", ["RETRYING", "PENDING", "RUNNING", "FAILED", "COMPLETED"]);
-export const projectStatus = pgEnum("project_status", ["ARCHIVED", "DRAFT", "ANALYSIS_RUNNING", "ANALYSIS_COMPLETE", "ANALYSIS_FAILED"]);
-export const referenceProvenance = pgEnum("reference_provenance", ["SYSTEM", "USER", "EXTERNAL"]);
+export const jobRunStatus = pgEnum("job_run_status", [
+  "RUNNING",
+  "FAILED",
+  "COMPLETED",
+]);
+export const jobStatus = pgEnum("job_status", [
+  "RETRYING",
+  "PENDING",
+  "RUNNING",
+  "FAILED",
+  "COMPLETED",
+]);
+export const combinedReferencestatus = pgEnum("combined_reference_status", [
+  "BUILDING",
+  "READY",
+  "FAILED",
+]);
+export const annotationIndexStatus = pgEnum("index_status", [
+  "RETRYING",
+  "PENDING",
+  "RUNNING",
+  "FAILED",
+  "COMPLETED",
+]);
+export const projectStatus = pgEnum("project_status", [
+  "ARCHIVED",
+  "DRAFT",
+  "ANALYSIS_RUNNING",
+  "ANALYSIS_COMPLETE",
+  "ANALYSIS_FAILED",
+]);
+export const referenceProvenance = pgEnum("reference_provenance", [
+  "SYSTEM",
+  "USER",
+  "EXTERNAL",
+]);
 export const referenceScope = pgEnum("reference_scope", ["GLOBAL", "PRIVATE"]);
 export const referenceUploadType = pgEnum("reference_upload_type", [
   "GENOME_FASTA",
   "GENOME_ANNOTATION",
   "TDNA_FASTA",
 ]);
-export const uploadStatus = pgEnum("upload_status", ["UPLOADING", "READY", "FAILED", "DELETING", "DELETED"]);
+export const uploadStatus = pgEnum("upload_status", [
+  "UPLOADING",
+  "READY",
+  "FAILED",
+  "DELETING",
+  "DELETED",
+]);
 
 /* =========================
    BETTER AUTH TABLES
@@ -45,6 +93,7 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
+  role: text("role").default("user").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
@@ -126,12 +175,13 @@ export const projects = pgTable(
     description: text("description"),
     status: projectStatus().default("DRAFT").notNull(),
 
-    genomeAssemblyId: uuid("genome_assembly_id")
-      .references(() => genomeAssemblies.id),
-    tdnaAssemblyId: uuid("tdna_assembly_id")
-      .references(() => genomeAssemblies.id),
-    annotationId: uuid("annotation_id")
-      .references(() => genomeAnnotations.id),
+    genomeAssemblyId: uuid("genome_assembly_id").references(
+      () => genomeAssemblies.id,
+    ),
+    tdnaAssemblyId: uuid("tdna_assembly_id").references(
+      () => genomeAssemblies.id,
+    ),
+    annotationId: uuid("annotation_id").references(() => genomeAnnotations.id),
     parametersJson: jsonb("parameters_json")
       .$type<Record<string, unknown>>()
       .default({})
@@ -145,7 +195,7 @@ export const projects = pgTable(
 
     failedAt: timestamp("failed_at"),
   },
-  (table) => [index("idx_projects_user_id").on(table.userId)]
+  (table) => [index("idx_projects_user_id").on(table.userId)],
 );
 /* =========================
    REFERENCES
@@ -155,16 +205,19 @@ export const genomeAssemblies = pgTable(
   "genome_assemblies",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    sourceUploadId: uuid("source_upload_id")
-      .references(() => referenceUploads.id, { onDelete: "set null" }),
+    sourceUploadId: uuid("source_upload_id").references(
+      () => referenceUploads.id,
+      { onDelete: "set null" },
+    ),
     name: text("name").notNull(),
     version: text("version").notNull(),
     species: text("species"),
     kind: assemblyKind().notNull(),
     provenance: referenceProvenance().notNull(),
     scope: referenceScope().notNull(),
-    ownerUserId: text("owner_user_id")
-      .references(() => user.id, { onDelete: "set null" }),
+    ownerUserId: text("owner_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
     fastaPath: text("fasta_path").notNull(),
     indexPath: text("index_path"),
     remoteUri: text("remote_uri"),
@@ -176,12 +229,16 @@ export const genomeAssemblies = pgTable(
     uniqueIndex("idx_genome_assemblies_owner_name_version").on(
       table.ownerUserId,
       table.name,
-      table.version
+      table.version,
     ),
-    uniqueIndex("idx_genome_assemblies_user_checksum").on(table.ownerUserId, table.checksum).where(sql`owner_user_id IS NOT NULL`),
-    uniqueIndex("idx_genome_assemblies_global_checksum").on(table.checksum).where(sql`owner_user_id IS NULL`),
+    uniqueIndex("idx_genome_assemblies_user_checksum")
+      .on(table.ownerUserId, table.checksum)
+      .where(sql`owner_user_id IS NOT NULL`),
+    uniqueIndex("idx_genome_assemblies_global_checksum")
+      .on(table.checksum)
+      .where(sql`owner_user_id IS NULL`),
     index("idx_genome_assemblies_owner").on(table.ownerUserId),
-  ]
+  ],
 );
 
 export const genomeAnnotations = pgTable(
@@ -189,8 +246,10 @@ export const genomeAnnotations = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
 
-    sourceUploadId: uuid("source_upload_id")
-      .references(() => referenceUploads.id, { onDelete: "set null" }),
+    sourceUploadId: uuid("source_upload_id").references(
+      () => referenceUploads.id,
+      { onDelete: "set null" },
+    ),
 
     assemblyId: uuid("assembly_id")
       .notNull()
@@ -216,8 +275,9 @@ export const genomeAnnotations = pgTable(
     provenance: referenceProvenance().notNull(),
     scope: referenceScope().notNull(),
 
-    ownerUserId: text("owner_user_id")
-      .references(() => user.id, { onDelete: "set null" }),
+    ownerUserId: text("owner_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
 
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
@@ -225,7 +285,7 @@ export const genomeAnnotations = pgTable(
     index("idx_genome_annotations_assembly").on(table.assemblyId),
     index("idx_genome_annotations_owner").on(table.ownerUserId),
     index("idx_genome_annotations_index_status").on(table.indexStatus),
-  ]
+  ],
 );
 
 export const combinedFastaCache = pgTable(
@@ -256,9 +316,11 @@ export const combinedFastaCache = pgTable(
     deletedAt: timestamp("deleted_at"),
   },
   (table) => [
-    uniqueIndex("idx_combined_fasta_unique")
-      .on(table.genomeAssemblyId, table.plasmidAssemblyId),
-  ]
+    uniqueIndex("idx_combined_fasta_unique").on(
+      table.genomeAssemblyId,
+      table.plasmidAssemblyId,
+    ),
+  ],
 );
 
 /* =========================
@@ -293,9 +355,9 @@ export const sampleUploads = pgTable(
     index("idx_sample_uploads_deleted_at").on(table.deletedAt),
     check(
       "sample_uploads_retention_check",
-      sql`retention_expires_at > created_at`
+      sql`retention_expires_at > created_at`,
     ),
-  ]
+  ],
 );
 
 /* =========================
@@ -324,72 +386,71 @@ export const referenceUploads = pgTable(
     index("idx_reference_uploads_retention").on(table.retentionExpiresAt),
 
     index("idx_reference_uploads_deleted_at").on(table.deletedAt),
-    uniqueIndex("idx_reference_uploads_user_type_checksum").on(table.userId, table.type, table.checksum),
+    uniqueIndex("idx_reference_uploads_user_type_checksum").on(
+      table.userId,
+      table.type,
+      table.checksum,
+    ),
     check(
       "reference_uploads_retention_check",
-      sql`retention_expires_at > created_at`
+      sql`retention_expires_at > created_at`,
     ),
-  ]
+  ],
 );
 
 /* =========================
    JOB PIPELINE
    ========================= */
 
-export const jobs = pgTable(
-  "jobs",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    sampleUploadId: uuid("sample_upload_id")
-      .notNull()
-      .references(() => sampleUploads.id),
-    projectId: uuid("project_id")
-      .notNull()
-      .references(() => projects.id),
-    status: jobStatus().default("PENDING").notNull(),
-    tdnaAssemblyId: uuid("tdna_assembly_id").references(() => genomeAssemblies.id, { onDelete: "set null" }),
-    genomeAssemblyId: uuid("genome_assembly_id").notNull().references(() => genomeAssemblies.id),
-    annotationId: uuid("annotation_id").references(() => genomeAnnotations.id),
-    parametersJson: jsonb("parameters_json").default({}).notNull(),
-    priority: integer("priority").default(0).notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    startedAt: timestamp("started_at"),
-    deletedAt: timestamp("deleted_at"),
-    finishedAt: timestamp("finished_at"),
-  }
-);
+export const jobs = pgTable("jobs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  sampleUploadId: uuid("sample_upload_id")
+    .notNull()
+    .references(() => sampleUploads.id),
+  projectId: uuid("project_id")
+    .notNull()
+    .references(() => projects.id),
+  status: jobStatus().default("PENDING").notNull(),
+  tdnaAssemblyId: uuid("tdna_assembly_id").references(
+    () => genomeAssemblies.id,
+    { onDelete: "set null" },
+  ),
+  genomeAssemblyId: uuid("genome_assembly_id")
+    .notNull()
+    .references(() => genomeAssemblies.id),
+  annotationId: uuid("annotation_id").references(() => genomeAnnotations.id),
+  parametersJson: jsonb("parameters_json").default({}).notNull(),
+  priority: integer("priority").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  startedAt: timestamp("started_at"),
+  deletedAt: timestamp("deleted_at"),
+  finishedAt: timestamp("finished_at"),
+});
 
-export const jobRuns = pgTable(
-  "job_runs",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    jobId: uuid("job_id")
-      .notNull()
-      .references(() => jobs.id),
-    status: jobRunStatus().default("RUNNING").notNull(),
-    workerId: text("worker_id").notNull(),
-    startedAt: timestamp("started_at").defaultNow().notNull(),
-    finishedAt: timestamp("finished_at"),
-    deletedAt: timestamp("deleted_at"),
-    heartbeatAt: timestamp("heartbeat_at").defaultNow().notNull(),
-    errorMessage: text("error_message"),
-    exitCode: integer("exit_code"),
-    logPath: text("log_path"),
-  }
-);
+export const jobRuns = pgTable("job_runs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  jobId: uuid("job_id")
+    .notNull()
+    .references(() => jobs.id),
+  status: jobRunStatus().default("RUNNING").notNull(),
+  workerId: text("worker_id").notNull(),
+  startedAt: timestamp("started_at").defaultNow().notNull(),
+  finishedAt: timestamp("finished_at"),
+  deletedAt: timestamp("deleted_at"),
+  heartbeatAt: timestamp("heartbeat_at").defaultNow().notNull(),
+  errorMessage: text("error_message"),
+  exitCode: integer("exit_code"),
+  logPath: text("log_path"),
+});
 
-export const artifacts = pgTable(
-  "artifacts",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    jobRunId: uuid("job_run_id")
-      .notNull()
-      .references(() => jobRuns.id),
-    type: artifactType().notNull(),
-    path: text("path").notNull(),
-    sizeBytes: bigint("size_bytes", { mode: "number" }),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    deletedAt: timestamp("deleted_at")
-  }
-);
-
+export const artifacts = pgTable("artifacts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  jobRunId: uuid("job_run_id")
+    .notNull()
+    .references(() => jobRuns.id),
+  type: artifactType().notNull(),
+  path: text("path").notNull(),
+  sizeBytes: bigint("size_bytes", { mode: "number" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  deletedAt: timestamp("deleted_at"),
+});

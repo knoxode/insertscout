@@ -8,6 +8,14 @@ export function getAuth() {
     database: drizzleAdapter(db, {
       provider: "pg",
     }),
+    user: {
+      additionalFields: {
+        role: {
+          type: "string",
+          input: false,
+        },
+      },
+    },
     emailAndPassword: {
       enabled: true,
     },

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { SubmitEventHandler } from "react";
-import { submitAuthAction } from "@/lib/authPage/authAction";
+import { sendToBetterAuth } from "@/lib/authPage/formSubmission";
 import type { formFields } from "@/lib/authPage/formSubmission";
 import type { AuthMode } from "@/ui/auth/AuthBox";
 
@@ -51,30 +51,30 @@ function FormInput({
 export default function EmailFormView({ mode }: { mode: AuthMode }) {
   const buttonText = mode === "login" ? "Log In" : "Sign Up";
   const [form, setForm] = useState<formFields>({
-    fullName: "",
+    name: "",
     email: "",
     password: "",
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name as keyof formFields]: value }));
+    setForm((prev) => ({ ...prev, [name as keyof formFields]: value }));
   };
 
   const handleSubmit: SubmitEventHandler<HTMLFormElement> = async (e) => {
     e.preventDefault();
-    await submitAuthAction(mode, form);
+    await sendToBetterAuth({ mode, form });
   };
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full">
       {mode === "register" && (
         <FormInput
-          name="fullName"
+          name="name"
           type="text"
           placeholder="Full Name"
           required
-          value={form.fullName}
+          value={form.name}
           onChange={handleChange}
         />
       )}
