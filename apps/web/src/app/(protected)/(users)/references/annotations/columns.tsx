@@ -2,7 +2,7 @@
 
 import { ColumnDef } from "@tanstack/react-table";
 import type { GenomeAnnotationRow } from "@insertscout/db/queries/views";
-import { Badge } from "@/ui/data-table/badge";
+import { Badge } from "@/components/ui/badge";
 
 export const annotationColumns: ColumnDef<GenomeAnnotationRow>[] = [
   {

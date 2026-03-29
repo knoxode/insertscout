@@ -1,8 +1,15 @@
 "use client";
 
-import { useMemo } from 'react';
-import VisualisationWorkspace from './VisualisationWorkspace';
-import type { CompletedProjectDTO } from '@insertscout/core/project/getCompletedProjectAggregate';
+import { useMemo } from "react";
+import VisualisationWorkspace from "./VisualisationWorkspace";
+import type { CompletedProjectDTO } from "@insertscout/core/project/getCompletedProjectAggregate";
+
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 
 type Props = {
   projects: CompletedProjectDTO[];
@@ -13,11 +20,6 @@ export default function VisualisationPageClient({
   projects,
   initialSampleId,
 }: Props) {
-
-  /* ---------------------------------------
-     Build sample → project index
-  ---------------------------------------- */
-
   const sampleIndex = useMemo(() => {
     const map = new Map<
       string,
@@ -33,10 +35,6 @@ export default function VisualisationPageClient({
     return map;
   }, [projects]);
 
-  /* ---------------------------------------
-     Derive active assembly from URL
-  ---------------------------------------- */
-
   const activeAssembly = useMemo(() => {
     if (!initialSampleId) return null;
 
@@ -48,39 +46,37 @@ export default function VisualisationPageClient({
     return `${assembly.name} ${assembly.version}`;
   }, [initialSampleId, sampleIndex]);
 
-  /* ---------------------------------------
-     Render
-  ---------------------------------------- */
-
   return (
-    <div className="p-8 space-y-8">
-      <section className="page-top-banner flex items-start justify-between">
-        <div className="space-y-4">
+    <div className="p-8 space-y-8 font-sans">
+      <Card className="overflow-hidden border-border/80 bg-card/60 backdrop-blur-[2px]">
+        <CardHeader className="flex flex-row items-start justify-between gap-6 border-border/60 px-6 py-5">
+          {/* Left */}
           <div className="space-y-2">
-            <p className="text-xs uppercase tracking-widest text-neutral-500">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">
               Visualisation
             </p>
 
-            <h1 className="text-4xl font-semibold tracking-tight text-white">
+            <CardTitle className="text-4xl font-semibold tracking-tight">
               Explore Alignment Results
-            </h1>
+            </CardTitle>
+
+            <CardDescription className="max-w-2xl text-lg">
+              Interactively explore genomic alignments and annotations for your selected project.
+            </CardDescription>
           </div>
 
-          <p className="text-neutral-300 max-w-2xl text-lg">
-            Interactively explore genomic alignments and annotations for your selected project.
-          </p>
-        </div>
+          {/* Right */}
+          <div className="space-y-3 text-right">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">
+              Active Assembly
+            </p>
 
-        <div className="text-right space-y-3">
-          <p className="text-xs uppercase tracking-widest text-neutral-500">
-            Active Assembly
-          </p>
-
-          <p className="text-3xl font-semibold text-white uppercase">
-            {activeAssembly ?? "None selected"}
-          </p>
-        </div>
-      </section>
+            <p className="text-3xl font-semibold uppercase">
+              {activeAssembly ?? "None selected"}
+            </p>
+          </div>
+        </CardHeader>
+      </Card>
 
       <VisualisationWorkspace
         projects={projects}

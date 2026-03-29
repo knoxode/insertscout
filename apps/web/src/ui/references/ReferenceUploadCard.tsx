@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
-type UploadType = "GENOME_FASTA" | "GENOME_ANNOTATION" | "TDNA_FASTA" | "SAMPLE";
-
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+
+type UploadType = "GENOME_FASTA" | "GENOME_ANNOTATION" | "TDNA_FASTA" | "SAMPLE";
 
 export function ReferenceUploadCard({
   userId,
@@ -19,7 +23,7 @@ export function ReferenceUploadCard({
   uploadType: UploadType;
   title: string;
   description: string;
-  assemblies?: { id: string, name: string, version: string }[];
+  assemblies?: { id: string; name: string; version: string }[];
 }) {
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
@@ -31,9 +35,6 @@ export function ReferenceUploadCard({
   const [species, setSpecies] = useState("");
   const [assemblyId, setAssemblyId] = useState<string | null>(null);
 
-  /* ================================================
-     Validation
-     ================================================ */
   const validateMetadata = () => {
     if (!files.length) {
       setError("Please select at least one file.");
@@ -44,7 +45,7 @@ export function ReferenceUploadCard({
       if (!projectId) {
         setError("Missing Project Context.");
         return false;
-      };
+      }
       return true;
     }
 
@@ -66,9 +67,6 @@ export function ReferenceUploadCard({
     return true;
   };
 
-  /* ================================================
-     Upload Handler
-     ================================================ */
   const handleUpload = async () => {
     setError(null);
     if (!validateMetadata()) return;
@@ -79,21 +77,14 @@ export function ReferenceUploadCard({
       const form = new FormData();
 
       if (uploadType === "SAMPLE") {
-        if (!userId) {
-          throw new Error("No userId provided.");
-        }
+        if (!userId) throw new Error("No userId provided.");
+        if (!projectId) throw new Error("No projectId provided.");
 
         form.append("userId", userId);
-        if (!projectId) {
-          throw new Error("No projectId provided.");
-        }
-
         form.append("projectId", projectId);
-        form.append("type", "SAMPLE"); // optional but recommended
+        form.append("type", "SAMPLE");
 
-        for (const f of files) {
-          form.append("files", f);
-        }
+        for (const f of files) form.append("files", f);
 
         const res = await fetch("/api/projects/upload-sample", {
           method: "POST",
@@ -107,10 +98,8 @@ export function ReferenceUploadCard({
 
         router.refresh();
       } else {
-        // REFERENCE FLOW (existing logic)
-        if (!userId) {
-          throw new Error("No userId provided.")
-        }
+        if (!userId) throw new Error("No userId provided.");
+
         form.append("userId", userId);
         form.append("type", uploadType);
         form.append("meta.name", name);
@@ -124,9 +113,7 @@ export function ReferenceUploadCard({
           form.append("meta.assemblyId", assemblyId!);
         }
 
-        for (const f of files) {
-          form.append("files", f);
-        }
+        for (const f of files) form.append("files", f);
 
         const res = await fetch("/api/upload-reference", {
           method: "POST",
@@ -141,7 +128,6 @@ export function ReferenceUploadCard({
         router.refresh();
       }
 
-      // Reset state
       setFiles([]);
       setName("");
       setVersion("v1");
@@ -154,98 +140,83 @@ export function ReferenceUploadCard({
     }
   };
 
-  /* ================================================
-     Render
-     ================================================ */
   return (
-    <section className="card border-2 border-neutral-700 p-8 rounded-2xl space-y-6">
-      <div className="flex items-center gap-3">
-        <ArrowUpTrayIcon className="w-6 h-6 text-indigo-400" />
-        <h3 className="text-xl font-semibold text-white">{title}</h3>
-      </div>
+    <Card className="overflow-hidden border-border/80 bg-card/70 backdrop-blur-[2px]">
+      <CardHeader className="space-y-3 border-b border-border/60 px-6 py-5">
+        <div className="flex items-center gap-3">
+          <ArrowUpTrayIcon className="h-5 w-5 text-muted-foreground" />
+          <CardTitle className="text-xl">{title}</CardTitle>
+        </div>
+        <CardDescription className="max-w-2xl">{description}</CardDescription>
+      </CardHeader>
 
-      <p className="text-neutral-400 max-w-xl">{description}</p>
-
-      {/* Core metadata */}
-      {uploadType !== "SAMPLE" && (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <input
+      <CardContent className="space-y-6 px-6 py-6">
+        {uploadType !== "SAMPLE" && (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Name"
-              className="input"
             />
 
-            <input
+            <Input
               value={version}
               onChange={(e) => setVersion(e.target.value)}
               placeholder="Version (e.g. v1)"
-              className="input"
             />
 
-            {/* Species only for genome assemblies */}
             {uploadType === "GENOME_FASTA" && (
-              <input
+              <Input
                 value={species}
                 onChange={(e) => setSpecies(e.target.value)}
                 placeholder="Species (optional)"
-                className="input"
               />
             )}
           </div>
-        </>
-      )}
+        )}
 
-      {/* Annotation-specific assembly selector */}
-      {uploadType === "GENOME_ANNOTATION" && (
-        <div>
-          <label className="text-sm text-neutral-400">Assembly</label>
-          <select
-            value={assemblyId ?? ""}
-            onChange={(e) => setAssemblyId(e.target.value)}
-            className="input mt-2"
-          >
-            <option value="">Select assembly...</option>
-            {assemblies.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} — {a.version}
-              </option>
-            ))}
-          </select>
+        {uploadType === "GENOME_ANNOTATION" && (
+          <div className="space-y-2">
+            <label className="text-sm text-muted-foreground">Assembly</label>
+            <select
+              value={assemblyId ?? ""}
+              onChange={(e) => setAssemblyId(e.target.value)}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+            >
+              <option value="">Select assembly...</option>
+              {assemblies.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} — {a.version}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <input
+            id="file-input"
+            type="file"
+            multiple
+            onChange={(e) =>
+              setFiles(e.target.files ? Array.from(e.target.files) : [])
+            }
+            className="sr-only"
+          />
+
+          <Button asChild variant="outline" className="justify-start">
+            <label htmlFor="file-input" className="cursor-pointer">
+              {files.length ? `${files.length} file(s) selected` : "Choose files"}
+            </label>
+          </Button>
+
+          <Button onClick={handleUpload} disabled={loading} variant="subtle">
+            {loading ? "Uploading..." : "Upload"}
+          </Button>
         </div>
-      )}
-      {/* File selector + upload */}
-      <div className="flex items-center gap-4">
-        <input
-          id="file-input"
-          type="file"
-          multiple
-          onChange={(e) =>
-            setFiles(e.target.files ? Array.from(e.target.files) : [])
-          }
-          className="sr-only"
-        />
 
-        <label
-          htmlFor="file-input"
-          className="px-4 py-2 rounded-lg border border-neutral-600 text-sm text-white cursor-pointer bg-neutral-900"
-        >
-          {files.length
-            ? `${files.length} file(s) selected`
-            : "Choose files"}
-        </label>
-
-        <button
-          onClick={handleUpload}
-          disabled={loading}
-          className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-medium"
-        >
-          {loading ? "Uploading..." : "Upload"}
-        </button>
-      </div>
-
-      {error && <p className="text-sm text-red-400">{error}</p>}
-    </section>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+      </CardContent>
+    </Card>
   );
 }

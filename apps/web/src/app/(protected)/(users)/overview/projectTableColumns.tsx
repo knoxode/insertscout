@@ -1,7 +1,7 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { Badge } from "@/ui/data-table/badge";
+import { Badge } from "@/components/ui/badge";
 import { RecentJobRow } from "@insertscout/core/types";
 
 function formatDuration(seconds: number | null) {

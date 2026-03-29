@@ -1,9 +1,15 @@
-import { getAuthedUser } from "@/lib/authentication/get-authed-user";
 import { redirect } from "next/navigation";
 import { tdnaColumns } from "./columns";
-import { DataTable } from "@/ui/data-table/DataTable";
+import { DataTable } from "@/components/ui/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
-import { getTdnaAssemblies } from "@insertscout/db/queries/views";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+
+import { Table, TableHead } from "@/components/table";
 
 export default async function ReferenceGenomesPage(props: {
   searchParams: Promise<{
@@ -28,56 +34,56 @@ export default async function ReferenceGenomesPage(props: {
   const page = Math.max(1, Number(searchParams.page) || 1);
   const pageSize = Math.max(1, Number(searchParams.pageSize) || 5);
   const search = searchParams.search ?? "";
+
   const { totalCount: availableAssemblies } = await getTdnaAssemblies(user.id);
-  const { rows: tdna, totalCount: visibleCount } = await getTdnaAssemblies(
-    user.id,
-    { page, pageSize, search },
-  );
+  const { rows: tdna } = await getTdnaAssemblies(user.id, {
+    page,
+    pageSize,
+    search,
+  });
 
   return (
-    <div className="p-8 space-y-8">
-      {/* Banner */}
-      <section className="page-top-banner flex items-start justify-between">
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-widest text-neutral-500">
-              Reference Library
-            </p>
+    <div className="p-8 space-y-8 font-sans">
+      <Card className="overflow-hidden border-border/80 bg-card/60 backdrop-blur-[2px]">
+        <CardHeader className="flex flex-row items-start justify-between gap-6 border-border/60 px-6 py-5">
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-widest text-muted-foreground">
+                Reference Library
+              </p>
+              <CardTitle className="text-4xl font-semibold tracking-tight">
+                T-DNA Constructs
+              </CardTitle>
+            </div>
 
-            <h1 className="text-4xl font-semibold tracking-tight text-white">
-              T-DNA Constructs
-            </h1>
+            <CardDescription className="max-w-2xl text-lg">
+              Manage reference T-DNA constructs used for insertion mapping and
+              alignment workflows.
+            </CardDescription>
           </div>
 
-          <p className="text-neutral-300 max-w-2xl text-lg">
-            Manage reference T-DNA constructs used for insertion mapping and
-            alignment workflows.
-          </p>
-        </div>
-
-        <div className="text-right space-y-3">
-          <p className="text-xs uppercase tracking-widest text-neutral-500">
-            Total Constructs
-          </p>
-
-          <p className="text-3xl font-semibold text-white">
-            {availableAssemblies}
-          </p>
-        </div>
-      </section>
-
-      {/* Table */}
+          <div className="space-y-3 text-right">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">
+              Total Constructs
+            </p>
+            <p className="text-3xl font-semibold">
+              {availableAssemblies}
+            </p>
+          </div>
+        </CardHeader>
+      </Card>
       <DataTable
         title="Available Constructs"
         columns={tdnaColumns}
         data={tdna}
       />
+
       <ReferenceUploadCard
         userId={user.id}
         uploadType="TDNA_FASTA"
         title="Upload a T-DNA Construct"
         description="Upload a FASTA file to register a new T-DNA construct."
       />
-    </div>
+    </div >
   );
 }

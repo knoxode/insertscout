@@ -1,9 +1,19 @@
 import Link from "next/link";
 import BrandHeader from "@/ui/brand/BrandHeader";
+import Aurora from "@/components/Aurora";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen items-center justify-center px-6">
+    <div className="flex min-h-screen items-center justify-center px-6 font-sans">
+
+      {/* Background layer */}
+      <div className="fixed inset-0 -z-10">
+        <Aurora
+          colorStops={["#5227FF", "#EA8A30", "#5227FF"]}
+          amplitude={0.8}
+          blend={0.95}
+        />
+      </div>
       <div className="max-w-2xl w-full text-center space-y-12">
 
         {/* Logo + Name + Subtitle */}

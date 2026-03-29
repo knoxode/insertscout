@@ -68,7 +68,7 @@ export default async function ProjectPage({ params }: Props) {
       throw new Error(`Unhandled project status: ${projectMeta.status}`);
   }
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 font-sans">
       <ProjectHeader project={data.project} />
       {/* <ProjectStatusView data={data} user={user} />*/}
       {data.project.status === "DRAFT" && (

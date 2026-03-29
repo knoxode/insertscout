@@ -1,10 +1,10 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { DataTable } from "@/ui/data-table/DataTable";
+import { DataTable } from "@/components/ui/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
 import { ConfirmDeleteButton } from "@/ui/user/delete-button";
-import { Badge } from "@/ui/data-table/badge";
+import { Badge } from "@/components/ui/badge";
 import getHumanReadableFileSize from "@/lib/filesizehelpers";
 
 type Sample = {

@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
-import { DataTable } from "@/ui/data-table/DataTable";
+import { DataTable } from "@/components/ui/DataTable";
 import { jobColumns } from "./projectTableColumns";
 
 export default async function JobsPage({

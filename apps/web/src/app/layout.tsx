@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Roboto, Roboto_Mono } from "next/font/google";
+
+import { Roboto } from "next/font/google";
 import "./globals.css";
 
 const robotoSans = Roboto({
@@ -7,10 +8,6 @@ const robotoSans = Roboto({
   subsets: ["latin"],
 });
 
-const robotMono = Roboto_Mono({
-  variable: "--font-roboto-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Insertscout",
@@ -23,13 +20,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <body
-        className={`${robotoSans.variable} ${robotMono.variable} antialiased`}
+        className={`${robotoSans.variable} antialiased`}
       >
-        <div className="min-h-screen bg-[linear-gradient(135deg,#171717_0%,#1c1c28_38%,#2f2a63_50%,#161622_62%,#000000_100%)] text-neutral-100">
-          {children}
-        </div>
+        {children}
         <div className="fixed bottom-4 right-4 z-50 pointer-events-none">
           <div className="relative inline-block">
             {/* Shadow (bottom-right only) */}
@@ -46,7 +41,7 @@ export default function RootLayout({
               style={{ transform: "skewX(-8deg)" }}
             >
               <span
-                className="block text-black text-2xl font-extrabold uppercase tracking-wide"
+                className="block text-black text-2xl font-extrabold font-sans uppercase tracking-wide"
                 style={{ transform: "skewX(8deg)" }}
               >
                 EARLY ACCESS

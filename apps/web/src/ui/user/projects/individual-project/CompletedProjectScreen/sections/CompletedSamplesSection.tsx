@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { DataTable } from "@/ui/data-table/DataTable";
+import { DataTable } from "@/components/ui/DataTable";
 import Link from "next/link";
 import { ConfirmDeleteButton } from "@/ui/user/delete-button";
 import { CompletedProjectDTO } from "@insertscout/core/project/getCompletedProjectAggregate";

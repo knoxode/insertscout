@@ -1,7 +1,15 @@
 import { redirect } from "next/navigation";
 import { annotationColumns } from "./columns";
-import { DataTable } from "@/ui/data-table/DataTable";
+import { DataTable } from "@/components/ui/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
 export default async function ReferenceGenomesPage(props: {
   searchParams: Promise<{
     page?: string;
@@ -16,6 +24,7 @@ export default async function ReferenceGenomesPage(props: {
     import("@/lib/authentication/get-authed-user"),
     import("@insertscout/db/queries/views"),
   ]);
+
   const user = await getAuthedUser();
 
   if (!user) {
@@ -29,55 +38,46 @@ export default async function ReferenceGenomesPage(props: {
   const search = searchParams.search ?? "";
 
   const { totalCount: availableAnnotations } = await getReferenceAnnotationRows(
-    user.id,
+    user.id
   );
   const { rows: annotations, totalCount } = await getReferenceAnnotationRows(
     user.id,
-    { page, pageSize, search },
+    { page, pageSize, search }
   );
   const { rows: assemblies } = await getReferenceGenomesPaginated(user.id);
 
   return (
-    <div className="p-8 space-y-8">
-      {/* Banner */}
-      <section className="page-top-banner flex items-start justify-between">
-        <div className="space-y-4">
+    <div className="p-8 space-y-8 font-sans">
+      <Card className="overflow-hidden border-border/80 bg-card/60 backdrop-blur-[2px]">
+        <CardHeader className="flex flex-row items-start justify-between gap-6 border-border/60 px-6 py-5">
           <div className="space-y-2">
-            <p className="text-xs uppercase tracking-widest text-neutral-500">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">
               Reference Library
             </p>
-
-            <h1 className="text-4xl font-semibold tracking-tight text-white">
+            <CardTitle className="text-4xl font-semibold tracking-tight">
               Genome Annotations
-            </h1>
+            </CardTitle>
+            <CardDescription className="max-w-2xl text-lg">
+              Manage annotation sets linked to genome assemblies. Includes system
+              and user-provided annotations.
+            </CardDescription>
           </div>
 
-          <p className="text-neutral-300 max-w-2xl text-lg">
-            Manage annotation sets linked to genome assemblies. Includes system
-            and user-provided annotations.
-          </p>
-        </div>
+          <div className="space-y-3 text-right">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">
+              Total Annotations
+            </p>
+            <p className="text-3xl font-semibold">{availableAnnotations}</p>
+          </div>
+        </CardHeader>
+      </Card>
 
-        <div className="text-right space-y-3">
-          <p className="text-xs uppercase tracking-widest text-neutral-500">
-            Total Annotations
-          </p>
-
-          <p className="text-3xl font-semibold text-white">
-            {availableAnnotations}
-          </p>
-        </div>
-      </section>
-
-      {/* Table */}
       <DataTable
         title="Available Annotations"
         columns={annotationColumns}
         data={annotations}
-        //page={page}
-        //pageSize={pageSize}
-        //totalCount={totalCount}
       />
+
       <ReferenceUploadCard
         userId={user.id}
         uploadType="GENOME_ANNOTATION"

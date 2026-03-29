@@ -1,7 +1,8 @@
 import SummaryCardRow from "@/ui/user/projects/overview-page/summary-row";
-import ProjectsTable from "@/ui/user/projects/overview-page/project-table";
+import ProjectsTableClient from "@/ui/user/projects/overview-page/project-table";
 import RecentJobsTable from "@/ui/user/projects/overview-page/recent-activity";
 import { redirect } from "next/navigation";
+import PageBanner from "./page-banner";
 
 export default async function ProjectsPage(props: {
   user: string;
@@ -48,15 +49,12 @@ export default async function ProjectsPage(props: {
   const hasRecentActivity = jobs.length > 0;
 
   return (
-    <section className="flex flex-col gap-4 text-white">
-      <div className="page-top-banner text-6xl">Welcome {firstName}!</div>
+    <section className="flex flex-col gap-4 font-sans text-white">
+      < PageBanner firstName={firstName!} />
 
       <SummaryCardRow data={summary} />
-      <ProjectsTable
+      <ProjectsTableClient
         projects={projects}
-        page={page}
-        pageSize={pageSize}
-        totalCount={totalCount}
       />
 
       {hasRecentActivity ? (

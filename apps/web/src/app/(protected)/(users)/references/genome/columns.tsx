@@ -2,7 +2,7 @@
 
 import { ColumnDef } from "@tanstack/react-table";
 import type { GenomeAssembly } from "@insertscout/db/types";
-import { Badge } from "@/ui/data-table/badge";
+import { Badge } from "@/components/ui/badge";
 
 
 export const genomeColumns: ColumnDef<GenomeAssembly>[] = [
