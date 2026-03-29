@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import EmailFormView from "@/ui/auth/EmailFormView";
 import ByGoogleBtn from "@/ui/auth/loginGoogleBtn";
 import ByGithubBtn from "@/ui/auth/loginGithubBtn";
@@ -9,8 +11,7 @@ import BrandHeader from "@/ui/brand/BrandHeader";
 export type AuthMode = "login" | "register";
 
 function LeftHandBox({ mode }: { mode: AuthMode }) {
-  const headingText =
-    mode === "login" ? "Logged In" : "Signed Up";
+  const headingText = mode === "login" ? "Logged In" : "Signed Up";
 
   const alternateLink =
     mode === "login"
@@ -28,9 +29,7 @@ function LeftHandBox({ mode }: { mode: AuthMode }) {
   return (
     <>
       <BrandHeader size="hero" />
-
       <div className="w-32 h-px bg-neutral-700" />
-
       <div className="space-y-3 max-w-md text-center">
         <h2 className="text-2xl font-semibold tracking-tight text-neutral-200">
           Let&apos;s Get You {headingText}
@@ -50,22 +49,131 @@ function LeftHandBox({ mode }: { mode: AuthMode }) {
   );
 }
 
+function ForgotPasswordForm({
+  onBack,
+}: {
+  onBack: () => void;
+}) {
+  const [email, setEmail] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setIsSending(true);
+
+    const [{ authClient }] = await Promise.all([
+      import("@/lib/authentication/auth-client")
+    ])
+
+    try {
+      await authClient.requestPasswordReset({
+        email,
+        redirectTo: `${window.location.origin}/auth/reset-password`,
+      });
+
+      setSent(true);
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <div className="space-y-4 text-center">
+        <h3 className="text-xl font-semibold text-neutral-200">
+          Check your email
+        </h3>
+        <p className="text-sm text-neutral-500">
+          If an account exists for that email, we sent a password reset link.
+        </p>
+
+        <button
+          type="button"
+          onClick={onBack}
+          className="text-sm underline text-neutral-300 hover:text-white"
+        >
+          Back to login
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="text-center space-y-2">
+        <h3 className="text-xl font-semibold text-neutral-200">
+          Reset your password
+        </h3>
+        <p className="text-sm text-neutral-500">
+          Enter your email and we will send you a reset link.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <input
+          type="email"
+          autoComplete="email"
+          placeholder="Email address"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full rounded-xl bg-neutral-900/70 border border-neutral-700 px-4 py-3 text-neutral-100 placeholder:text-neutral-500 outline-none focus:border-neutral-500"
+          required
+        />
+
+        {error && <p className="text-sm text-red-400">{error}</p>}
+
+        <button
+          type="submit"
+          disabled={isSending}
+          className="w-full rounded-xl bg-white text-black py-3 font-medium disabled:opacity-60"
+        >
+          {isSending ? "Sending..." : "Send reset email"}
+        </button>
+
+        <button
+          type="button"
+          onClick={onBack}
+          className="w-full text-sm text-neutral-400 hover:text-neutral-200"
+        >
+          Back to login
+        </button>
+      </form>
+    </div>
+  );
+}
+
 function RightHandBox({ mode }: { mode: AuthMode }) {
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+
   return (
     <>
-      {/* Social buttons block */}
       <div className="flex flex-col space-y-3">
         <ByGoogleBtn mode={mode} />
         <ByGithubBtn mode={mode} />
       </div>
 
-      {/* Divider block */}
       <div className="my-6">
         <div className="h-px bg-neutral-800" />
       </div>
 
-      {/* Form block */}
-      <EmailFormView mode={mode} />
+      {mode === "login" && showForgotPassword ? (
+        <ForgotPasswordForm onBack={() => setShowForgotPassword(false)} />
+      ) : (
+        <>
+          <EmailFormView
+            mode={mode}
+            onForgotPassword={
+              mode === "login" ? () => setShowForgotPassword(true) : undefined
+            }
+          />
+
+        </>
+      )}
     </>
   );
 }
@@ -74,8 +182,7 @@ export default function AuthBox({ mode }: { mode: AuthMode }) {
   return (
     <div
       className="
-        flex
-        flex-row
+        flex flex-row
         w-[90vw] max-w-[1100px]
         min-h-[520px]
         rounded-3xl
@@ -86,20 +193,15 @@ export default function AuthBox({ mode }: { mode: AuthMode }) {
         shadow-2xl shadow-black/50
       "
     >
-
-      {/* LEFT COLUMN */}
       <div className="flex-1 flex flex-col items-center justify-center space-y-10 pr-8">
         <LeftHandBox mode={mode} />
       </div>
 
-      {/* VERTICAL DIVIDER */}
       <div className="hidden md:block w-px bg-neutral-700" />
 
-      {/* RIGHT COLUMN */}
       <div className="flex-1 flex flex-col pl-8 justify-center">
         <RightHandBox mode={mode} />
       </div>
-
     </div>
   );
 }

@@ -110,7 +110,15 @@ function FormInput({
   );
 }
 
-export default function EmailFormView({ mode }: { mode: AuthMode }) {
+type EmailFormViewProps = {
+  mode: AuthMode;
+  onForgotPassword?: () => void;
+};
+
+export default function EmailFormView({
+  mode,
+  onForgotPassword,
+}: EmailFormViewProps) {
   const [form, setForm] = useState<formFields>({
     name: "",
     email: "",
@@ -158,6 +166,7 @@ export default function EmailFormView({ mode }: { mode: AuthMode }) {
 
     setIsSubmitting(true);
     setValidationError(null);
+    setSuccessMessage(null);
 
     try {
       const result = await sendToBetterAuth({ mode, form });
@@ -167,7 +176,9 @@ export default function EmailFormView({ mode }: { mode: AuthMode }) {
           field: "password",
           message: result.error.message ?? "Something went wrong.",
         });
+        return;
       }
+
       if (mode === "register") {
         setSuccessMessage("Check your email to verify your account.");
       }
@@ -224,16 +235,31 @@ export default function EmailFormView({ mode }: { mode: AuthMode }) {
         }
       />
 
+      {mode === "login" && onForgotPassword && (
+        <button
+          type="button"
+          onClick={onForgotPassword}
+          disabled={isSubmitting}
+          className="self-end text-sm text-neutral-400 underline hover:text-neutral-200 transition-colors disabled:opacity-60"
+        >
+          Forgot password?
+        </button>
+      )}
+
       <button
         type="submit"
         disabled={isSubmitting}
         className={`
           w-full h-12 px-4 rounded-lg text-white transition
-          ${isSubmitting ? "bg-indigo-900 cursor-not-allowed opacity-80" : "bg-indigo-600 hover:bg-indigo-400"}
+          ${isSubmitting
+            ? "bg-indigo-900 cursor-not-allowed opacity-80"
+            : "bg-indigo-600 hover:bg-indigo-400"
+          }
         `}
       >
         {buttonText}
       </button>
+
       {successMessage && (
         <p className="text-sm text-green-400">{successMessage}</p>
       )}

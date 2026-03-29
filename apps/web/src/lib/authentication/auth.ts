@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { sendVerificationEmail } from "../email/verification-email";
 import { db } from "@insertscout/db";
+import { sendPasswordResetEmail } from "../email/reset-password-email";
 
 export function getAuth() {
   return betterAuth({
@@ -24,7 +25,18 @@ export function getAuth() {
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
+      sendResetPassword: async ({ user, url }) => {
+        void sendPasswordResetEmail({
+          to: user.email!,
+          url,
+          firstName: user.name.split(" ")[0]!,
+        });
+      },
+      onPasswordReset: async ({ user }) => {
+        console.log(`Password reset for ${user.email}`);
+      },
     },
+
 
     emailVerification: {
       sendOnSignUp: true,
