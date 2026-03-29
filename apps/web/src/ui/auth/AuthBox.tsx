@@ -63,7 +63,7 @@ function ForgotPasswordForm({
     setError("");
     setIsSending(true);
 
-    const { authClient } = await import("@/lib/authentication/auth-client");
+    const [{ authClient }] = await Promise.all([import("@/lib/authentication/auth-client")]);
 
     try {
       await authClient.requestPasswordReset({
