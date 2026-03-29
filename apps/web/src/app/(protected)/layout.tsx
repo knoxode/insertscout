@@ -1,24 +1,37 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import NavBar from "@/ui/nav-bar/sidenav";
 
-export default async function ProtectedLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [{ getAuthedUser }] = await Promise.all([
-    import("@/lib/authentication/get-authed-user"),
+  const [{ getAuth }, { getCurrentUserCore }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/users/getCurrent"),
   ]);
 
-  const user = await getAuthedUser();
+  const auth = getAuth();
 
-  if (!user) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
     redirect("/auth/login");
   }
 
+  if (session.user.role !== "admin") {
+    redirect("/overview");
+  }
+
+  const user = await getCurrentUserCore(session.user.id);
+  if (!user) throw new Error("Unauthorized");
+
   return (
     <div className="flex h-screen">
-      <NavBar />
+      <NavBar userType="admin" />
 
       <main
         className="
