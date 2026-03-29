@@ -1,7 +1,6 @@
 import SummaryCardRow from "@/ui/user/projects/overview-page/summary-row";
 import ProjectsTable from "@/ui/user/projects/overview-page/project-table";
 import RecentJobsTable from "@/ui/user/projects/overview-page/recent-activity";
-import { getAuthedUser } from "@/lib/authentication/get-authed-user";
 import { redirect } from "next/navigation";
 
 export default async function ProjectsPage(props: {
@@ -13,14 +12,12 @@ export default async function ProjectsPage(props: {
   }>;
 }) {
   const [
-    { getAuth },
-    { getCurrentUserCore },
+    { getAuthedUser },
     { getUserProjects },
     { getRecentJobsForUser },
     { getOverviewSummary },
   ] = await Promise.all([
-    import("@/lib/authentication/auth"),
-    import("@insertscout/core/users/getCurrent"),
+    import("@/lib/authentication/get-authed-user"),
     import("@insertscout/core/project/getUserProjects"),
     import("@insertscout/core/activity/recent"),
     import("@insertscout/core/overview/overview"),

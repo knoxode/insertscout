@@ -1,12 +1,10 @@
-import { redirect } from "next/navigation";
 import { getAuthedUser } from "@/lib/authentication/get-authed-user";
-import { annotationColumns } from "./columns";
+import { redirect } from "next/navigation";
+import { tdnaColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
-import {
-  getReferenceAnnotationRows,
-  getReferenceGenomesPaginated,
-} from "@insertscout/db/queries/views";
+import { getTdnaAssemblies } from "@insertscout/db/queries/views";
+
 export default async function ReferenceGenomesPage(props: {
   searchParams: Promise<{
     page?: string;
@@ -14,6 +12,11 @@ export default async function ReferenceGenomesPage(props: {
     search?: string;
   }>;
 }) {
+  const [{ getAuthedUser }, { getTdnaAssemblies }] = await Promise.all([
+    import("@/lib/authentication/get-authed-user"),
+    import("@insertscout/db/queries/views"),
+  ]);
+
   const user = await getAuthedUser();
 
   if (!user) {
@@ -25,15 +28,11 @@ export default async function ReferenceGenomesPage(props: {
   const page = Math.max(1, Number(searchParams.page) || 1);
   const pageSize = Math.max(1, Number(searchParams.pageSize) || 5);
   const search = searchParams.search ?? "";
-
-  const { totalCount: availableAnnotations } = await getReferenceAnnotationRows(
-    user.id,
-  );
-  const { rows: annotations, totalCount } = await getReferenceAnnotationRows(
+  const { totalCount: availableAssemblies } = await getTdnaAssemblies(user.id);
+  const { rows: tdna, totalCount: visibleCount } = await getTdnaAssemblies(
     user.id,
     { page, pageSize, search },
   );
-  const { rows: assemblies } = await getReferenceGenomesPaginated(user.id);
 
   return (
     <div className="p-8 space-y-8">
@@ -46,42 +45,38 @@ export default async function ReferenceGenomesPage(props: {
             </p>
 
             <h1 className="text-4xl font-semibold tracking-tight text-white">
-              Genome Annotations
+              T-DNA Constructs
             </h1>
           </div>
 
           <p className="text-neutral-300 max-w-2xl text-lg">
-            Manage annotation sets linked to genome assemblies. Includes system
-            and user-provided annotations.
+            Manage reference T-DNA constructs used for insertion mapping and
+            alignment workflows.
           </p>
         </div>
 
         <div className="text-right space-y-3">
           <p className="text-xs uppercase tracking-widest text-neutral-500">
-            Total Annotations
+            Total Constructs
           </p>
 
           <p className="text-3xl font-semibold text-white">
-            {availableAnnotations}
+            {availableAssemblies}
           </p>
         </div>
       </section>
 
       {/* Table */}
       <DataTable
-        title="Available Annotations"
-        columns={annotationColumns}
-        data={annotations}
-        //page={page}
-        //pageSize={pageSize}
-        //totalCount={totalCount}
+        title="Available Constructs"
+        columns={tdnaColumns}
+        data={tdna}
       />
       <ReferenceUploadCard
         userId={user.id}
-        uploadType="GENOME_ANNOTATION"
-        title="Upload Genome Annotations"
-        description="Upload a GTF/GFF file to register a new genome annotation."
-        assemblies={assemblies}
+        uploadType="TDNA_FASTA"
+        title="Upload a T-DNA Construct"
+        description="Upload a FASTA file to register a new T-DNA construct."
       />
     </div>
   );

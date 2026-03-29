@@ -1,12 +1,15 @@
 import { redirect } from "next/navigation";
-import { getAuthedUser } from "@/lib/authentication/get-authed-user";
 import NavBar from "@/ui/nav-bar/sidenav";
 
-export default async function RootLayout({
+export default async function ProtectedLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const [{ getAuthedUser }] = await Promise.all([
+    import("@/lib/authentication/get-authed-user"),
+  ]);
+
   const user = await getAuthedUser();
 
   if (!user) {
@@ -15,7 +18,7 @@ export default async function RootLayout({
 
   return (
     <div className="flex h-screen">
-      <NavBar userType={user.role} />
+      <NavBar />
 
       <main
         className="

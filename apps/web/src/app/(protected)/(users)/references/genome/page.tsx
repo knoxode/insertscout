@@ -1,10 +1,7 @@
-import { getAuthedUser } from "@/lib/authentication/get-authed-user";
-import { redirect } from "next/navigation";
-import { tdnaColumns } from "./columns";
+import { genomeColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
-import { getTdnaAssemblies } from "@insertscout/db/queries/views";
-
+import { redirect } from "next/navigation";
 export default async function ReferenceGenomesPage(props: {
   searchParams: Promise<{
     page?: string;
@@ -12,6 +9,11 @@ export default async function ReferenceGenomesPage(props: {
     search?: string;
   }>;
 }) {
+  const [{ getAuthedUser }, { getReferenceGenomesPaginated }] =
+    await Promise.all([
+      import("@/lib/authentication/get-authed-user"),
+      import("@insertscout/db/queries/views"),
+    ]);
   const user = await getAuthedUser();
 
   if (!user) {
@@ -23,11 +25,15 @@ export default async function ReferenceGenomesPage(props: {
   const page = Math.max(1, Number(searchParams.page) || 1);
   const pageSize = Math.max(1, Number(searchParams.pageSize) || 5);
   const search = searchParams.search ?? "";
-  const { totalCount: availableAssemblies } = await getTdnaAssemblies(user.id);
-  const { rows: tdna, totalCount: visibleCount } = await getTdnaAssemblies(
+  const { totalCount: availableGenomes } = await getReferenceGenomesPaginated(
     user.id,
-    { page, pageSize, search },
   );
+
+  const { rows, totalCount } = await getReferenceGenomesPaginated(user.id, {
+    page,
+    pageSize,
+    search,
+  });
 
   return (
     <div className="p-8 space-y-8">
@@ -40,38 +46,38 @@ export default async function ReferenceGenomesPage(props: {
             </p>
 
             <h1 className="text-4xl font-semibold tracking-tight text-white">
-              T-DNA Constructs
+              Genome Assemblies
             </h1>
           </div>
 
           <p className="text-neutral-300 max-w-2xl text-lg">
-            Manage reference T-DNA constructs used for insertion mapping and
-            alignment workflows.
+            Manage genome assemblies available for alignment and analysis.
+            Includes global references and your private assemblies.
           </p>
         </div>
 
         <div className="text-right space-y-3">
           <p className="text-xs uppercase tracking-widest text-neutral-500">
-            Total Constructs
+            Total Assemblies
           </p>
 
           <p className="text-3xl font-semibold text-white">
-            {availableAssemblies}
+            {availableGenomes}
           </p>
         </div>
       </section>
 
       {/* Table */}
       <DataTable
-        title="Available Constructs"
-        columns={tdnaColumns}
-        data={tdna}
+        title="Available Assemblies"
+        columns={genomeColumns}
+        data={rows}
       />
       <ReferenceUploadCard
         userId={user.id}
-        uploadType="TDNA_FASTA"
-        title="Upload a T-DNA Construct"
-        description="Upload a FASTA file to register a new T-DNA construct."
+        uploadType="GENOME_FASTA"
+        title="Upload a Genome Assembly"
+        description="Upload a FASTA file to register a new genome assembly."
       />
     </div>
   );

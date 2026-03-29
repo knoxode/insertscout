@@ -11,6 +11,15 @@ type Props = {
 };
 
 export default async function Page({ searchParams }: Props) {
+  const [
+    { getAuthedUser },
+    { getUserProjects },
+    { getCompletedProjectAggregate },
+  ] = await Promise.all([
+    import("@/lib/authentication/get-authed-user"),
+    import("@insertscout/core/project/getUserProjects"),
+    import("@insertscout/core/project/getCompletedProjectAggregate"),
+  ]);
   const user = await getAuthedUser();
 
   if (!user) {

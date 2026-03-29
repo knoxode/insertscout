@@ -1,9 +1,7 @@
-import { genomeColumns } from "./columns";
+import { redirect } from "next/navigation";
+import { annotationColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
-import { redirect } from "next/navigation";
-import { getAuthedUser } from "@/lib/authentication/get-authed-user";
-import { getReferenceGenomesPaginated } from "@insertscout/db/queries/views";
 export default async function ReferenceGenomesPage(props: {
   searchParams: Promise<{
     page?: string;
@@ -11,6 +9,13 @@ export default async function ReferenceGenomesPage(props: {
     search?: string;
   }>;
 }) {
+  const [
+    { getAuthedUser },
+    { getReferenceAnnotationRows, getReferenceGenomesPaginated },
+  ] = await Promise.all([
+    import("@/lib/authentication/get-authed-user"),
+    import("@insertscout/db/queries/views"),
+  ]);
   const user = await getAuthedUser();
 
   if (!user) {
@@ -22,15 +27,15 @@ export default async function ReferenceGenomesPage(props: {
   const page = Math.max(1, Number(searchParams.page) || 1);
   const pageSize = Math.max(1, Number(searchParams.pageSize) || 5);
   const search = searchParams.search ?? "";
-  const { totalCount: availableGenomes } = await getReferenceGenomesPaginated(
+
+  const { totalCount: availableAnnotations } = await getReferenceAnnotationRows(
     user.id,
   );
-
-  const { rows, totalCount } = await getReferenceGenomesPaginated(user.id, {
-    page,
-    pageSize,
-    search,
-  });
+  const { rows: annotations, totalCount } = await getReferenceAnnotationRows(
+    user.id,
+    { page, pageSize, search },
+  );
+  const { rows: assemblies } = await getReferenceGenomesPaginated(user.id);
 
   return (
     <div className="p-8 space-y-8">
@@ -43,38 +48,42 @@ export default async function ReferenceGenomesPage(props: {
             </p>
 
             <h1 className="text-4xl font-semibold tracking-tight text-white">
-              Genome Assemblies
+              Genome Annotations
             </h1>
           </div>
 
           <p className="text-neutral-300 max-w-2xl text-lg">
-            Manage genome assemblies available for alignment and analysis.
-            Includes global references and your private assemblies.
+            Manage annotation sets linked to genome assemblies. Includes system
+            and user-provided annotations.
           </p>
         </div>
 
         <div className="text-right space-y-3">
           <p className="text-xs uppercase tracking-widest text-neutral-500">
-            Total Assemblies
+            Total Annotations
           </p>
 
           <p className="text-3xl font-semibold text-white">
-            {availableGenomes}
+            {availableAnnotations}
           </p>
         </div>
       </section>
 
       {/* Table */}
       <DataTable
-        title="Available Assemblies"
-        columns={genomeColumns}
-        data={rows}
+        title="Available Annotations"
+        columns={annotationColumns}
+        data={annotations}
+        //page={page}
+        //pageSize={pageSize}
+        //totalCount={totalCount}
       />
       <ReferenceUploadCard
         userId={user.id}
-        uploadType="GENOME_FASTA"
-        title="Upload a Genome Assembly"
-        description="Upload a FASTA file to register a new genome assembly."
+        uploadType="GENOME_ANNOTATION"
+        title="Upload Genome Annotations"
+        description="Upload a GTF/GFF file to register a new genome annotation."
+        assemblies={assemblies}
       />
     </div>
   );
