@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
-import type { SubmitEventHandler } from "react";
+import { useRef, useState, type ChangeEvent, type Ref, type SubmitEventHandler } from "react";
 import { sendToBetterAuth } from "@/lib/authPage/formSubmission";
 import type { formFields } from "@/lib/authPage/formSubmission";
 import type { AuthMode } from "@/ui/auth/AuthBox";
@@ -58,12 +57,12 @@ type FormInputProps = {
   placeholder: string;
   required?: boolean;
   value: string;
-  onChange: React.ChangeEventHandler<HTMLInputElement>;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
   disabled?: boolean;
   error?: string | null;
   minLength?: number;
   maxLength?: number;
-  inputRef?: React.Ref<HTMLInputElement>;
+  inputRef?: Ref<HTMLInputElement>;
 };
 
 function FormInput({
@@ -143,12 +142,16 @@ export default function EmailFormView({
         ? "Signing up..."
         : "Sign Up";
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name as FieldName]: value }));
 
     if (validationError?.field === name) {
       setValidationError(null);
+    }
+
+    if (successMessage) {
+      setSuccessMessage(null);
     }
   };
 
@@ -158,9 +161,11 @@ export default function EmailFormView({
     const error = validateForm(mode, form);
     if (error) {
       setValidationError(error);
+
       if (error.field === "name") nameRef.current?.focus();
       if (error.field === "email") emailRef.current?.focus();
       if (error.field === "password") passwordRef.current?.focus();
+
       return;
     }
 

@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import EmailFormView from "@/ui/auth/EmailFormView";
 import ByGoogleBtn from "@/ui/auth/loginGoogleBtn";
 import ByGithubBtn from "@/ui/auth/loginGithubBtn";
@@ -59,14 +58,12 @@ function ForgotPasswordForm({
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     setIsSending(true);
 
-    const [{ authClient }] = await Promise.all([
-      import("@/lib/authentication/auth-client")
-    ])
+    const { authClient } = await import("@/lib/authentication/auth-client");
 
     try {
       await authClient.requestPasswordReset({
@@ -164,15 +161,12 @@ function RightHandBox({ mode }: { mode: AuthMode }) {
       {mode === "login" && showForgotPassword ? (
         <ForgotPasswordForm onBack={() => setShowForgotPassword(false)} />
       ) : (
-        <>
-          <EmailFormView
-            mode={mode}
-            onForgotPassword={
-              mode === "login" ? () => setShowForgotPassword(true) : undefined
-            }
-          />
-
-        </>
+        <EmailFormView
+          mode={mode}
+          {...(mode === "login"
+            ? { onForgotPassword: () => setShowForgotPassword(true) }
+            : {})}
+        />
       )}
     </>
   );
