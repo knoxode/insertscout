@@ -144,16 +144,16 @@ export function ConstellationBackground({
       ctx.lineWidth = 1
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
-          const dx = nodes[i].x - nodes[j].x
-          const dy = nodes[i].y - nodes[j].y
+          const dx = nodes[i]!.x - nodes[j]!.x
+          const dy = nodes[i]!.y - nodes[j]!.y
           const dist = Math.sqrt(dx * dx + dy * dy)
 
           if (dist < connectionDistance) {
             const opacity = 1 - dist / connectionDistance
             ctx.globalAlpha = opacity * 0.5
             ctx.beginPath()
-            ctx.moveTo(nodes[i].x, nodes[i].y)
-            ctx.lineTo(nodes[j].x, nodes[j].y)
+            ctx.moveTo(nodes[i]!.x, nodes[i]!.y)
+            ctx.lineTo(nodes[j]!.x, nodes[j]!.y)
             ctx.stroke()
           }
         }
