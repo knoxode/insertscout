@@ -33,7 +33,10 @@ export default async function RootLayout({
   return (
     <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
       <div className="pointer-events-none absolute inset-0 z-0">
-        <ConstellationBackground nodeColor="rgba(217, 119, 6, 1)" />
+        <ConstellationBackground
+          nodeColor="rgba(217, 119, 6, 1)"
+          lineColor="rgba(136, 196, 255, 0.40)"
+        />
       </div>
 
       <div className="relative z-10 flex h-screen">
