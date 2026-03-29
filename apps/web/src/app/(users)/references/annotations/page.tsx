@@ -1,37 +1,24 @@
-import { headers } from "next/headers";
-import { redirect } from 'next/navigation';
+import { redirect } from "next/navigation";
+import { getAuthedUser } from "@/lib/authentication/get-authed-user";
 import { annotationColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
+import {
+  getReferenceAnnotationRows,
+  getReferenceGenomesPaginated,
+} from "@insertscout/db/queries/views";
+export default async function ReferenceGenomesPage(props: {
+  searchParams: Promise<{
+    page?: string;
+    pageSize?: string;
+    search?: string;
+  }>;
+}) {
+  const user = await getAuthedUser();
 
-export default async function ReferenceGenomesPage(
-  props: {
-    searchParams: Promise<{
-      page?: string
-      pageSize?: string
-      search?: string
-    }>
-  }
-) {
-
-  const [{ getAuth }, { getCurrentUserCore }, { getReferenceAnnotationRows, getReferenceGenomesPaginated }] = await Promise.all([
-    import("@/lib/authentication/auth"),
-    import("@insertscout/core/users/getCurrent"),
-    import("@insertscout/db/queries/views"),
-  ]);
-
-  const auth = getAuth();
-
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user) {
+  if (!user) {
     redirect("/auth/login");
-  };
-
-  const user = await getCurrentUserCore(session!.user.id);
-  if (!user) throw new Error("Unauthorized");
+  }
 
   const searchParams = await props.searchParams;
 
@@ -39,8 +26,13 @@ export default async function ReferenceGenomesPage(
   const pageSize = Math.max(1, Number(searchParams.pageSize) || 5);
   const search = searchParams.search ?? "";
 
-  const { totalCount: availableAnnotations } = await getReferenceAnnotationRows(user.id);
-  const { rows: annotations, totalCount } = await getReferenceAnnotationRows(user.id, { page, pageSize, search });
+  const { totalCount: availableAnnotations } = await getReferenceAnnotationRows(
+    user.id,
+  );
+  const { rows: annotations, totalCount } = await getReferenceAnnotationRows(
+    user.id,
+    { page, pageSize, search },
+  );
   const { rows: assemblies } = await getReferenceGenomesPaginated(user.id);
 
   return (
@@ -59,8 +51,8 @@ export default async function ReferenceGenomesPage(
           </div>
 
           <p className="text-neutral-300 max-w-2xl text-lg">
-            Manage annotation sets linked to genome assemblies.
-            Includes system and user-provided annotations.
+            Manage annotation sets linked to genome assemblies. Includes system
+            and user-provided annotations.
           </p>
         </div>
 
@@ -80,9 +72,9 @@ export default async function ReferenceGenomesPage(
         title="Available Annotations"
         columns={annotationColumns}
         data={annotations}
-      //page={page}
-      //pageSize={pageSize}
-      //totalCount={totalCount}
+        //page={page}
+        //pageSize={pageSize}
+        //totalCount={totalCount}
       />
       <ReferenceUploadCard
         userId={user.id}
@@ -94,4 +86,3 @@ export default async function ReferenceGenomesPage(
     </div>
   );
 }
-

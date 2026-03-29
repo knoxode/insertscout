@@ -1,5 +1,5 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getAuthedUser } from "@/lib/authentication/get-authed-user";
 import NavBar from "@/ui/nav-bar/sidenav";
 
 export default async function RootLayout({
@@ -7,23 +7,11 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [{ getAuth }, { getCurrentUserCore }] = await Promise.all([
-    import("@/lib/authentication/auth"),
-    import("@insertscout/core/users/getCurrent"),
-  ]);
+  const user = await getAuthedUser();
 
-  const auth = getAuth();
-
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user) {
+  if (!user) {
     redirect("/auth/login");
   }
-
-  const user = await getCurrentUserCore(session!.user.id);
-  if (!user) throw new Error("Unauthorized");
 
   return (
     <div className="flex h-screen">

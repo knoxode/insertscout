@@ -1,47 +1,36 @@
 import { genomeColumns } from "./columns";
 import { DataTable } from "@/ui/data-table/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
-import { headers } from "next/headers";
-import { redirect } from 'next/navigation';
+import { redirect } from "next/navigation";
+import { getAuthedUser } from "@/lib/authentication/get-authed-user";
+import { getReferenceGenomesPaginated } from "@insertscout/db/queries/views";
+export default async function ReferenceGenomesPage(props: {
+  searchParams: Promise<{
+    page?: string;
+    pageSize?: string;
+    search?: string;
+  }>;
+}) {
+  const user = await getAuthedUser();
 
-export default async function ReferenceGenomesPage(
-  props: {
-    searchParams: Promise<{
-      page?: string
-      pageSize?: string
-      search?: string
-    }>
-  }
-) {
-
-  const [{ getAuth }, { getCurrentUserCore }, { getReferenceGenomesPaginated }] = await Promise.all([
-    import("@/lib/authentication/auth"),
-    import("@insertscout/core/users/getCurrent"),
-    import("@insertscout/db/queries/views")
-  ]);
-
-  const auth = getAuth();
-
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user) {
+  if (!user) {
     redirect("/auth/login");
-  };
-
-  const user = await getCurrentUserCore(session!.user.id);
-  if (!user) throw new Error("Unauthorized");
+  }
 
   const searchParams = await props.searchParams;
 
   const page = Math.max(1, Number(searchParams.page) || 1);
   const pageSize = Math.max(1, Number(searchParams.pageSize) || 5);
   const search = searchParams.search ?? "";
-  const { totalCount: availableGenomes } = await getReferenceGenomesPaginated(user.id);
+  const { totalCount: availableGenomes } = await getReferenceGenomesPaginated(
+    user.id,
+  );
 
-  const { rows, totalCount } =
-    await getReferenceGenomesPaginated(user.id, { page, pageSize, search });
+  const { rows, totalCount } = await getReferenceGenomesPaginated(user.id, {
+    page,
+    pageSize,
+    search,
+  });
 
   return (
     <div className="p-8 space-y-8">

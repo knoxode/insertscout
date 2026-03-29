@@ -1,13 +1,16 @@
 export const dynamic = "force-dynamic";
 import { connection } from "next/server";
-
-import { headers } from "next/headers";
-import { redirect } from 'next/navigation';
+import { redirect } from "next/navigation";
 import ProjectHeader from "@/ui/user/projects/individual-project/header";
 import DraftProjectScreen from "@/ui/user/projects/individual-project/DraftProjectScreen/DraftProjectScreen";
 import RunningProjectScreen from "@/ui/user/projects/individual-project/RunningProjectScreen/RunningProjectScreen";
 import CompletedProjectScreen from "@/ui/user/projects/individual-project/CompletedProjectScreen/CompletedProjectScreen";
 import FailedProjectScreen from "@/ui/user/projects/individual-project/FailedProjectScreen/FailedProjectScreen";
+import { getDraftProjectAggregate } from "@insertscout/core/project/getDraftProjectAggregate";
+import { getCompletedProjectAggregate } from "@insertscout/core/project/getCompletedProjectAggregate";
+import { getProjectStatus } from "@insertscout/core/project/getCurrentProject";
+
+import { getAuthedUser } from "@/lib/authentication/get-authed-user";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -19,27 +22,11 @@ export default async function ProjectPage({ params }: Props) {
   const { id: projectId } = await params;
   console.log("ProjectPage projectId:", projectId);
 
-  const [{ getAuth }, { getCurrentUserCore }, { getDraftProjectAggregate }, { getCompletedProjectAggregate }, { getProjectStatus }] = await Promise.all([
-    import("@/lib/authentication/auth"),
-    import("@insertscout/core/users/getCurrent"),
+  const user = await getAuthedUser();
 
-    import("@insertscout/core/project/getDraftProjectAggregate"),
-    import("@insertscout/core/project/getCompletedProjectAggregate"),
-    import("@insertscout/core/project/getCurrentProject")
-  ]);
-
-  const auth = getAuth();
-
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user) {
+  if (!user) {
     redirect("/auth/login");
-  };
-
-  const user = await getCurrentUserCore(session!.user.id);
-  if (!user) throw new Error("Unauthorized");
+  }
 
   const projectMeta = await getProjectStatus(projectId, user.id);
   console.log("projectMeta.status:", projectMeta.status);
@@ -51,7 +38,9 @@ export default async function ProjectPage({ params }: Props) {
     case "DRAFT":
       data = await getDraftProjectAggregate(projectId, user.id);
       if (data.samples.length === 0) {
-        console.log("[Projects Page]: getDraftProjectAggregate in Core didn't provide any samples.")
+        console.log(
+          "[Projects Page]: getDraftProjectAggregate in Core didn't provide any samples.",
+        );
         console.dir(data, { depth: null });
       }
       break;
@@ -94,5 +83,4 @@ export default async function ProjectPage({ params }: Props) {
       )}
     </div>
   );
-
 }

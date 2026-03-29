@@ -15,6 +15,8 @@ import {
 interface EmailTemplateProps {
   firstName: string;
   message: string;
+  ctaHref?: string;
+  ctaLabel?: string;
 }
 
 const main = {
@@ -70,7 +72,12 @@ const footer = {
   color: "#6b7280",
 };
 
-export function EmailTemplate({ firstName, message }: EmailTemplateProps) {
+export function EmailTemplate({
+  firstName,
+  message,
+  ctaHref = "https://insertscoutat.tha.haus",
+  ctaLabel = "Go to dashboard",
+}: EmailTemplateProps) {
   return (
     <Html>
       <Head />
@@ -108,24 +115,21 @@ export function EmailTemplate({ firstName, message }: EmailTemplateProps) {
               T-DNA Insertion Mapping Platform
             </Text>
           </Section>
-          {/* Header */}
+
           <Heading style={heading}>Hi, {firstName}!</Heading>
 
-          {/* Body */}
           <Section style={section}>
             <Text style={text}>{message}</Text>
           </Section>
 
-          {/* CTA (optional but makes it feel real) */}
           <Section style={section}>
-            <Button style={button} href="https://insertscoutat.tha.haus">
-              Go to dashboard
+            <Button style={button} href={ctaHref}>
+              {ctaLabel}
             </Button>
           </Section>
 
           <Hr style={hr} />
 
-          {/* Footer */}
           <Text style={footer}>
             If you didn’t expect this email, you can safely ignore it.
           </Text>

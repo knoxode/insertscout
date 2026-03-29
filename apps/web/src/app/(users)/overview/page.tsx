@@ -1,7 +1,7 @@
 import SummaryCardRow from "@/ui/user/projects/overview-page/summary-row";
 import ProjectsTable from "@/ui/user/projects/overview-page/project-table";
 import RecentJobsTable from "@/ui/user/projects/overview-page/recent-activity";
-import { headers } from "next/headers";
+import { getAuthedUser } from "@/lib/authentication/get-authed-user";
 import { redirect } from "next/navigation";
 
 export default async function ProjectsPage(props: {
@@ -26,18 +26,11 @@ export default async function ProjectsPage(props: {
     import("@insertscout/core/overview/overview"),
   ]);
 
-  const auth = getAuth();
+  const user = await getAuthedUser();
 
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user) {
+  if (!user) {
     redirect("/auth/login");
   }
-
-  const user = await getCurrentUserCore(session!.user.id);
-  if (!user) throw new Error("Unauthorized");
 
   const summary = await getOverviewSummary(user.id);
   const { rows: jobs } = await getRecentJobsForUser(user.id);

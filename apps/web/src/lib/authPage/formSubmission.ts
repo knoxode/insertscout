@@ -34,18 +34,29 @@ export async function sendToBetterAuth({
   mode: AuthMode;
   form: formFields;
 }) {
-  if (mode === "login") {
-    return authClient.signIn.email({
-      email: form.email,
-      password: form.password,
-      callbackURL: "/overview",
-    });
-  }
+  const result =
+    mode === "login"
+      ? await authClient.signIn.email({
+          email: form.email,
+          password: form.password,
+          callbackURL: "/overview",
+        })
+      : await authClient.signUp.email(
+          {
+            name: form.name,
+            email: form.email,
+            password: form.password,
+            callbackURL: "/overview",
+          },
+          {
+            //onRequest
+            //onError
+            //onSuccess: (ctx) => {}
+          },
+        );
 
-  return authClient.signUp.email({
-    name: form.name,
-    email: form.email,
-    password: form.password,
-    callbackURL: "/overview",
-  });
+  if (result.error) {
+    console.log(result.error.message, result.error.status, result.error.code);
+  }
+  return result;
 }

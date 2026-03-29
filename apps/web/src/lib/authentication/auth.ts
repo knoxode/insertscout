@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { sendVerificationEmail } from "../email/verification-email";
 import { db } from "@insertscout/db";
 
 export function getAuth() {
@@ -22,6 +23,19 @@ export function getAuth() {
     },
     emailAndPassword: {
       enabled: true,
+      requireEmailVerification: true,
+    },
+
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async ({ user, url, token }, request) => {
+        void sendVerificationEmail({
+          to: user.email!,
+          url,
+          firstName: user.name.split(" ")[0]!,
+        });
+      },
     },
     socialProviders: {
       github: {
