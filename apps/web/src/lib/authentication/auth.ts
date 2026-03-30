@@ -4,6 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { sendVerificationEmail } from "../email/verification-email";
 import { db } from "@insertscout/db";
 import { sendPasswordResetEmail } from "../email/reset-password-email";
+import { createAuthMiddleware } from "better-auth/api";
 
 export function getAuth() {
   return betterAuth({
@@ -51,6 +52,18 @@ export function getAuth() {
           firstName: user.name.split(" ")[0]!,
         });
       },
+    },
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        console.log("=== BETTER AUTH HOOK ===");
+        console.log("Path:", ctx.path);
+        console.log("User:", ctx.context?.user?.id);
+        console.log("Error:", ctx.context?.returned);
+
+        console.log("Incoming cookies:", ctx.headers?.get("cookie"));
+        console.log("Sec-Fetch-Site:", ctx.headers?.get("sec-fetch-site"));
+        console.log("Host:", ctx.headers?.get("host"));
+      }),
     },
     socialProviders: {
       github: {

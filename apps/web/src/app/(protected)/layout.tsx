@@ -18,7 +18,6 @@ export default async function RootLayout({
   const session = await auth.api.getSession({
     headers: await headers(),
   });
-
   if (!session?.user) {
     redirect("/auth/login");
   }
@@ -26,7 +25,8 @@ export default async function RootLayout({
   if (session.user.role !== "admin") {
     redirect("/overview");
   }
-
+  console.log("=== SESSION LOOKUP ===");
+  console.log("Result:", session);
   const user = await getCurrentUserCore(session.user.id);
   if (!user) throw new Error("Unauthorized");
 
