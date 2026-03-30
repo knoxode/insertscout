@@ -5,6 +5,7 @@ import { sendVerificationEmail } from "../email/verification-email";
 import { db } from "@insertscout/db";
 import { sendPasswordResetEmail } from "../email/reset-password-email";
 import { createAuthMiddleware } from "better-auth/api";
+import { checkOnboarding } from "@insertscout/db/operations/onboarding";
 
 export function getAuth() {
   return betterAuth({
@@ -76,6 +77,14 @@ export function getAuth() {
         console.log("Origin:", ctx.headers?.get("origin"));
         console.log("Referer:", ctx.headers?.get("referer"));
         console.log("Sec-Fetch-Site:", ctx.headers?.get("sec-fetch-site"));
+
+        if (ctx.path !== "/callback/:id") return;
+
+        const session = ctx.context.newSession;
+        if (!session?.user) return;
+
+        const onboardCheck = await checkOnboarding(session.user.id);
+        console.log("onboardCheck:", onboardCheck);
       }),
     },
     socialProviders: {

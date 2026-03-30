@@ -3,6 +3,8 @@
 import { authClient } from "@/lib/authentication/auth-client";
 import type { AuthMode } from "@/ui/auth/AuthBox";
 
+const POST_SIGNIN_URL = "/auth/post-signin";
+
 export type formFields = {
   name: string;
   email: string;
@@ -12,14 +14,14 @@ export type formFields = {
 export async function loginWithGoogle() {
   return authClient.signIn.social({
     provider: "google",
-    callbackURL: "/overview",
+    callbackURL: POST_SIGNIN_URL,
   });
 }
 
 export async function loginWithGithub() {
   return authClient.signIn.social({
     provider: "github",
-    callbackURL: "/overview",
+    callbackURL: POST_SIGNIN_URL,
   });
 }
 
@@ -39,24 +41,18 @@ export async function sendToBetterAuth({
       ? await authClient.signIn.email({
           email: form.email,
           password: form.password,
-          callbackURL: "/overview",
+          callbackURL: POST_SIGNIN_URL,
         })
-      : await authClient.signUp.email(
-          {
-            name: form.name,
-            email: form.email,
-            password: form.password,
-            callbackURL: "/overview",
-          },
-          {
-            //onRequest
-            //onError
-            //onSuccess: (ctx) => {}
-          },
-        );
+      : await authClient.signUp.email({
+          name: form.name,
+          email: form.email,
+          password: form.password,
+          callbackURL: POST_SIGNIN_URL,
+        });
 
   if (result.error) {
     console.log(result.error.message, result.error.status, result.error.code);
   }
+
   return result;
 }
