@@ -294,12 +294,43 @@ export default function OnboardingPage() {
             <CarouselItem>
               <div className="flex min-h-[320px] flex-col items-center justify-center text-center space-y-6 px-4">
                 <h2 className="text-3xl font-semibold tracking-tight text-chart-2">
+                  Step 3: Upload reads and start analysis
+                </h2>
+
+                <p className="max-w-2xl text-xl leading-relaxed text-neutral-400">
+                  Once your project and references are ready, upload your
+                  nanopore reads, run the analysis, and review candidate
+                  insertion sites in the app.
+                </p>
+
+                <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-neutral-300">
+                  <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-2 text-indigo-300">
+                    Upload reads
+                  </span>
+                  <span className="text-neutral-500">→</span>
+
+                  <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-blue-300">
+                    Run analysis
+                  </span>
+                  <span className="text-neutral-500">→</span>
+
+                  <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-cyan-300">
+                    Review insertion sites
+                  </span>
+                </div>
+              </div>
+            </CarouselItem>
+
+            <CarouselItem>
+              <div className="flex min-h-[320px] flex-col items-center justify-center text-center space-y-6 px-4">
+                <h2 className="text-3xl font-semibold tracking-tight text-chart-2">
                   You are ready to begin
                 </h2>
 
                 <p className="max-w-2xl text-xl leading-relaxed text-neutral-400">
-                  Once your project and references are set up, you can upload
-                  reads, run analyses, and review insertion sites in the app.
+                  Your project is set up. Your references are in place.
+                  <br />
+                  Time to find your insertion sites.
                 </p>
 
                 <div className="pt-4">
