@@ -30,6 +30,10 @@ export default async function ProjectsPage(props: {
     redirect("/auth/login");
   }
 
+  if (!user.onboardingCompleted) {
+    redirect("/onboarding");
+  }
+
   const summary = await getOverviewSummary(user.id);
   const { rows: jobs } = await getRecentJobsForUser(user.id);
 
@@ -50,12 +54,10 @@ export default async function ProjectsPage(props: {
 
   return (
     <section className="flex flex-col gap-4 font-sans text-white">
-      < PageBanner firstName={firstName!} />
+      <PageBanner firstName={firstName!} />
 
       <SummaryCardRow data={summary} />
-      <ProjectsTableClient
-        projects={projects}
-      />
+      <ProjectsTableClient projects={projects} />
 
       {hasRecentActivity ? (
         <RecentJobsTable data={jobs} />

@@ -20,6 +20,10 @@ export function getAuth() {
           type: "string",
           input: false,
         },
+        onboardingCompleted: {
+          type: "boolean",
+          input: false,
+        },
       },
     },
     emailAndPassword: {
@@ -36,7 +40,6 @@ export function getAuth() {
         console.log(`Password reset for ${user.email}`);
       },
     },
-
 
     emailVerification: {
       sendOnSignUp: true,

@@ -6,12 +6,11 @@ import { loginWithGoogle } from "@/lib/authPage/formSubmission";
 
 export default function ByGoogleBtn({ mode }: { mode: AuthMode }) {
   const label =
-    mode === "login"
-      ? "Sign in with Google"
-      : "Sign up with Google";
+    mode === "login" ? "Sign in with Google" : "Sign up with Google";
 
   return (
-    <button className="
+    <button
+      className="
         w-full px-4 py-2 
         h-15
         border border-neutral-700
@@ -22,7 +21,7 @@ export default function ByGoogleBtn({ mode }: { mode: AuthMode }) {
         transition
         flex items-center justify-center gap-3
       "
-      onClick={() => (loginWithGoogle())}
+      onClick={() => loginWithGoogle()}
     >
       <div className="relative w-10 h-10">
         <Image
@@ -34,6 +33,5 @@ export default function ByGoogleBtn({ mode }: { mode: AuthMode }) {
       </div>
       {label}
     </button>
-  )
+  );
 }
-

@@ -71,7 +71,7 @@ export default function NavLinks() {
                   `}
                 >
                   {isActive && (
-                    <span className="absolute left-0 top-0 h-full w-1.5 bg-indigo-500 rounded-r-md" />
+                    <span className="absolute left-0 top-0 h-full w-1.5 bg-chart-3 rounded-r-md" />
                   )}
 
                   <LinkIcon
@@ -79,7 +79,7 @@ export default function NavLinks() {
                       w-6 h-6 shrink-0 transition-transform duration-200
                       ${
                         isActive
-                          ? "text-indigo-400"
+                          ? "text-chart-3"
                           : "text-neutral-500 group-hover:text-neutral-300"
                       }
                       group-hover:scale-110

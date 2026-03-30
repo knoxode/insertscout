@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import EmailFormView from "@/ui/auth/EmailFormView";
 import ByGoogleBtn from "@/ui/auth/loginGoogleBtn";
 import ByGithubBtn from "@/ui/auth/loginGithubBtn";
@@ -15,15 +16,15 @@ function LeftHandBox({ mode }: { mode: AuthMode }) {
   const alternateLink =
     mode === "login"
       ? {
-        text: "Don't have an account? ",
-        href: "/auth/register",
-        linkText: "sign up here.",
-      }
+          text: "Don't have an account? ",
+          href: "/auth/register",
+          linkText: "sign up here.",
+        }
       : {
-        text: "Already have an account? ",
-        href: "/auth/login",
-        linkText: "log in here.",
-      };
+          text: "Already have an account? ",
+          href: "/auth/login",
+          linkText: "log in here.",
+        };
 
   return (
     <>
@@ -48,11 +49,7 @@ function LeftHandBox({ mode }: { mode: AuthMode }) {
   );
 }
 
-function ForgotPasswordForm({
-  onBack,
-}: {
-  onBack: () => void;
-}) {
+function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
   const [email, setEmail] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -63,7 +60,7 @@ function ForgotPasswordForm({
     setError("");
     setIsSending(true);
 
-    const [{ authClient }] = await Promise.all([import("@/lib/authentication/auth-client")]);
+    const { authClient } = await import("@/lib/authentication/auth-client");
 
     try {
       await authClient.requestPasswordReset({
@@ -173,6 +170,23 @@ function RightHandBox({ mode }: { mode: AuthMode }) {
 }
 
 export default function AuthBox({ mode }: { mode: AuthMode }) {
+  const router = useRouter();
+
+  async function handleAuthSuccess() {
+    const { authClient } = await import("@/lib/authentication/auth-client");
+    const sessionResult = await authClient.getSession();
+
+    const onboardingCompleted =
+      sessionResult.data?.user?.onboardingCompleted ?? false;
+
+    if (!onboardingCompleted) {
+      router.replace("/onboarding");
+      return;
+    }
+
+    router.replace("/dashboard");
+  }
+
   return (
     <div
       className="

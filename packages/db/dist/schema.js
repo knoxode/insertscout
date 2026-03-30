@@ -82,6 +82,7 @@ export const user = pgTable("user", {
     image: text("image"),
     role: text("role").default("user").notNull(),
     userEmailPreference: text("user_email_preference").default("in").notNull(),
+    onboardingCompleted: boolean("onboarding_completed").notNull().default(false),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
         .defaultNow()

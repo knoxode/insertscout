@@ -1,0 +1,287 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+  type CarouselApi,
+} from "@/components/ui/carousel";
+import BrandHeader from "@/ui/brand/BrandHeader";
+
+function FigureFrame({ src, alt }: { src: string; alt: string }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
+      <div className="aspect-4/3 overflow-hidden rounded-xl bg-neutral-950/80 p-4">
+        <img
+          src={src}
+          alt={alt}
+          className="h-full w-full object-contain object-center"
+        />
+      </div>
+    </div>
+  );
+}
+
+export default function OnboardingPage() {
+  const router = useRouter();
+  const [api, setApi] = useState<CarouselApi | null>(null);
+  const [isCompleting, setIsCompleting] = useState(false);
+
+  const handleEnterInsertScout = async () => {
+    setIsCompleting(true);
+
+    try {
+      const res = await fetch("/api/onboarding/complete", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to mark onboarding as completed");
+      }
+
+      router.push("/overview");
+    } catch (error) {
+      console.error("Error completing onboarding:", error);
+      setIsCompleting(false);
+    }
+  };
+
+  return (
+    <div className="relative flex min-h-screen items-center justify-center px-6 py-10 font-sans">
+      <div
+        className="
+          w-full max-w-7xl lg:max-w-8xl
+          rounded-3xl
+          border border-white/15
+          bg-white/5
+          px-8 py-10
+          shadow-2xl shadow-black/50
+          backdrop-blur-2xl
+          sm:px-12 sm:py-14
+        "
+      >
+        <div className="mb-10">
+          <BrandHeader size="compact" />
+        </div>
+        <Carousel className="w-full" setApi={setApi}>
+          <CarouselContent>
+            <CarouselItem>
+              <div className="flex min-h-[320px] flex-col items-center justify-center text-center space-y-6 px-4">
+                <h1 className="text-3xl font-semibold tracking-tight text-chart-2">
+                  Welcome to InsertScout
+                </h1>
+
+                <p className="max-w-2xl text-xl leading-relaxed text-neutral-400">
+                  Identify T-DNA insertion sites from your TAIL-PCR nanopore
+                  sequencing data through a structured, reproducible workflow.
+                </p>
+              </div>
+            </CarouselItem>
+
+            <CarouselItem>
+              <div className="grid min-h-[360px] gap-8 px-4 md:grid-cols-[1.05fr_0.95fr] md:items-center">
+                <FigureFrame
+                  src="/thermocycler-pcr.svg"
+                  alt="Thermocycler PCR schematic"
+                />
+
+                <div className="space-y-6 text-center md:text-left">
+                  <h1 className="text-3xl font-semibold tracking-tight text-chart-2">
+                    What is TAIL-PCR?
+                  </h1>
+
+                  <p className="text-xl leading-relaxed text-neutral-400">
+                    TAIL-PCR recovers the DNA flanking a known insertion
+                    sequence, letting you identify where a T-DNA landed in the
+                    genome.
+                  </p>
+                </div>
+              </div>
+            </CarouselItem>
+
+            <CarouselItem>
+              <div className="flex min-h-[360px] flex-col justify-center space-y-8 px-4 text-center">
+                <h2 className="text-3xl font-semibold tracking-tight text-chart-2">
+                  The usual workflow is multi-step and manual
+                </h2>
+
+                <p className="mx-auto max-w-3xl text-xl leading-relaxed text-neutral-400">
+                  Standard TAIL-PCR requires multiple rounds of nested
+                  amplification before the correct product can be identified,
+                  followed by gel-based validation and manual band extraction.
+                </p>
+
+                {/* Visual workflow */}
+                <div className="mx-auto flex flex-wrap items-center justify-center gap-4 text-sm text-neutral-300">
+                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                    PCR round 1
+                  </span>
+                  <span className="text-neutral-500">→</span>
+
+                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                    PCR round 2
+                  </span>
+                  <span className="text-neutral-500">→</span>
+
+                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                    PCR round 3
+                  </span>
+                  <span className="text-neutral-500">→</span>
+
+                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                    Gel electrophoresis
+                  </span>
+                  <span className="text-neutral-500">→</span>
+
+                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                    Excise band
+                  </span>
+                  <span className="text-neutral-500">→</span>
+
+                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                    Sequence
+                  </span>
+                </div>
+
+                <p className="mx-auto max-w-2xl text-base leading-relaxed text-neutral-500">
+                  Each step adds time, handling, and opportunities for error
+                  before you even get to the insertion site.
+                </p>
+              </div>
+            </CarouselItem>
+
+            <CarouselItem>
+              <div className="grid min-h-[360px] gap-8 px-4 md:grid-cols-[0.95fr_1.05fr] md:items-center">
+                <div className="space-y-6 text-center md:text-left">
+                  <h2 className="text-3xl font-semibold tracking-tight text-chart-2">
+                    Nanopore removes the gel step
+                  </h2>
+
+                  <p className="text-xl leading-relaxed text-neutral-400">
+                    Instead of running a tertiary PCR, visualising the band on
+                    an agarose gel, and cutting it out by hand, we sequence the
+                    earlier PCR product directly with nanopore.
+                  </p>
+
+                  <p className="text-xl leading-relaxed text-neutral-400">
+                    That skips gel imaging, band excision, and purification,
+                    while still getting you to the insertion site faster.
+                  </p>
+                </div>
+
+                <FigureFrame
+                  src="/agarose-gel.svg"
+                  alt="Agarose gel schematic"
+                />
+              </div>
+            </CarouselItem>
+
+            <CarouselItem>
+              <div className="flex min-h-[360px] flex-col items-center justify-center space-y-6 px-4 text-center">
+                <h2 className="text-3xl font-semibold tracking-tight text-chart-2">
+                  How InsertScout helps
+                </h2>
+
+                <p className="max-w-2xl text-xl leading-relaxed text-neutral-400">
+                  InsertScout helps you organise projects, add references, and
+                  interpret nanopore reads so you can review insertion evidence
+                  with less manual work.
+                </p>
+              </div>
+            </CarouselItem>
+
+            <CarouselItem>
+              <div className="flex min-h-[320px] flex-col items-center justify-center text-center space-y-6 px-4">
+                <h2 className="text-3xl font-semibold tracking-tight text-chart-2">
+                  Step 1: Create a project
+                </h2>
+
+                <p className="max-w-2xl text-xl leading-relaxed text-neutral-400">
+                  Projects keep your sequencing data, references, and results
+                  organised in one place.
+                </p>
+              </div>
+            </CarouselItem>
+
+            <CarouselItem>
+              <div className="flex min-h-[320px] flex-col items-center justify-center text-center space-y-6 px-4">
+                <h2 className="text-3xl font-semibold tracking-tight text-chart-2">
+                  Step 2: Add your references
+                </h2>
+
+                <p className="max-w-2xl text-xl leading-relaxed text-neutral-400">
+                  Before analysis can begin, you will need to check our existing
+                  database for appropriate genomes. If none are available, you
+                  can add your own from the left-hand sidebar under “Genomes”
+                  and “Annotations”.
+                </p>
+
+                <div
+                  className="
+                    w-full max-w-2xl rounded-2xl
+                    border border-amber-400/20
+                    bg-amber-400/10
+                    px-5 py-4 text-left
+                  "
+                >
+                  <p className="text-base font-semibold text-amber-300">
+                    Recommended: add Ti plasmid references
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-amber-100/80">
+                    Ti plasmids are optional, but providing them improves the
+                    JBrowse experience in the Visualise tab, strengthens
+                    inference about inserted genetic content, and helps call
+                    insertion sites with greater confidence.
+                  </p>
+                </div>
+              </div>
+            </CarouselItem>
+
+            <CarouselItem>
+              <div className="flex min-h-[320px] flex-col items-center justify-center text-center space-y-6 px-4">
+                <h2 className="text-3xl font-semibold tracking-tight text-chart-2">
+                  You are ready to begin
+                </h2>
+
+                <p className="max-w-2xl text-xl leading-relaxed text-neutral-400">
+                  Once your project and references are set up, you can upload
+                  reads, run analyses, and review insertion sites in the app.
+                </p>
+
+                <div className="pt-4">
+                  <Button
+                    onClick={handleEnterInsertScout}
+                    disabled={isCompleting}
+                    className="bg-indigo-600 text-white hover:bg-indigo-500"
+                  >
+                    {isCompleting ? "Saving..." : "Enter InsertScout"}
+                  </Button>
+                </div>
+              </div>
+            </CarouselItem>
+          </CarouselContent>
+
+          <div className="mt-8 flex items-center justify-center gap-3">
+            <CarouselPrevious className="static translate-y-0" />
+            <CarouselNext className="static translate-y-0" />
+          </div>
+        </Carousel>
+        <div className="mb-6 flex justify-end">
+          <button
+            type="button"
+            onClick={() => api?.scrollTo(4)}
+            className="text-sm text-neutral-400 underline underline-offset-4 hover:text-neutral-200"
+          >
+            Already familiar? Skip to our quick webpage introduction.
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

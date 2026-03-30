@@ -50,22 +50,24 @@ export default function NavLinks() {
                   className={`
                     group relative flex items-center gap-4 px-4 py-3 rounded-xl
                     text-base font-medium transition-all duration-200
-                    ${isActive
-                      ? "bg-neutral-800/80 text-white shadow-inner"
-                      : "text-neutral-400 hover:text-white hover:bg-neutral-800/60"
+                    ${
+                      isActive
+                        ? "bg-neutral-800/80 text-white shadow-inner"
+                        : "text-neutral-400 hover:text-white hover:bg-neutral-800/60"
                     }
                   `}
                 >
                   {isActive && (
-                    <span className="absolute left-0 top-0 h-full w-1.5 bg-indigo-500 rounded-r-md" />
+                    <span className="absolute left-0 top-0 h-full w-1.5 bg-chart-3 rounded-r-md" />
                   )}
 
                   <LinkIcon
                     className={`
                       w-6 h-6 shrink-0 transition-transform duration-200
-                      ${isActive
-                        ? "text-indigo-400"
-                        : "text-neutral-500 group-hover:text-neutral-300"
+                      ${
+                        isActive
+                          ? "text-chart-3"
+                          : "text-neutral-500 group-hover:text-neutral-300"
                       }
                       group-hover:scale-110
                     `}

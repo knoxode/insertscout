@@ -1,6 +1,12 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type Ref, type SubmitEventHandler } from "react";
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type Ref,
+  type SubmitEventHandler,
+} from "react";
 import { sendToBetterAuth } from "@/lib/authPage/formSubmission";
 import type { formFields } from "@/lib/authPage/formSubmission";
 import type { AuthMode } from "@/ui/auth/AuthBox";
@@ -112,11 +118,13 @@ function FormInput({
 type EmailFormViewProps = {
   mode: AuthMode;
   onForgotPassword?: () => void;
+  onSuccess?: () => void | Promise<void>;
 };
 
 export default function EmailFormView({
   mode,
   onForgotPassword,
+  onSuccess,
 }: EmailFormViewProps) {
   const [form, setForm] = useState<formFields>({
     name: "",
@@ -184,9 +192,12 @@ export default function EmailFormView({
         return;
       }
 
-      if (mode === "register") {
-        setSuccessMessage("Check your email to verify your account.");
+      if (mode === "login") {
+        await onSuccess?.();
+        return;
       }
+
+      setSuccessMessage("Check your email to verify your account.");
     } finally {
       setIsSubmitting(false);
     }
@@ -256,9 +267,10 @@ export default function EmailFormView({
         disabled={isSubmitting}
         className={`
           w-full h-12 px-4 rounded-lg text-white transition
-          ${isSubmitting
-            ? "bg-indigo-900 cursor-not-allowed opacity-80"
-            : "bg-indigo-600 hover:bg-indigo-400"
+          ${
+            isSubmitting
+              ? "bg-indigo-900 cursor-not-allowed opacity-80"
+              : "bg-indigo-600 hover:bg-indigo-400"
           }
         `}
       >

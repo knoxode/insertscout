@@ -1,17 +1,30 @@
 import Link from "next/link";
 import BrandHeader from "@/ui/brand/BrandHeader";
 import Aurora from "@/components/Aurora";
+import { ConstellationBackground } from "@/components/ui/constellation";
 
 export default function Home() {
   return (
     <div className="relative flex min-h-screen items-center justify-center px-6 font-sans">
-      {/* Background layer */}
+      {/* Background stack */}
       <div className="fixed inset-0 -z-10">
-        <Aurora
-          colorStops={["#5227FF", "#EA8A30", "#5227FF"]}
-          amplitude={0.8}
-          blend={0.95}
+        {/* Constellation (bottom layer) */}
+        <ConstellationBackground
+          nodeColor="rgba(217, 119, 6, 0.9)"
+          lineColor="rgba(136, 196, 255, 0.25)"
         />
+
+        {/* Aurora (top layer, fades downward) */}
+        <div className="absolute inset-0">
+          <Aurora
+            colorStops={["#5227FF", "#EA8A30", "#5227FF"]}
+            amplitude={0.8}
+            blend={0.95}
+          />
+
+          {/* Gradient mask so aurora is stronger at top */}
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/40 via-transparent to-transparent" />
+        </div>
       </div>
 
       {/* Glass box */}
@@ -34,8 +47,8 @@ export default function Home() {
           <div className="max-w-2xl space-y-4">
             <p className="text-neutral-400 text-lg leading-relaxed">
               Upload sequencing samples, align against curated or custom genome
-              assemblies, and identify T-DNA insertion sites through a structured,
-              reproducible workflow.
+              assemblies, and identify T-DNA insertion sites through a
+              structured, reproducible workflow.
             </p>
           </div>
 
