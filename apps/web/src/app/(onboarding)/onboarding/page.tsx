@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { ExternalLink } from "lucide-react";
 import {
   Carousel,
   CarouselContent,
@@ -113,16 +114,41 @@ export default function OnboardingPage() {
                   alt="Thermocycler PCR schematic"
                 />
 
-                <div className="space-y-6 text-center md:text-left">
-                  <h1 className="text-3xl font-semibold tracking-tight text-chart-2">
+                <div className="flex flex-col space-y-6 text-center md:items-start md:text-left">
+                  <h1 className="text-3xl font-semibold tracking-tight text-chart-2 md:self-start">
                     What is TAIL-PCR?
                   </h1>
 
-                  <p className="text-xl leading-relaxed text-neutral-400">
+                  <p className="text-xl leading-relaxed text-neutral-400 md:self-start">
                     TAIL-PCR recovers the DNA flanking a known insertion
                     sequence, letting you identify where a T-DNA landed in the
                     genome.
                   </p>
+
+                  <a
+                    href="https://link.springer.com/protocol/10.1385/1-59259-413-1:241"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="
+                          group mx-auto inline-flex w-fit max-w-sm items-center gap-3
+                          rounded-2xl border border-white/10 bg-white/5
+                          px-5 py-4
+                          transition-all
+                          hover:border-white/20 hover:bg-white/10
+                          md:mx-0
+                        "
+                  >
+                    <ExternalLink className="h-4 w-4 shrink-0 text-indigo-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+
+                    <div className="text-left">
+                      <p className="text-sm font-medium text-neutral-100">
+                        TAIL-PCR Protocol And Overview
+                      </p>
+                      <p className="mt-0.5 text-xs text-neutral-500">
+                        Springer Methods in Molecular Biology
+                      </p>
+                    </div>
+                  </a>
                 </div>
               </div>
             </CarouselItem>
