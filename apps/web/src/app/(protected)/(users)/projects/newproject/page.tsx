@@ -153,7 +153,7 @@ export default function NewProjectPage() {
                   className="
                     rounded-lg bg-chart-3 px-5 py-2
                     font-medium text-white transition
-                    hover:bg-indigo-500
+                    hover:bg-chart-4
                     disabled:cursor-not-allowed disabled:opacity-50
                   "
                 >

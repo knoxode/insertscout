@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +12,12 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 import BrandHeader from "@/ui/brand/BrandHeader";
+
+const SLIDES = {
+  welcome: 0,
+  tailPcrIntro: 1,
+  webpageIntro: 4,
+} as const;
 
 function FigureFrame({ src, alt }: { src: string; alt: string }) {
   return (
@@ -30,6 +36,22 @@ function FigureFrame({ src, alt }: { src: string; alt: string }) {
 export default function OnboardingPage() {
   const router = useRouter();
   const [api, setApi] = useState<CarouselApi | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    if (!api) return;
+
+    const updateIndex = () => setActiveIndex(api.selectedScrollSnap());
+    updateIndex();
+
+    api.on("select", updateIndex);
+    api.on("reInit", updateIndex);
+
+    return () => {
+      api.off("select", updateIndex);
+      api.off("reInit", updateIndex);
+    };
+  }, [api]);
   const [isCompleting, setIsCompleting] = useState(false);
 
   const handleEnterInsertScout = async () => {
@@ -119,32 +141,32 @@ export default function OnboardingPage() {
 
                 {/* Visual workflow */}
                 <div className="mx-auto flex flex-wrap items-center justify-center gap-4 text-sm text-neutral-300">
-                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                  <span className="rounded-full border border-green-500/30 bg-green-500/10 px-4 py-2 text-green-300">
                     PCR round 1
                   </span>
                   <span className="text-neutral-500">→</span>
 
-                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                  <span className="rounded-full border border-lime-500/30 bg-lime-500/10 px-4 py-2 text-lime-300">
                     PCR round 2
                   </span>
                   <span className="text-neutral-500">→</span>
 
-                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                  <span className="rounded-full border border-yellow-500/30 bg-yellow-500/10 px-4 py-2 text-yellow-300">
                     PCR round 3
                   </span>
                   <span className="text-neutral-500">→</span>
 
-                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                  <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-amber-300">
                     Gel electrophoresis
                   </span>
                   <span className="text-neutral-500">→</span>
 
-                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                  <span className="rounded-full border border-orange-500/30 bg-orange-500/10 px-4 py-2 text-orange-300">
                     Excise band
                   </span>
                   <span className="text-neutral-500">→</span>
 
-                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                  <span className="rounded-full border border-red-500/30 bg-red-500/10 px-4 py-2 text-red-300">
                     Sequence
                   </span>
                 </div>
@@ -272,15 +294,17 @@ export default function OnboardingPage() {
             <CarouselNext className="static translate-y-0" />
           </div>
         </Carousel>
-        <div className="mb-6 flex justify-end">
-          <button
-            type="button"
-            onClick={() => api?.scrollTo(4)}
-            className="text-sm text-neutral-400 underline underline-offset-4 hover:text-neutral-200"
-          >
-            Already familiar? Skip to our quick webpage introduction.
-          </button>
-        </div>
+        {activeIndex === SLIDES.tailPcrIntro && (
+          <div className="mb-6 flex justify-end">
+            <button
+              type="button"
+              onClick={() => api?.scrollTo(SLIDES.webpageIntro)}
+              className="text-sm text-neutral-400 underline underline-offset-4 hover:text-neutral-200"
+            >
+              Already familiar? Skip to our quick webpage introduction.
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
