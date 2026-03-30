@@ -8,6 +8,7 @@ import { createAuthMiddleware } from "better-auth/api";
 
 export function getAuth() {
   return betterAuth({
+    baseURL: process.env.BETTER_AUTH_URL,
     database: drizzleAdapter(db, {
       provider: "pg",
     }),
@@ -56,6 +57,8 @@ export function getAuth() {
     hooks: {
       after: createAuthMiddleware(async (ctx) => {
         console.log("=== BETTER AUTH HOOK ===");
+        console.log("BETTER_AUTH_URL:", process.env.BETTER_AUTH_URL);
+
         console.log("Path:", ctx.path);
         console.log("User:", ctx.context?.user?.id);
         console.log("Error:", ctx.context?.returned);
@@ -63,6 +66,16 @@ export function getAuth() {
         console.log("Incoming cookies:", ctx.headers?.get("cookie"));
         console.log("Sec-Fetch-Site:", ctx.headers?.get("sec-fetch-site"));
         console.log("Host:", ctx.headers?.get("host"));
+        console.log("Host:", ctx.headers?.get("host"));
+        console.log("X-Forwarded-Host:", ctx.headers?.get("x-forwarded-host"));
+        console.log(
+          "X-Forwarded-Proto:",
+          ctx.headers?.get("x-forwarded-proto"),
+        );
+        console.log("X-Forwarded-For:", ctx.headers?.get("x-forwarded-for"));
+        console.log("Origin:", ctx.headers?.get("origin"));
+        console.log("Referer:", ctx.headers?.get("referer"));
+        console.log("Sec-Fetch-Site:", ctx.headers?.get("sec-fetch-site"));
       }),
     },
     socialProviders: {
