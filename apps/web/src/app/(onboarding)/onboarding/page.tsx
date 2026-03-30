@@ -294,17 +294,18 @@ export default function OnboardingPage() {
             <CarouselNext className="static translate-y-0" />
           </div>
         </Carousel>
-        {activeIndex === SLIDES.tailPcrIntro && (
-          <div className="mb-6 flex justify-end">
-            <button
-              type="button"
-              onClick={() => api?.scrollTo(SLIDES.webpageIntro)}
-              className="text-sm text-neutral-400 underline underline-offset-4 hover:text-neutral-200"
-            >
-              Already familiar? Skip to our quick webpage introduction.
-            </button>
-          </div>
-        )}
+        {activeIndex >= SLIDES.tailPcrIntro &&
+          activeIndex < SLIDES.webpageIntro && (
+            <div className="mb-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => api?.scrollTo(SLIDES.webpageIntro)}
+                className="text-sm text-neutral-400 underline underline-offset-4 hover:text-neutral-200"
+              >
+                Already familiar? Skip to our quick webpage introduction.
+              </button>
+            </div>
+          )}
       </div>
     </div>
   );
