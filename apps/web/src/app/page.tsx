@@ -46,9 +46,7 @@ export default function Home() {
           {/* Description */}
           <div className="max-w-2xl space-y-4">
             <p className="text-neutral-400 text-lg leading-relaxed">
-              Upload sequencing samples, align against curated or custom genome
-              assemblies, and identify T-DNA insertion sites through a
-              structured, reproducible workflow.
+                A research workspace for automating the detection of T-DNA insertion sites from TAIL-PCR Nanopore sequencing products. Your account keeps your submissions, analyses, and results securely associated with you, so you can return to your work from any device.
             </p>
           </div>
 
