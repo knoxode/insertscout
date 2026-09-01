@@ -87,8 +87,8 @@ export async function normalizeAnnotation(opts: {
       "gtf_to_gff3",
       "-force",
       "-o",
-      localPath,
       gff3Local,
+      localPath,
     ]);
 
     const newRemotePath = remotePath.replace(/\.gtf$/i, ".gff3");
