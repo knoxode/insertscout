@@ -5,6 +5,9 @@ node_modules/
 .next/
 out/
 
+#direnv
+.direnv/
+
 # env
 .env
 .env.*

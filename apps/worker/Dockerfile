@@ -47,6 +47,7 @@ RUN corepack enable \
     samtools \
     tabix \
     bamtools \
+    genometools \
     curl \
     perl \
     perl-doc \
