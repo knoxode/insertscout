@@ -12,7 +12,7 @@ import readline from "readline";
  */
 export async function sanitizeAnnotation(
   input: string,
-  output: string
+  output: string,
 ): Promise<void> {
   const reader = readline.createInterface({
     input: fs.createReadStream(input),
@@ -83,12 +83,7 @@ export async function normalizeAnnotation(opts: {
   if (format === "GTF") {
     const gff3Local = localPath.replace(/\.gtf$/i, ".gff3");
 
-    await runCommand("gt", [
-      "gtf_to_gff3",
-      localPath,
-      "-o",
-      gff3Local,
-    ]);
+    await runCommand("gt", ["gtf_to_gff3", "-o", localPath, gff3Local]);
 
     const newRemotePath = remotePath.replace(/\.gtf$/i, ".gff3");
 
