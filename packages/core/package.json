@@ -8,12 +8,6 @@
     ".": "./src/index.ts",
     "./*": "./src/*.ts"
   },
-
-  "scripts": {
-    "build": "tsc -b",
-    "dev": "tsc -b -w"
-  },
-
   "dependencies": {
     "@insertscout/db": "workspace:*",
     "@insertscout/storage": "workspace:*",
