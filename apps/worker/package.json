@@ -13,7 +13,7 @@
     "@insertscout/db": "workspace:*",
     "@insertscout/queue": "workspace:*",
     "@insertscout/storage": "workspace:*",
-    "bullmq": "5.71.0",
+    "bullmq": "6.3.4",
     "dotenv": "^17.3.1",
     "ioredis": "5.10.1"
   },
