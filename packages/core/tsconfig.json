@@ -1,15 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "dist",
-    "rootDir": "src",
-    "composite": true,
-    "declaration": true
+    "noEmit": true
   },
-  "include": ["src"],
-  "references": [
-    { "path": "../db" },
-    { "path": "../storage" },
-    { "path": "../queue" }
-  ]
+  "include": ["src"]
 }

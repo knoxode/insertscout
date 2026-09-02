@@ -1,4 +1,4 @@
-import type { ArtifactType } from "@insertscout/core/analysis/artifacts";
+import type { ArtifactType } from "@insertscout/db/types";
 
 export function classifyArtifact(filename: string): ArtifactType {
   if (filename.endsWith(".bam")) return "BAM";
@@ -8,5 +8,3 @@ export function classifyArtifact(filename: string): ArtifactType {
   if (filename.endsWith(".log")) return "LOG";
   return "OTHER";
 }
-
-
