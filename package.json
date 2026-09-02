@@ -7,7 +7,6 @@
     "typecheck": "pnpm run typecheck:web && pnpm run typecheck:worker",
     "typecheck:web": "tsc -p apps/web/tsconfig.json --noEmit",
     "typecheck:worker": "tsc -p apps/worker/tsconfig.json --noEmit",
-
     "dev": "pnpm --filter @insertscout/web dev",
     "build": "pnpm run build:web && pnpm run build:worker",
     "start": "pnpm --filter @insertscout/web start",
@@ -15,17 +14,19 @@
     "dev:worker": "pnpm --filter @insertscout/worker dev",
     "build:web": "pnpm --filter @insertscout/web build",
     "build:worker": "pnpm --filter @insertscout/worker build",
-    "lint": "pnpm -r lint",
+    "lint": "pnpm run lint:web && pnpm run lint:worker",
+    "lint:web": "pnpm --filter @insertscout/web lint",
+    "lint:worker": "pnpm --filter @insertscout/worker lint",
     "test": "pnpm -r test"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.2.2",
+    "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^25.5.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "eslint": "^10.1.0",
-    "tailwindcss": "^4.2.2",
+    "eslint": "^9.39.5",
+    "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.1"
+    "vitest": "^4.1.11"
   }
 }
