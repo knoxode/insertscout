@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "dev": "pnpm --filter @insertscout/web dev",
-    "build": "pnpm -r build",
+    "build": "pnpm --filter @insertscout/web build && pnpm --filter @insertscout/worker build",
     "start": "pnpm --filter @insertscout/web start",
     "dev:web": "pnpm --filter @insertscout/web dev",
     "dev:worker": "pnpm --filter @insertscout/worker dev",

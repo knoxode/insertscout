@@ -3,24 +3,22 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.js"
-    }
+    ".": "./src/index.ts"
   },
+
   "scripts": {
     "build": "tsup src/index.ts --format esm --out-dir dist --clean && pnpm run build:types",
     "build:types": "tsc -p tsconfig.types.json"
   },
+
   "dependencies": {
     "bullmq": "5.71.0",
     "ioredis": "5.10.1",
     "typescript": "^5.9.3"
   },
+
   "devDependencies": {
     "tsup": "^8.5.1"
   }

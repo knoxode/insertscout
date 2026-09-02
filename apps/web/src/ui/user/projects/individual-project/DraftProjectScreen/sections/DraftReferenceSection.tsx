@@ -73,7 +73,7 @@ export default function DraftReferenceSection({
             onChange={(e) =>
               updateField("genomeAssemblyId", e.target.value || null)
             }
-            className="dropdown-select"
+            className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 shadow-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <option value="">Select assembly</option>
             {options.genomeAssemblies.map((a) => (
@@ -92,7 +92,7 @@ export default function DraftReferenceSection({
             onChange={(e) =>
               updateField("annotationId", e.target.value || null)
             }
-            className="dropdown-select"
+            className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 shadow-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <option value="">
               {config.genomeAssemblyId
@@ -117,7 +117,7 @@ export default function DraftReferenceSection({
             onChange={(e) =>
               updateField("tdnaAssemblyId", e.target.value || null)
             }
-            className="dropdown-select"
+            className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 shadow-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <option value="">Select Ti Plasmid</option>
             {options.tdnaAssemblies.map((a) => (
@@ -154,11 +154,14 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-2">
-      <label className="dropdown-title">
+    <div className="grid grid-cols-[180px_1fr] items-start gap-4">
+      <label className="dropdown-title pt-2">
         {label}
       </label>
-      {children}
+
+      <div className="space-y-2">
+        {children}
+      </div>
     </div>
   );
 }

@@ -5148,9 +5148,7 @@ var require_lib2 = __commonJS({
 var import_config = require("dotenv/config");
 var import_bullmq3 = require("bullmq");
 
-// ../../packages/queue/dist/index.js
-var import_bullmq = require("bullmq");
-var import_bullmq2 = require("bullmq");
+// ../../packages/queue/src/connection/redis.ts
 function getEnv(name, fallback) {
   const value = process.env[name] ?? fallback;
   if (value === void 0) {
@@ -5164,6 +5162,9 @@ var redisConnection = {
   password: process.env.REDIS_PASSWORD,
   maxRetriesPerRequest: null
 };
+
+// ../../packages/queue/src/queues/jobQueue.ts
+var import_bullmq = require("bullmq");
 var JOB_QUEUE_NAME = "jobs";
 var jobQueue = new import_bullmq.Queue(JOB_QUEUE_NAME, {
   connection: redisConnection,
@@ -5178,6 +5179,9 @@ var jobQueue = new import_bullmq.Queue(JOB_QUEUE_NAME, {
   },
   prefix: "insertscout"
 });
+
+// ../../packages/queue/src/index.ts
+var import_bullmq2 = require("bullmq");
 
 // ../../node_modules/.pnpm/pg@8.20.0/node_modules/pg/esm/index.mjs
 var import_lib = __toESM(require_lib2(), 1);
@@ -12320,7 +12324,7 @@ function drizzle(...params) {
   drizzle2.mock = mock;
 })(drizzle || (drizzle = {}));
 
-// ../../packages/db/dist/schema.js
+// ../../packages/db/src/schema.ts
 var schema_exports = {};
 __export(schema_exports, {
   account: () => account,
@@ -12431,168 +12435,234 @@ var user = pgTable("user", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => /* @__PURE__ */ new Date()).notNull()
 });
-var session = pgTable("session", {
-  id: text("id").primaryKey(),
-  expiresAt: timestamp("expires_at").notNull(),
-  token: text("token").notNull().unique(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").$onUpdate(() => /* @__PURE__ */ new Date()).notNull(),
-  ipAddress: text("ip_address"),
-  userAgent: text("user_agent"),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" })
-}, (table) => [index("session_userId_idx").on(table.userId)]);
-var account = pgTable("account", {
-  id: text("id").primaryKey(),
-  accountId: text("account_id").notNull(),
-  providerId: text("provider_id").notNull(),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  accessToken: text("access_token"),
-  refreshToken: text("refresh_token"),
-  idToken: text("id_token"),
-  accessTokenExpiresAt: timestamp("access_token_expires_at"),
-  refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
-  scope: text("scope"),
-  password: text("password"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").$onUpdate(() => /* @__PURE__ */ new Date()).notNull()
-}, (table) => [index("account_userId_idx").on(table.userId)]);
-var verification = pgTable("verification", {
-  id: text("id").primaryKey(),
-  identifier: text("identifier").notNull(),
-  value: text("value").notNull(),
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => /* @__PURE__ */ new Date()).notNull()
-}, (table) => [index("verification_identifier_idx").on(table.identifier)]);
-var projects = pgTable("projects", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  description: text("description"),
-  status: projectStatus().default("DRAFT").notNull(),
-  genomeAssemblyId: uuid("genome_assembly_id").references(() => genomeAssemblies.id),
-  tdnaAssemblyId: uuid("tdna_assembly_id").references(() => genomeAssemblies.id),
-  annotationId: uuid("annotation_id").references(() => genomeAnnotations.id),
-  parametersJson: jsonb("parameters_json").$type().default({}).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  completedAt: timestamp("completed_at"),
-  retentionExpiresAt: timestamp("retention_expires_at"),
-  deletionRequestedAt: timestamp("deletion_requested_at"),
-  deletedAt: timestamp("deleted_at"),
-  failedAt: timestamp("failed_at")
-}, (table) => [index("idx_projects_user_id").on(table.userId)]);
-var genomeAssemblies = pgTable("genome_assemblies", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  sourceUploadId: uuid("source_upload_id").references(() => referenceUploads.id, { onDelete: "set null" }),
-  name: text("name").notNull(),
-  version: text("version").notNull(),
-  species: text("species"),
-  kind: assemblyKind().notNull(),
-  provenance: referenceProvenance().notNull(),
-  scope: referenceScope().notNull(),
-  ownerUserId: text("owner_user_id").references(() => user.id, {
-    onDelete: "set null"
-  }),
-  fastaPath: text("fasta_path").notNull(),
-  indexPath: text("index_path"),
-  remoteUri: text("remote_uri"),
-  checksum: text("checksum").notNull(),
-  isLocked: boolean("is_locked").default(false).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull()
-}, (table) => [
-  uniqueIndex("idx_genome_assemblies_owner_name_version").on(table.ownerUserId, table.name, table.version),
-  uniqueIndex("idx_genome_assemblies_user_checksum").on(table.ownerUserId, table.checksum).where(sql`owner_user_id IS NOT NULL`),
-  uniqueIndex("idx_genome_assemblies_global_checksum").on(table.checksum).where(sql`owner_user_id IS NULL`),
-  index("idx_genome_assemblies_owner").on(table.ownerUserId)
-]);
-var genomeAnnotations = pgTable("genome_annotations", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  sourceUploadId: uuid("source_upload_id").references(() => referenceUploads.id, { onDelete: "set null" }),
-  assemblyId: uuid("assembly_id").notNull().references(() => genomeAssemblies.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  version: text("version"),
-  format: annotationFormat().notNull(),
-  annotationPath: text("annotation_path").notNull(),
-  indexPath: text("index_path"),
-  indexStatus: annotationIndexStatus("index_status").notNull().default("PENDING"),
-  indexError: text("index_error"),
-  indexStartedAt: timestamp("index_started_at"),
-  indexedAt: timestamp("indexed_at"),
-  checksum: text("checksum").notNull(),
-  provenance: referenceProvenance().notNull(),
-  scope: referenceScope().notNull(),
-  ownerUserId: text("owner_user_id").references(() => user.id, {
-    onDelete: "set null"
-  }),
-  createdAt: timestamp("created_at").defaultNow().notNull()
-}, (table) => [
-  index("idx_genome_annotations_assembly").on(table.assemblyId),
-  index("idx_genome_annotations_owner").on(table.ownerUserId),
-  index("idx_genome_annotations_index_status").on(table.indexStatus)
-]);
-var combinedFastaCache = pgTable("combined_fasta_cache", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  genomeAssemblyId: uuid("genome_assembly_id").notNull().references(() => genomeAssemblies.id, { onDelete: "cascade" }),
-  plasmidAssemblyId: uuid("plasmid_assembly_id").notNull().references(() => genomeAssemblies.id, { onDelete: "cascade" }),
-  checksum: text("checksum").notNull(),
-  fastaPath: text("fasta_path").notNull(),
-  fastaIndexPath: text("fasta_index_path").notNull(),
-  cassetteLength: integer("cassette_length").notNull(),
-  originalPlasmidLength: integer("original_plasmid_length").notNull(),
-  backboneStart: integer("backbone_start").notNull(),
-  plasmidRotationOffset: integer("plasmid_rotation_offset").notNull(),
-  status: combinedReferencestatus().notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  deletedAt: timestamp("deleted_at")
-}, (table) => [
-  uniqueIndex("idx_combined_fasta_unique").on(table.genomeAssemblyId, table.plasmidAssemblyId)
-]);
-var sampleUploads = pgTable("sample_uploads", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
-  originalFilename: text("original_filename").notNull(),
-  storedPath: text("stored_path").notNull(),
-  fileSizeBytes: bigint("file_size_bytes", { mode: "number" }).notNull(),
-  checksum: text("checksum").notNull(),
-  status: uploadStatus().default("UPLOADING").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  retentionExpiresAt: timestamp("retention_expires_at").notNull(),
-  deletionRequestedAt: timestamp("deletion_requested_at"),
-  deletedAt: timestamp("deleted_at")
-}, (table) => [
-  index("idx_sample_uploads_user_id").on(table.userId),
-  index("idx_sample_uploads_project_id").on(table.projectId),
-  index("idx_sample_uploads_retention").on(table.retentionExpiresAt),
-  index("idx_sample_uploads_deleted_at").on(table.deletedAt),
-  check("sample_uploads_retention_check", sql`retention_expires_at > created_at`)
-]);
-var referenceUploads = pgTable("reference_uploads", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: text("user_id").notNull(),
-  type: referenceUploadType().notNull(),
-  originalFilename: text("original_filename").notNull(),
-  storedPath: text("stored_path").notNull(),
-  fileSizeBytes: bigint("file_size_bytes", { mode: "number" }).notNull(),
-  checksum: text("checksum"),
-  status: uploadStatus().default("UPLOADING").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  retentionExpiresAt: timestamp("retention_expires_at").notNull(),
-  deletionRequestedAt: timestamp("deletion_requested_at"),
-  deletedAt: timestamp("deleted_at")
-}, (table) => [
-  index("idx_reference_uploads_user_id").on(table.userId),
-  index("idx_reference_uploads_retention").on(table.retentionExpiresAt),
-  index("idx_reference_uploads_deleted_at").on(table.deletedAt),
-  uniqueIndex("idx_reference_uploads_user_type_checksum").on(table.userId, table.type, table.checksum),
-  check("reference_uploads_retention_check", sql`retention_expires_at > created_at`)
-]);
+var session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at").notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").$onUpdate(() => /* @__PURE__ */ new Date()).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" })
+  },
+  (table) => [index("session_userId_idx").on(table.userId)]
+);
+var account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at"),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").$onUpdate(() => /* @__PURE__ */ new Date()).notNull()
+  },
+  (table) => [index("account_userId_idx").on(table.userId)]
+);
+var verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => /* @__PURE__ */ new Date()).notNull()
+  },
+  (table) => [index("verification_identifier_idx").on(table.identifier)]
+);
+var projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    status: projectStatus().default("DRAFT").notNull(),
+    genomeAssemblyId: uuid("genome_assembly_id").references(
+      () => genomeAssemblies.id
+    ),
+    tdnaAssemblyId: uuid("tdna_assembly_id").references(
+      () => genomeAssemblies.id
+    ),
+    annotationId: uuid("annotation_id").references(() => genomeAnnotations.id),
+    parametersJson: jsonb("parameters_json").$type().default({}).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    completedAt: timestamp("completed_at"),
+    retentionExpiresAt: timestamp("retention_expires_at"),
+    deletionRequestedAt: timestamp("deletion_requested_at"),
+    deletedAt: timestamp("deleted_at"),
+    failedAt: timestamp("failed_at")
+  },
+  (table) => [index("idx_projects_user_id").on(table.userId)]
+);
+var genomeAssemblies = pgTable(
+  "genome_assemblies",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sourceUploadId: uuid("source_upload_id").references(
+      () => referenceUploads.id,
+      { onDelete: "set null" }
+    ),
+    name: text("name").notNull(),
+    version: text("version").notNull(),
+    species: text("species"),
+    kind: assemblyKind().notNull(),
+    provenance: referenceProvenance().notNull(),
+    scope: referenceScope().notNull(),
+    ownerUserId: text("owner_user_id").references(() => user.id, {
+      onDelete: "set null"
+    }),
+    fastaPath: text("fasta_path").notNull(),
+    indexPath: text("index_path"),
+    remoteUri: text("remote_uri"),
+    checksum: text("checksum").notNull(),
+    isLocked: boolean("is_locked").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull()
+  },
+  (table) => [
+    uniqueIndex("idx_genome_assemblies_owner_name_version").on(
+      table.ownerUserId,
+      table.name,
+      table.version
+    ),
+    uniqueIndex("idx_genome_assemblies_user_checksum").on(table.ownerUserId, table.checksum).where(sql`owner_user_id IS NOT NULL`),
+    uniqueIndex("idx_genome_assemblies_global_checksum").on(table.checksum).where(sql`owner_user_id IS NULL`),
+    index("idx_genome_assemblies_owner").on(table.ownerUserId)
+  ]
+);
+var genomeAnnotations = pgTable(
+  "genome_annotations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sourceUploadId: uuid("source_upload_id").references(
+      () => referenceUploads.id,
+      { onDelete: "set null" }
+    ),
+    assemblyId: uuid("assembly_id").notNull().references(() => genomeAssemblies.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    version: text("version"),
+    format: annotationFormat().notNull(),
+    annotationPath: text("annotation_path").notNull(),
+    indexPath: text("index_path"),
+    indexStatus: annotationIndexStatus("index_status").notNull().default("PENDING"),
+    indexError: text("index_error"),
+    indexStartedAt: timestamp("index_started_at"),
+    indexedAt: timestamp("indexed_at"),
+    checksum: text("checksum").notNull(),
+    provenance: referenceProvenance().notNull(),
+    scope: referenceScope().notNull(),
+    ownerUserId: text("owner_user_id").references(() => user.id, {
+      onDelete: "set null"
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull()
+  },
+  (table) => [
+    index("idx_genome_annotations_assembly").on(table.assemblyId),
+    index("idx_genome_annotations_owner").on(table.ownerUserId),
+    index("idx_genome_annotations_index_status").on(table.indexStatus)
+  ]
+);
+var combinedFastaCache = pgTable(
+  "combined_fasta_cache",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    genomeAssemblyId: uuid("genome_assembly_id").notNull().references(() => genomeAssemblies.id, { onDelete: "cascade" }),
+    plasmidAssemblyId: uuid("plasmid_assembly_id").notNull().references(() => genomeAssemblies.id, { onDelete: "cascade" }),
+    checksum: text("checksum").notNull(),
+    fastaPath: text("fasta_path").notNull(),
+    fastaIndexPath: text("fasta_index_path").notNull(),
+    cassetteLength: integer("cassette_length").notNull(),
+    originalPlasmidLength: integer("original_plasmid_length").notNull(),
+    backboneStart: integer("backbone_start").notNull(),
+    plasmidRotationOffset: integer("plasmid_rotation_offset").notNull(),
+    status: combinedReferencestatus().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    deletedAt: timestamp("deleted_at")
+  },
+  (table) => [
+    uniqueIndex("idx_combined_fasta_unique").on(
+      table.genomeAssemblyId,
+      table.plasmidAssemblyId
+    )
+  ]
+);
+var sampleUploads = pgTable(
+  "sample_uploads",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    originalFilename: text("original_filename").notNull(),
+    storedPath: text("stored_path").notNull(),
+    fileSizeBytes: bigint("file_size_bytes", { mode: "number" }).notNull(),
+    checksum: text("checksum").notNull(),
+    status: uploadStatus().default("UPLOADING").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    retentionExpiresAt: timestamp("retention_expires_at").notNull(),
+    deletionRequestedAt: timestamp("deletion_requested_at"),
+    deletedAt: timestamp("deleted_at")
+  },
+  (table) => [
+    index("idx_sample_uploads_user_id").on(table.userId),
+    index("idx_sample_uploads_project_id").on(table.projectId),
+    index("idx_sample_uploads_retention").on(table.retentionExpiresAt),
+    index("idx_sample_uploads_deleted_at").on(table.deletedAt),
+    check(
+      "sample_uploads_retention_check",
+      sql`retention_expires_at > created_at`
+    )
+  ]
+);
+var referenceUploads = pgTable(
+  "reference_uploads",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id").notNull(),
+    type: referenceUploadType().notNull(),
+    originalFilename: text("original_filename").notNull(),
+    storedPath: text("stored_path").notNull(),
+    fileSizeBytes: bigint("file_size_bytes", { mode: "number" }).notNull(),
+    checksum: text("checksum"),
+    status: uploadStatus().default("UPLOADING").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    retentionExpiresAt: timestamp("retention_expires_at").notNull(),
+    deletionRequestedAt: timestamp("deletion_requested_at"),
+    deletedAt: timestamp("deleted_at")
+  },
+  (table) => [
+    index("idx_reference_uploads_user_id").on(table.userId),
+    index("idx_reference_uploads_retention").on(table.retentionExpiresAt),
+    index("idx_reference_uploads_deleted_at").on(table.deletedAt),
+    uniqueIndex("idx_reference_uploads_user_type_checksum").on(
+      table.userId,
+      table.type,
+      table.checksum
+    ),
+    check(
+      "reference_uploads_retention_check",
+      sql`retention_expires_at > created_at`
+    )
+  ]
+);
 var jobs = pgTable("jobs", {
   id: uuid("id").defaultRandom().primaryKey(),
   sampleUploadId: uuid("sample_upload_id").notNull().references(() => sampleUploads.id),
   projectId: uuid("project_id").notNull().references(() => projects.id),
   status: jobStatus().default("PENDING").notNull(),
-  tdnaAssemblyId: uuid("tdna_assembly_id").references(() => genomeAssemblies.id, { onDelete: "set null" }),
+  tdnaAssemblyId: uuid("tdna_assembly_id").references(
+    () => genomeAssemblies.id,
+    { onDelete: "set null" }
+  ),
   genomeAssemblyId: uuid("genome_assembly_id").notNull().references(() => genomeAssemblies.id),
   annotationId: uuid("annotation_id").references(() => genomeAnnotations.id),
   parametersJson: jsonb("parameters_json").default({}).notNull(),
@@ -12625,7 +12695,7 @@ var artifacts = pgTable("artifacts", {
   deletedAt: timestamp("deleted_at")
 });
 
-// ../../packages/db/dist/relations.js
+// ../../packages/db/src/relations.ts
 var relations_exports = {};
 __export(relations_exports, {
   accountRelations: () => accountRelations,
@@ -12690,38 +12760,44 @@ var referenceUploadsRelations = relations(referenceUploads, ({ one, many }) => (
   genomeAssemblies: many(genomeAssemblies),
   genomeAnnotations: many(genomeAnnotations)
 }));
-var genomeAssembliesRelations = relations(genomeAssemblies, ({ one, many }) => ({
-  genomeAnnotations: many(genomeAnnotations),
-  user: one(user, {
-    fields: [genomeAssemblies.ownerUserId],
-    references: [user.id]
-  }),
-  sourceUpload: one(referenceUploads, {
-    fields: [genomeAssemblies.sourceUploadId],
-    references: [referenceUploads.id]
-  }),
-  jobs_tdnaAssemblyId: many(jobs, {
-    relationName: "jobs_tdnaAssemblyId_genomeAssemblies_id"
-  }),
-  jobs_genomeAssemblyId: many(jobs, {
-    relationName: "jobs_genomeAssemblyId_genomeAssemblies_id"
+var genomeAssembliesRelations = relations(
+  genomeAssemblies,
+  ({ one, many }) => ({
+    genomeAnnotations: many(genomeAnnotations),
+    user: one(user, {
+      fields: [genomeAssemblies.ownerUserId],
+      references: [user.id]
+    }),
+    sourceUpload: one(referenceUploads, {
+      fields: [genomeAssemblies.sourceUploadId],
+      references: [referenceUploads.id]
+    }),
+    jobs_tdnaAssemblyId: many(jobs, {
+      relationName: "jobs_tdnaAssemblyId_genomeAssemblies_id"
+    }),
+    jobs_genomeAssemblyId: many(jobs, {
+      relationName: "jobs_genomeAssemblyId_genomeAssemblies_id"
+    })
   })
-}));
-var genomeAnnotationsRelations = relations(genomeAnnotations, ({ one, many }) => ({
-  genomeAssembly: one(genomeAssemblies, {
-    fields: [genomeAnnotations.assemblyId],
-    references: [genomeAssemblies.id]
-  }),
-  user: one(user, {
-    fields: [genomeAnnotations.ownerUserId],
-    references: [user.id]
-  }),
-  sourceUpload: one(referenceUploads, {
-    fields: [genomeAnnotations.sourceUploadId],
-    references: [referenceUploads.id]
-  }),
-  jobs: many(jobs)
-}));
+);
+var genomeAnnotationsRelations = relations(
+  genomeAnnotations,
+  ({ one, many }) => ({
+    genomeAssembly: one(genomeAssemblies, {
+      fields: [genomeAnnotations.assemblyId],
+      references: [genomeAssemblies.id]
+    }),
+    user: one(user, {
+      fields: [genomeAnnotations.ownerUserId],
+      references: [user.id]
+    }),
+    sourceUpload: one(referenceUploads, {
+      fields: [genomeAnnotations.sourceUploadId],
+      references: [referenceUploads.id]
+    }),
+    jobs: many(jobs)
+  })
+);
 var jobsRelations = relations(jobs, ({ one, many }) => ({
   sampleUpload: one(sampleUploads, {
     fields: [jobs.sampleUploadId],
@@ -12761,7 +12837,7 @@ var artifactsRelations = relations(artifacts, ({ one }) => ({
   })
 }));
 
-// ../../packages/db/dist/db.js
+// ../../packages/db/src/db.ts
 var dbInstance;
 function createDb() {
   if (process.env.SKIP_DB_INIT === "1") {
@@ -12789,8 +12865,11 @@ var db = new Proxy({}, {
   }
 });
 
-// ../../packages/db/dist/operations/jobs/startRunJob.js
-async function startJobRun({ jobId, workerId }) {
+// ../../packages/db/src/operations/jobs/startRunJob.ts
+async function startJobRun({
+  jobId,
+  workerId
+}) {
   return db.transaction(async (tx) => {
     const updated = await tx.update(jobs).set({
       status: "RUNNING",
@@ -12810,8 +12889,11 @@ async function startJobRun({ jobId, workerId }) {
   });
 }
 
-// ../../packages/db/dist/operations/jobs/markJobRunCompleted.js
-async function markJobRunCompleted({ jobId, jobRunId }) {
+// ../../packages/db/src/operations/jobs/markJobRunCompleted.ts
+async function markJobRunCompleted({
+  jobId,
+  jobRunId
+}) {
   return db.transaction(async (tx) => {
     const now = /* @__PURE__ */ new Date();
     await tx.update(jobRuns).set({
@@ -12835,11 +12917,20 @@ async function markJobRunCompleted({ jobId, jobRunId }) {
       }
     });
     if (!project) {
-      throw new Error(`[DB: markJobRunCompleted] Project not found: ${projectId}`);
+      throw new Error(
+        `[DB: markJobRunCompleted] Project not found: ${projectId}`
+      );
     }
     const userId = project.userId;
     const activeJob = await tx.query.jobs.findFirst({
-      where: and(eq(jobs.projectId, projectId), or(eq(jobs.status, "PENDING"), eq(jobs.status, "RETRYING"), eq(jobs.status, "RUNNING")))
+      where: and(
+        eq(jobs.projectId, projectId),
+        or(
+          eq(jobs.status, "PENDING"),
+          eq(jobs.status, "RETRYING"),
+          eq(jobs.status, "RUNNING")
+        )
+      )
     });
     if (activeJob) {
       return {
@@ -12874,8 +12965,14 @@ async function markJobRunCompleted({ jobId, jobRunId }) {
   });
 }
 
-// ../../packages/db/dist/operations/jobs/markJobRunFailed.js
-async function markJobRunFailed({ jobId, jobRunId, exitCode, errorMessage, isFinalAttempt }) {
+// ../../packages/db/src/operations/jobs/markJobRunFailed.ts
+async function markJobRunFailed({
+  jobId,
+  jobRunId,
+  exitCode,
+  errorMessage,
+  isFinalAttempt
+}) {
   return db.transaction(async (tx) => {
     const now = /* @__PURE__ */ new Date();
     await tx.update(jobRuns).set({
@@ -12901,7 +12998,14 @@ async function markJobRunFailed({ jobId, jobRunId, exitCode, errorMessage, isFin
     }
     const projectId = job.projectId;
     const activeJob = await tx.query.jobs.findFirst({
-      where: and(eq(jobs.projectId, projectId), or(eq(jobs.status, "PENDING"), eq(jobs.status, "RUNNING"), eq(jobs.status, "RETRYING")))
+      where: and(
+        eq(jobs.projectId, projectId),
+        or(
+          eq(jobs.status, "PENDING"),
+          eq(jobs.status, "RUNNING"),
+          eq(jobs.status, "RETRYING")
+        )
+      )
     });
     if (activeJob) {
       return;
@@ -12913,7 +13017,7 @@ async function markJobRunFailed({ jobId, jobRunId, exitCode, errorMessage, isFin
   });
 }
 
-// ../../packages/db/dist/operations/jobs/loadJobExecutionContext.js
+// ../../packages/db/src/operations/jobs/loadJobExecutionContext.ts
 async function loadJobExecutionContext(jobId) {
   const job = await db.query.jobs.findFirst({
     where: eq(jobs.id, jobId),
@@ -12925,16 +13029,11 @@ async function loadJobExecutionContext(jobId) {
       project: true
     }
   });
-  if (!job)
-    throw new Error(`Job ${jobId} not found`);
-  if (!job.projectId)
-    throw new Error(`Job ${jobId} missing projectId`);
-  if (!job.project)
-    throw new Error(`Job ${jobId} missing project`);
-  if (!job.project.userId)
-    throw new Error(`Project missing userId`);
-  if (!job.sampleUpload)
-    throw new Error(`Job ${jobId} missing sampleUpload`);
+  if (!job) throw new Error(`Job ${jobId} not found`);
+  if (!job.projectId) throw new Error(`Job ${jobId} missing projectId`);
+  if (!job.project) throw new Error(`Job ${jobId} missing project`);
+  if (!job.project.userId) throw new Error(`Project missing userId`);
+  if (!job.sampleUpload) throw new Error(`Job ${jobId} missing sampleUpload`);
   if (!job.genomeAssembly_genomeAssemblyId) {
     throw new Error(`Job ${jobId} missing genomeAssembly`);
   }
@@ -12957,17 +13056,21 @@ async function loadJobExecutionContext(jobId) {
   };
 }
 
-// ../../packages/db/dist/operations/jobs/insertArtifactsForRun.js
-async function insertArtifactsForRunDB({ jobRunId, artifactList }) {
-  if (!artifactList.length)
-    return;
+// ../../packages/db/src/operations/jobs/insertArtifactsForRun.ts
+async function insertArtifactsForRunDB({
+  jobRunId,
+  artifactList
+}) {
+  if (!artifactList.length) return;
   await db.delete(artifacts).where(eq(artifacts.jobRunId, jobRunId));
-  await db.insert(artifacts).values(artifactList.map((artifact) => ({
-    jobRunId,
-    type: artifact.type,
-    path: artifact.path,
-    sizeBytes: artifact.sizeBytes
-  })));
+  await db.insert(artifacts).values(
+    artifactList.map((artifact) => ({
+      jobRunId,
+      type: artifact.type,
+      path: artifact.path,
+      sizeBytes: artifact.sizeBytes
+    }))
+  );
 }
 
 // jobs/bioAnalysisPipeline/utils/generateTmpWorkdir.ts
@@ -12984,8 +13087,12 @@ async function createWorkspace(jobRunId) {
 // jobs/bioAnalysisPipeline/postAlignAnalysis/runInsertionPipeline.ts
 var import_path4 = __toESM(require("path"));
 
-// ../../packages/db/dist/operations/combinedReference/claimCombinedReference.js
-async function claimCombinedReference({ id, genomeAssemblyId, plasmidAssemblyId }) {
+// ../../packages/db/src/operations/combinedReference/claimCombinedReference.ts
+async function claimCombinedReference({
+  id,
+  genomeAssemblyId,
+  plasmidAssemblyId
+}) {
   try {
     await db.insert(combinedFastaCache).values({
       id,
@@ -13015,7 +13122,7 @@ async function claimCombinedReference({ id, genomeAssemblyId, plasmidAssemblyId 
   }
 }
 
-// ../../packages/db/dist/operations/combinedReference/waitForCombinedReferenceReady.js
+// ../../packages/db/src/operations/combinedReference/waitForCombinedReferenceReady.ts
 async function waitForCombinedReferenceReady(id) {
   const MAX_ATTEMPTS = 30;
   const INTERVAL_MS = 1e3;
@@ -13026,8 +13133,7 @@ async function waitForCombinedReferenceReady(id) {
     if (!row) {
       throw new Error(`Combined reference ${id} disappeared`);
     }
-    if (row.status === "READY")
-      return row;
+    if (row.status === "READY") return row;
     if (row.status === "FAILED") {
       throw new Error(`Combined reference ${id} failed`);
     }
@@ -13036,7 +13142,7 @@ async function waitForCombinedReferenceReady(id) {
   throw new Error(`Timeout waiting for combined reference ${id}`);
 }
 
-// ../../packages/db/dist/operations/combinedReference/markCombinedReferenceReady.js
+// ../../packages/db/src/operations/combinedReference/markCombinedReferenceReady.ts
 async function markCombinedReferenceReady(id, data) {
   const [updated] = await db.update(combinedFastaCache).set({
     ...data,
@@ -13045,7 +13151,7 @@ async function markCombinedReferenceReady(id, data) {
   return updated;
 }
 
-// ../../packages/db/dist/operations/combinedReference/markCombinedReferenceFailed.js
+// ../../packages/db/src/operations/combinedReference/markCombinedReferenceFailed.ts
 async function markCombinedReferenceFailed(id) {
   await db.update(combinedFastaCache).set({ status: "FAILED" }).where(eq(combinedFastaCache.id, id));
 }
@@ -13440,7 +13546,7 @@ ${wrappedSeq}
   }
 }
 
-// ../../packages/storage/dist/backend/localBackend.js
+// ../../packages/storage/src/backend/localBackend.ts
 var import_node_fs = __toESM(require("fs"), 1);
 var import_node_path = __toESM(require("path"), 1);
 var import_node_crypto = __toESM(require("crypto"), 1);
@@ -13498,8 +13604,7 @@ function makeLocalBackend(basePath) {
       try {
         await import_node_fs.default.promises.unlink(target);
       } catch (err) {
-        if (err.code !== "ENOENT")
-          throw err;
+        if (err.code !== "ENOENT") throw err;
       }
     },
     async exists(key) {
@@ -13517,7 +13622,7 @@ function makeLocalBackend(basePath) {
   };
 }
 
-// ../../packages/storage/dist/backend/s3Backend.js
+// ../../packages/storage/src/backend/s3Backend.ts
 var import_node_fs2 = __toESM(require("fs"), 1);
 var import_node_path2 = __toESM(require("path"), 1);
 var import_node_crypto2 = __toESM(require("crypto"), 1);
@@ -13575,8 +13680,7 @@ function makeS3Backend(basePath) {
       try {
         await import_node_fs2.default.promises.unlink(target);
       } catch (err) {
-        if (err.code !== "ENOENT")
-          throw err;
+        if (err.code !== "ENOENT") throw err;
       }
     },
     async exists(key) {
@@ -13594,10 +13698,10 @@ function makeS3Backend(basePath) {
   };
 }
 
-// ../../packages/storage/dist/providers/provider.js
+// ../../packages/storage/src/providers/provider.ts
 var import_promises4 = __toESM(require("fs/promises"), 1);
 
-// ../../packages/storage/dist/operations/uploadWithChecksum.js
+// ../../packages/storage/src/operations/uploadWithChecksum.ts
 var import_node_crypto3 = __toESM(require("crypto"), 1);
 var import_node_stream = require("stream");
 var import_node_fs3 = require("fs");
@@ -13626,10 +13730,10 @@ async function uploadWithChecksum(backend, source, destTemp) {
   return { checksum: hash.digest("hex") };
 }
 
-// ../../packages/storage/dist/operations/buildStoragePath.js
+// ../../packages/storage/src/operations/buildStoragePath.ts
 var import_crypto2 = __toESM(require("crypto"), 1);
 
-// ../../packages/storage/dist/operations/resolveNamespace.js
+// ../../packages/storage/src/operations/resolveNamespace.ts
 function resolveNamespace(uploadType) {
   switch (uploadType) {
     case "sample":
@@ -13649,12 +13753,12 @@ function resolveNamespace(uploadType) {
   }
 }
 
-// ../../packages/storage/dist/operations/sanitizeSegment.js
+// ../../packages/storage/src/operations/sanitizeSegment.ts
 function sanitizeSegment(s) {
   return String(s ?? "").replace(/[^a-zA-Z0-9-_\.]/g, "-").replace(/-+/g, "-").slice(0, 200);
 }
 
-// ../../packages/storage/dist/operations/resolveOwnerSegment.js
+// ../../packages/storage/src/operations/resolveOwnerSegment.ts
 function resolveOwnerSegment(input) {
   switch (input.uploadType) {
     case "sample":
@@ -13687,15 +13791,19 @@ function resolveOwnerSegment(input) {
   }
 }
 
-// ../../packages/storage/dist/operations/buildStoragePath.js
+// ../../packages/storage/src/operations/buildStoragePath.ts
 function buildStoragePath(input, TMP_SUFFIX) {
   const namespace = resolveNamespace(input.uploadType);
   const entitySeg = sanitizeSegment(input.entityId || "unknown");
   const ownerSeg = resolveOwnerSegment(input);
   const relativeDir = [namespace, ownerSeg, entitySeg].join("/");
-  const ext = input.originalFilename?.includes(".") ? input.originalFilename.slice(input.originalFilename.lastIndexOf(".")) : "";
+  const ext = input.originalFilename?.includes(".") ? input.originalFilename.slice(
+    input.originalFilename.lastIndexOf(".")
+  ) : "";
   const safeExt = ext.replace(/[^a-zA-Z0-9.]/g, "");
-  const sanitizedOriginal = sanitizeSegment(input.originalFilename || `${input.entityId}${safeExt}`);
+  const sanitizedOriginal = sanitizeSegment(
+    input.originalFilename || `${input.entityId}${safeExt}`
+  );
   const storedFilename = sanitizedOriginal;
   const tempFilename = `${storedFilename}${TMP_SUFFIX}-${import_crypto2.default.randomBytes(6).toString("hex")}`;
   return {
@@ -13705,7 +13813,7 @@ function buildStoragePath(input, TMP_SUFFIX) {
   };
 }
 
-// ../../packages/storage/dist/operations/finalizeUpload.js
+// ../../packages/storage/src/operations/finalizeUpload.ts
 async function finalizeUpload(backend, destTemp, destFinal) {
   if (backend.rename) {
     await backend.rename(destTemp, destFinal);
@@ -13716,28 +13824,40 @@ async function finalizeUpload(backend, destTemp, destFinal) {
     await backend.delete(destTemp);
     return;
   }
-  throw new Error("Backend must implement rename() or copy()+delete()");
+  throw new Error(
+    "Backend must implement rename() or copy()+delete()"
+  );
 }
 
-// ../../packages/storage/dist/operations/writeMetadata.js
+// ../../packages/storage/src/operations/writeMetadata.ts
 async function writeMetadata(backend, destFinal, meta) {
   const metaPath = `${destFinal}.meta.json`;
   if (backend.putBuffer) {
-    await backend.putBuffer(metaPath, Buffer.from(JSON.stringify(meta, null, 2)));
+    await backend.putBuffer(
+      metaPath,
+      Buffer.from(JSON.stringify(meta, null, 2))
+    );
     return;
   }
   if (backend.putStream) {
     const { Readable: Readable3 } = await import("stream");
-    await backend.putStream(metaPath, Readable3.from(JSON.stringify(meta, null, 2)));
+    await backend.putStream(
+      metaPath,
+      Readable3.from(JSON.stringify(meta, null, 2))
+    );
   }
 }
 
-// ../../packages/storage/dist/providers/provider.js
+// ../../packages/storage/src/providers/provider.ts
 function makeStorageProvider(backend, opts) {
   return {
     async storeFile(input) {
       const { destFinal, destTemp, storedFilename } = buildStoragePath(input, opts.TMP_SUFFIX);
-      const { checksum } = await uploadWithChecksum(backend, input.source, destTemp);
+      const { checksum } = await uploadWithChecksum(
+        backend,
+        input.source,
+        destTemp
+      );
       await finalizeUpload(backend, destTemp, destFinal);
       await writeMetadata(backend, destFinal, {
         uploadType: input.uploadType,
@@ -13783,16 +13903,22 @@ function makeStorageProvider(backend, opts) {
   };
 }
 
-// ../../packages/storage/dist/index.js
+// ../../packages/storage/src/index.ts
 function getStorageProviderFromEnv() {
   const backendType = process.env.STORAGE_BACKEND || "local";
   const publicBaseUrl = process.env.PUBLIC_API_BASE || "http://localhost:3000";
   const TMP_SUFFIX = ".tmp";
   if (backendType === "local") {
-    return makeStorageProvider(makeLocalBackend(process.env.STORAGE_LOC || "/var/lib/insertscout"), { publicBaseUrl, TMP_SUFFIX });
+    return makeStorageProvider(
+      makeLocalBackend(process.env.STORAGE_LOC || "/var/lib/insertscout"),
+      { publicBaseUrl, TMP_SUFFIX }
+    );
   }
   if (backendType === "s3") {
-    return makeStorageProvider(makeS3Backend(process.env.STORAGE_LOC || "/var/lib/insertscout"), { publicBaseUrl, TMP_SUFFIX });
+    return makeStorageProvider(
+      makeS3Backend(process.env.STORAGE_LOC || "/var/lib/insertscout"),
+      { publicBaseUrl, TMP_SUFFIX }
+    );
   }
   throw new Error(`Unknown STORAGE_BACKEND: ${backendType}`);
 }
@@ -14806,7 +14932,7 @@ var bioAnalysisPipelineHandler = async ({ payload, workerId, bullJob }) => {
 var import_promises11 = __toESM(require("fs/promises"));
 var import_path9 = __toESM(require("path"));
 
-// ../../packages/db/dist/operations/genomeAnnotations/update.js
+// ../../packages/db/src/operations/genomeAnnotations/update.ts
 async function setIndexProcessing(annotationId) {
   await db.update(genomeAnnotations).set({
     indexStatus: "RUNNING",
@@ -14939,9 +15065,10 @@ async function normalizeAnnotation(opts) {
     const gff3Local = localPath.replace(/\.gtf$/i, ".gff3");
     await runCommand("gt", [
       "gtf_to_gff3",
-      localPath,
+      "-force",
       "-o",
-      gff3Local
+      gff3Local,
+      localPath
     ]);
     const newRemotePath = remotePath.replace(/\.gtf$/i, ".gff3");
     await updateAnnotationPath(annotationId, newRemotePath, "GFF3");
@@ -15234,24 +15361,29 @@ var indexGenomeAnnotationHandler = async ({ payload, workerId, bullJob }) => {
   });
 };
 
-// ../../packages/db/dist/queries/domain/jbrowse.js
+// ../../packages/db/src/queries/domain/jbrowse.ts
 var bam = alias(artifacts, "bam");
 var bai = alias(artifacts, "bai");
 var loci = alias(artifacts, "loci");
-var latestRuns = db.$with("latest_runs").as(db.select({
-  id: jobRuns.id,
-  jobId: jobRuns.jobId,
-  finishedAt: jobRuns.finishedAt,
-  rn: sql`row_number() over (
+var latestRuns = db.$with("latest_runs").as(
+  db.select({
+    id: jobRuns.id,
+    jobId: jobRuns.jobId,
+    finishedAt: jobRuns.finishedAt,
+    rn: sql`row_number() over (
         partition by ${jobRuns.jobId}
         order by ${jobRuns.finishedAt} desc
       )`.as("rn")
-}).from(jobRuns).where(eq(jobRuns.status, "COMPLETED")));
+  }).from(jobRuns).where(eq(jobRuns.status, "COMPLETED"))
+);
 
-// ../../packages/db/dist/queries/domain/genomeAnnotations.js
+// ../../packages/db/src/queries/domain/genomeAnnotations.ts
 async function findAnnotationsNeedingIndexing() {
   return db.query.genomeAnnotations.findMany({
-    where: or(eq(genomeAnnotations.indexStatus, "PENDING"), eq(genomeAnnotations.indexStatus, "FAILED"))
+    where: or(
+      eq(genomeAnnotations.indexStatus, "PENDING"),
+      eq(genomeAnnotations.indexStatus, "FAILED")
+    )
   });
 }
 
@@ -15279,7 +15411,7 @@ var reconcileGenomeAnnotationIndexingHandler = async () => {
   return reconcileAnnotationIndexing();
 };
 
-// ../../packages/db/dist/operations/locks/projectLock.js
+// ../../packages/db/src/operations/locks/projectLock.ts
 async function acquireProjectLock(projectId) {
   const q = sql`
     SELECT pg_try_advisory_lock(
@@ -15311,7 +15443,7 @@ async function withProjectLock(projectId, fn) {
   }
 }
 
-// ../../packages/db/dist/queries/primitives/artifacts.js
+// ../../packages/db/src/queries/primitives/artifacts.ts
 async function findArtifactsByRunIds(runIds) {
   const rows = await db.query.artifacts.findMany({
     where: inArray(artifacts.jobRunId, runIds)
@@ -15325,7 +15457,7 @@ async function findArtifactsByRunIds(runIds) {
   return map;
 }
 
-// ../../packages/db/dist/queries/primitives/jobs.js
+// ../../packages/db/src/queries/primitives/jobs.ts
 async function findJobsByProjectId(projectId) {
   return db.query.jobs.findMany({
     where: eq(jobs.projectId, projectId)
@@ -15337,43 +15469,51 @@ async function findJobsBySampleId(sampleId) {
   });
 }
 
-// ../../packages/db/dist/queries/primitives/jobRuns.js
+// ../../packages/db/src/queries/primitives/jobRuns.ts
 async function findJobRunsByJobIds(jobIds) {
   return db.query.jobRuns.findMany({
     where: inArray(jobRuns.jobId, jobIds)
   });
 }
 
-// ../../packages/db/dist/operations/deletion/_internal/safeDBDelete.js
+// ../../packages/db/src/operations/deletion/_internal/safeDBDelete.ts
 async function safeDBDelete(table, idColumn, deletedAtColumn, id) {
   const result = await db.update(table).set({
     deletedAt: /* @__PURE__ */ new Date()
-  }).where(and(eq(idColumn, id), isNull(deletedAtColumn))).returning({ id: idColumn });
+  }).where(
+    and(
+      eq(idColumn, id),
+      isNull(deletedAtColumn)
+    )
+  ).returning({ id: idColumn });
   return result.length > 0;
 }
 
-// ../../packages/db/dist/operations/deletion/deleteArtifact.js
+// ../../packages/db/src/operations/deletion/deleteArtifact.ts
 async function deleteArtifactById(artifactId) {
-  const didDelete = await safeDBDelete(artifacts, artifacts.id, artifacts.deletedAt, artifactId);
-  if (!didDelete)
-    return;
+  const didDelete = await safeDBDelete(
+    artifacts,
+    artifacts.id,
+    artifacts.deletedAt,
+    artifactId
+  );
+  if (!didDelete) return;
   const art = await db.select({ path: artifacts.path }).from(artifacts).where(eq(artifacts.id, artifactId)).limit(1).then((rows) => rows[0]);
-  if (!art)
-    return;
+  if (!art) return;
   return art.path;
 }
 
-// ../../packages/db/dist/operations/deletion/softDeleteJob.js
+// ../../packages/db/src/operations/deletion/softDeleteJob.ts
 async function softDeleteJob(jobId) {
   return safeDBDelete(jobs, jobs.id, jobs.deletedAt, jobId);
 }
 
-// ../../packages/db/dist/operations/deletion/softDeleteJobRun.js
+// ../../packages/db/src/operations/deletion/softDeleteJobRun.ts
 async function softDeleteJobRun(jobRunId) {
   return safeDBDelete(jobRuns, jobRuns.id, jobRuns.deletedAt, jobRunId);
 }
 
-// ../../packages/db/dist/operations/deletion/softDeleteProject.js
+// ../../packages/db/src/operations/deletion/softDeleteProject.ts
 async function softDeleteProject(projectId) {
   const result = await safeDBDelete(projects, projects.id, projects.deletedAt, projectId);
   if (!result) {
@@ -15383,7 +15523,7 @@ async function softDeleteProject(projectId) {
   return true;
 }
 
-// ../../packages/db/dist/operations/samples/types.js
+// ../../packages/db/src/operations/samples/types.ts
 var SampleTransitionError = class extends Error {
   constructor(message) {
     super(message);
@@ -15391,7 +15531,7 @@ var SampleTransitionError = class extends Error {
   }
 };
 
-// ../../packages/db/dist/operations/deletion/softDeleteSampleUpload.js
+// ../../packages/db/src/operations/deletion/softDeleteSampleUpload.ts
 async function deleteSampleUpload(sampleId) {
   const now = /* @__PURE__ */ new Date();
   console.log(JSON.stringify({
@@ -15402,7 +15542,13 @@ async function deleteSampleUpload(sampleId) {
   }));
   const [result] = await db.update(sampleUploads).set({
     deletionRequestedAt: now
-  }).where(and(eq(sampleUploads.id, sampleId), isNull(sampleUploads.deletedAt), isNull(sampleUploads.deletionRequestedAt))).returning({ id: sampleUploads.id });
+  }).where(
+    and(
+      eq(sampleUploads.id, sampleId),
+      isNull(sampleUploads.deletedAt),
+      isNull(sampleUploads.deletionRequestedAt)
+    )
+  ).returning({ id: sampleUploads.id });
   if (!result) {
     throw new SampleTransitionError(`[DB: deleteSampleUpload] SampleTransitionError for sample: ${sampleId}`);
   }
@@ -15646,7 +15792,7 @@ async function registerIndexGenomeAnnotationSchedulers() {
   );
 }
 
-// ../../packages/core/dist/container-entrypoint-helpers/env-vars.js
+// ../../packages/core/src/container-entrypoint-helpers/env-vars.ts
 function requireEnv(name) {
   const value = process.env[name];
   if (!value || value.trim() === "") {

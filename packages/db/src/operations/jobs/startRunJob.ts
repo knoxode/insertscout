@@ -10,19 +10,13 @@ export async function startJobRun({
   workerId: string;
 }) {
   return db.transaction(async (tx) => {
-
     const updated = await tx
       .update(jobs)
       .set({
         status: "RUNNING",
         startedAt: new Date(),
       })
-      .where(
-        and(
-          eq(jobs.id, jobId),
-          eq(jobs.status, "PENDING")
-        )
-      )
+      .where(and(eq(jobs.id, jobId), eq(jobs.status, "PENDING")))
       .returning({ id: jobs.id });
 
     if (updated.length === 0) {

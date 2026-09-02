@@ -1,4 +1,4 @@
-import type { ProjectAggregate } from "packages/db/src/operations/projects/types";
+import type { ProjectAggregate } from "@insertscout/db/operations/projects";
 
 import { SampleSummary, ProjectReadiness } from "./types";
 
@@ -44,7 +44,6 @@ export function computeProjectReadiness(
     hasGenome,
     hasTdna,
     blockingReasons,
-    warnings
+    warnings,
   };
 }
-

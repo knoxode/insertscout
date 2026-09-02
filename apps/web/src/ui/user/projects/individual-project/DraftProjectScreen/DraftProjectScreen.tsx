@@ -12,7 +12,8 @@ type Props = {
 
 export default function DraftProjectScreen({ data, user }: Props) {
   const samplesComplete = data.samples.length > 0;
-  const referenceComplete = Boolean(data.project.configuration);
+  const referenceComplete = 
+    Boolean(data.project.configuration?.genomeAssemblyId) && Boolean(data.project.configuration?.annotationId);
   const ready = data.readiness.isReady;
 
   const steps = [

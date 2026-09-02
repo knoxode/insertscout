@@ -7,11 +7,8 @@ type SuccessfulRun<TRun> = TRun & {
 
 export function selectLatestSuccessfulRuns<
   TJob extends JobLike,
-  TRun extends JobRunLike
->(
-  jobRows: TJob[],
-  jobRunRows: TRun[]
-): Map<string, SuccessfulRun<TRun>> {
+  TRun extends JobRunLike,
+>(jobRows: TJob[], jobRunRows: TRun[]): Map<string, SuccessfulRun<TRun>> {
   const runsByJob = new Map<string, TRun[]>();
 
   for (const run of jobRunRows) {
@@ -28,14 +25,14 @@ export function selectLatestSuccessfulRuns<
     const successRuns = runsForJob
       .filter(
         (r): r is SuccessfulRun<TRun> =>
-          r.status === "COMPLETED" && r.finishedAt !== null
+          r.status === "COMPLETED" && r.finishedAt !== null,
       )
       .sort((a, b) => b.finishedAt.getTime() - a.finishedAt.getTime());
 
     const latestSuccessRun = successRuns[0];
     if (!latestSuccessRun) {
       throw new Error(
-        `Job ${job.id} has no successful runs — project cannot be considered completed.`
+        `Job ${job.id} has no successful runs — project cannot be considered completed.`,
       );
     }
 

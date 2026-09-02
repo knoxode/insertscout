@@ -14,15 +14,6 @@
     "resolveJsonModule": true,
 
     "isolatedModules": true,
-    "moduleDetection": "force",
-
-    "baseUrl": ".",
-
-    "paths": {
-      "@insertscout/core": ["packages/core/src/*"],
-      "@insertscout/db": ["packages/db/src/*"],
-      "@insertscout/storage": ["packages/storage/src/*"],
-      "@insertscout/queue": ["packages/queue/src/*"]
-    }
+    "moduleDetection": "force"
   }
 }

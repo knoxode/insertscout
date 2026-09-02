@@ -38,7 +38,7 @@ COPY packages/db packages/db
 COPY packages/storage packages/storage
 COPY packages/queue packages/queue
 
-RUN pnpm --filter @insertscout/web... build
+RUN pnpm build:web
 
 # -----------------------------
 # Runtime
