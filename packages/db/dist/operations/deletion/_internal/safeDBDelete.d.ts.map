@@ -1,1 +1,0 @@
-{"version":3,"file":"safeDBDelete.d.ts","sourceRoot":"","sources":["../../../../src/operations/deletion/_internal/safeDBDelete.ts"],"names":[],"mappings":"AAEA,OAAO,KAAK,EAAE,OAAO,EAAE,WAAW,EAAE,MAAM,qBAAqB,CAAC;AAEhE,wBAAsB,YAAY,CAChC,KAAK,EAAE,OAAO,EACd,QAAQ,EAAE,WAAW,EACrB,eAAe,EAAE,WAAW,EAC5B,EAAE,EAAE,MAAM,GACT,OAAO,CAAC,OAAO,CAAC,CAelB"}
