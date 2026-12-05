@@ -24,6 +24,19 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile
 
 # -----------------------------
+# One-shot migration runner
+# -----------------------------
+FROM deps AS migrate
+WORKDIR /repo
+
+COPY tsconfig.json tsconfig.base.json ./
+COPY packages/db packages/db
+
+RUN bun run --filter @insertscout/db build
+
+CMD ["bun", "run", "--filter", "@insertscout/db", "db:migrate"]
+
+# -----------------------------
 # Build
 # -----------------------------
 FROM build-base AS builder

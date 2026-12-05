@@ -163,7 +163,29 @@ variables are:
 ```bash
 docker build -f apps/web/Dockerfile -t insertscout-web .
 docker build -f apps/worker/Dockerfile -t insertscout-worker .
+docker build -f apps/web/Dockerfile --target migrate -t insertscout-migrate .
 ```
+
+## Production deployment
+
+`docker-compose.prod.yml` defines `db`, `redis`, `migrate`, `web` and `worker`.
+The `migrate` service is a one-shot runner built from the `migrate` stage of
+the web Dockerfile. Compose waits for it before starting `web`/`worker`.
+
+Docker Swarm ignores `depends_on`, so run the migration to completion before
+updating the application services:
+
+```bash
+docker run --rm --network insertscout_internal \
+  -e DATABASE_URL="postgresql://shaiikura:${POSTGRES_PASSWORD}@db:5432/locatdna-db" \
+  ghcr.io/knoxode/insertscout-migrate:main
+
+docker stack deploy -c docker-compose.prod.yml insertscout
+```
+
+The legacy stack is still named `locatdna-dev-db`. Renaming it to `insertscout`
+requires a maintenance window because the Postgres bind mount cannot be shared
+by two running stacks.
 
 The web image runs on `node:24-slim`. The worker image also installs
 `samtools`, `minimap2`, `tabix`, `bamtools`, and `gff3sort`.

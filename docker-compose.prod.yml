@@ -1,0 +1,145 @@
+# Production stack for InsertScout.
+#
+# Compose honours the depends_on ordering below. Docker Swarm does not, so for
+# a Swarm deployment run the migration image to completion first:
+#
+#   docker run --rm --network insertscout_internal \
+#     -e DATABASE_URL="postgresql://shaiikura:${POSTGRES_PASSWORD}@db:5432/locatdna-db" \
+#     ghcr.io/knoxode/insertscout-migrate:main
+#
+# then deploy/update the stack:
+#
+#   docker stack deploy -c docker-compose.prod.yml insertscout
+#
+# The legacy stack name is `locatdna-dev-db`. Renaming it to `insertscout`
+# requires a maintenance window because the Postgres bind mount cannot be
+# shared by two running clusters.
+
+name: insertscout
+
+networks:
+  internal:
+    driver: overlay
+  traefik:
+    external: true
+    name: traefik_traefik_proxy
+
+services:
+  db:
+    image: postgres:16.12-alpine
+    environment:
+      POSTGRES_DB: locatdna-db
+      POSTGRES_USER: shaiikura
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - /opt/locatdna-dev-db:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shaiikura -d locatdna-db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == worker]
+      restart_policy:
+        condition: on-failure
+
+  redis:
+    image: redis:7.2.1-alpine
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --save
+      - "900"
+      - "1"
+      - --requirepass
+      - ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    volumes:
+      - /opt/locatdna-dev-redis:/data
+    networks: [internal]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == worker]
+      restart_policy:
+        condition: on-failure
+
+  migrate:
+    image: ghcr.io/knoxode/insertscout-migrate:${TAG:-main}
+    environment:
+      DATABASE_URL: postgresql://shaiikura:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/locatdna-db
+    networks: [internal]
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == worker]
+      restart_policy:
+        condition: none
+
+  web:
+    image: ghcr.io/knoxode/insertscout-web:${TAG:-main}
+    environment:
+      DATABASE_URL: postgresql://shaiikura:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/locatdna-db
+      PUBLIC_API_BASE: ${PUBLIC_API_BASE:-https://insertscoutat.tha.haus}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://insertscoutat.tha.haus}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      STORAGE_LOC: /data
+      RESEND_API_KEY: ${RESEND_API_KEY:?set RESEND_API_KEY}
+      WORKER_WEBHOOK_TOKEN: ${WORKER_WEBHOOK_TOKEN:?set WORKER_WEBHOOK_TOKEN}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - /opt/insertscout-storage:/data
+    networks: [internal, traefik]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == worker]
+      restart_policy:
+        condition: on-failure
+      labels:
+        traefik.enable: "true"
+        traefik.http.routers.insertscout.entrypoints: websecure
+        traefik.http.routers.insertscout.rule: Host(`insertscoutat.tha.haus`)
+        traefik.http.routers.insertscout.tls: "true"
+        traefik.http.routers.insertscout.tls.certresolver: le
+        traefik.http.services.insertscout.loadbalancer.server.port: "3000"
+
+  worker:
+    image: ghcr.io/knoxode/insertscout-worker:${TAG:-main}
+    environment:
+      DATABASE_URL: postgresql://shaiikura:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/locatdna-db
+      PUBLIC_API_BASE: ${PUBLIC_API_BASE:-https://insertscoutat.tha.haus}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      STORAGE_LOC: /data
+      PIPELINE_THREADS: ${PIPELINE_THREADS:-2}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
+      WORKER_WEBHOOK_TOKEN: ${WORKER_WEBHOOK_TOKEN:?set WORKER_WEBHOOK_TOKEN}
+    volumes:
+      - /opt/insertscout-storage:/data
+    networks: [internal]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == worker]
+      restart_policy:
+        condition: on-failure
