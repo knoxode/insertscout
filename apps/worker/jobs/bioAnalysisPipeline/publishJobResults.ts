@@ -7,6 +7,23 @@ import { classifyArtifact } from "./utils/classifyArtifact";
 import type { AnalysisArtifact as PublishedArtifact } from "@insertscout/core/analysis/artifacts";
 import { createRunManifest } from "@insertscout/core/analysis/runArtifacts";
 import { logger } from "../../worker/logger";
+
+// The combined reference is already persisted in combined_fasta_cache.
+// Never publish these per-run workspace intermediates: the FASTA is ~1 GB
+// and would be duplicated for every sample.
+const WORKSPACE_INTERMEDIATES = new Set([
+  "genome.fasta",
+  "genome.fasta.fai",
+  "rotated_plasmid.fasta",
+]);
+
+export function isWorkspaceIntermediateArtifact(name: string): boolean {
+  return (
+    WORKSPACE_INTERMEDIATES.has(name) ||
+    name.startsWith("combinedReference.fasta")
+  );
+}
+
 export async function publishJobResults({
   storageProvider,
   jobId,
@@ -19,20 +36,10 @@ export async function publishJobResults({
   const jobArtifacts: string[] = await walkDir(workspacePath);
   const published: PublishedArtifact[] = [];
 
-  // The combined reference is already persisted in combined_fasta_cache.
-  // Never publish these per-run workspace intermediates: the FASTA is ~1 GB
-  // and would be duplicated for every sample.
-  const workspaceIntermediates = new Set([
-    "genome.fasta",
-    "genome.fasta.fai",
-    "rotated_plasmid.fasta",
-  ]);
-
   // 1: Upload primary artifacts
   for (const artifact of jobArtifacts) {
     const name = basename(artifact);
-    if (workspaceIntermediates.has(name)) continue;
-    if (name.startsWith("combinedReference.fasta")) continue;
+    if (isWorkspaceIntermediateArtifact(name)) continue;
 
     const stats = await stat(artifact);
 
