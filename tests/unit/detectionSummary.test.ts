@@ -22,6 +22,7 @@ function locus(overrides: Partial<InsertionLocus> = {}): InsertionLocus {
 
 const noJunctionDiagnostics: DetectionDiagnostics = {
   readsWithAlignments: 268,
+  classified: { backbone_only: 268 },
   plasmidMappedReads: 268,
   genomeMappedReads: 0,
   primaryChimericReads: 0,
@@ -36,9 +37,28 @@ describe("summariseDetection", () => {
     expect(summary.verdict).toBe("no-junction");
     expect(summary.headline).toBe("No T-DNA/genome junction reads");
     expect(summary.bullets.join(" ")).toContain(
-      "268 matched only the T-DNA",
+      "268 matched only the vector backbone",
     );
-    expect(summary.bullets.join(" ")).toContain("0 matched only the plant genome");
+    expect(summary.bullets.join(" ")).toContain(
+      "cannot localise a cassette insertion",
+    );
+  });
+
+  it("distinguishes cassette-only reads from backbone-only reads", () => {
+    const summary = summariseDetection([], {
+      readsWithAlignments: 50,
+      classified: { cassette_only: 50 },
+      plasmidMappedReads: 50,
+      genomeMappedReads: 0,
+      primaryChimericReads: 0,
+      chimericReads: 0,
+      rescuedReads: 0,
+    });
+
+    expect(summary.bullets.join(" ")).toContain(
+      "50 matched only the T-DNA cassette",
+    );
+    expect(summary.bullets.join(" ")).not.toContain("vector backbone");
   });
 
   it("flags a locus that was recovered from a soft-clipped flank", () => {

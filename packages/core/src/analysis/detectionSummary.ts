@@ -60,6 +60,9 @@ export function summariseDetection(
   if (diagnostics) {
     const primary =
       diagnostics.primaryChimericReads ?? diagnostics.chimericReads
+    const classified = diagnostics.classified ?? {}
+    const backboneOnly = classified.backbone_only ?? 0
+    const cassetteOnly = classified.cassette_only ?? 0
     const plasmidOnly = Math.max(
       0,
       diagnostics.plasmidMappedReads - diagnostics.chimericReads,
@@ -69,12 +72,34 @@ export function summariseDetection(
       diagnostics.genomeMappedReads - diagnostics.chimericReads,
     )
 
+    // Prefer the cassette/backbone split when the manifest has it. Older
+    // manifests only recorded "plasmid", which could be either region.
+    const tDnaOnly =
+      cassetteOnly > 0 || backboneOnly > 0
+        ? cassetteOnly
+        : plasmidOnly
+
+    const composition = [
+      `${tDnaOnly} matched only the T-DNA cassette`,
+      backboneOnly > 0
+        ? `${backboneOnly} matched only the vector backbone`
+        : null,
+      `${genomeOnly} matched only the plant genome`,
+      `${primary} spanned both`,
+    ]
+      .filter(Boolean)
+      .join(", ")
+
     bullets.push(
       `${diagnostics.readsWithAlignments} read(s) aligned to the combined reference.`,
     )
-    bullets.push(
-      `${plasmidOnly} matched only the T-DNA, ${genomeOnly} matched only the plant genome, and ${primary} spanned both.`,
-    )
+    bullets.push(`${composition}.`)
+
+    if (backboneOnly > 0) {
+      bullets.push(
+        "Vector-backbone reads lie outside the T-DNA borders and cannot localise a cassette insertion.",
+      )
+    }
 
     if (diagnostics.rescuedReads > 0) {
       bullets.push(
