@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import type { IndexGenomeAnnotationInput, IndexResult } from "@insertscout/core/jobs/types";
+import { serializeError } from "@insertscout/logger";
 
 import {
   loadAnnotation,
@@ -14,6 +15,7 @@ import { sortGFFwithGFF3sort } from "./sortUsingGenomeTools";
 import { compressGzip } from "./compress";
 import { runTabix } from "./tabix";
 import { uploadIndexAndGz } from "./upload";
+import { logger } from "../../worker/logger";
 
 /**
  * High-level orchestrator. Composes small steps.
@@ -23,7 +25,7 @@ export async function indexGenomeAnnotationOrchestrator(
 ): Promise<IndexResult> {
   const { annotationId } = opts;
 
-  console.info("[index orchestrator] start", { annotationId });
+  logger.info({ annotationId }, "Index orchestrator started");
 
   const annotation = await loadAnnotation(annotationId);
   if (!annotation) {
@@ -34,11 +36,14 @@ export async function indexGenomeAnnotationOrchestrator(
     throw new Error(`annotation ${annotationId} missing ownerUserId`);
   }
 
-  console.info("[index orchestrator] loaded annotation", {
-    annotationId,
-    annotationPath: annotation.annotationPath,
-    ownerUserId: annotation.ownerUserId,
-  });
+  logger.info(
+    {
+      annotationId,
+      annotationPath: annotation.annotationPath,
+      ownerUserId: annotation.ownerUserId,
+    },
+    "Loaded annotation",
+  );
 
   /**
    * Extract storage entityId from the existing annotation path
@@ -50,19 +55,16 @@ export async function indexGenomeAnnotationOrchestrator(
    */
   const baseFilename = path.basename(annotation.annotationPath);
 
-  console.info("[index orchestrator] derived identifiers", {
-    entityId,
-    baseFilename,
-  });
+  logger.info({ entityId, baseFilename }, "Derived identifiers");
 
   /**
    * Short-circuit if already indexed
    */
   if (annotation.indexStatus === "COMPLETED" && annotation.indexPath) {
-    console.info("[index orchestrator] already indexed", {
-      annotationId,
-      indexPath: annotation.indexPath,
-    });
+    logger.info(
+      { annotationId, indexPath: annotation.indexPath },
+      "Annotation already indexed",
+    );
 
     return {
       gzPath: annotation.annotationPath,
@@ -80,10 +82,7 @@ export async function indexGenomeAnnotationOrchestrator(
     annotationId
   );
 
-  console.info("[index orchestrator] materialized", {
-    tmpDir,
-    localPath,
-  });
+  logger.info({ tmpDir, localPath }, "Materialized annotation");
 
   try {
     /**
@@ -99,10 +98,7 @@ export async function indexGenomeAnnotationOrchestrator(
     const workingPath = normalized.path;
     const workingFormat = normalized.format;
 
-    console.info("[index orchestrator] normalized", {
-      workingPath,
-      workingFormat,
-    });
+    logger.info({ workingPath, workingFormat }, "Normalized annotation");
 
     /**
      * Sort
@@ -110,7 +106,7 @@ export async function indexGenomeAnnotationOrchestrator(
     const sortedPath = `${workingPath}.sorted`;
     await sortGFFwithGFF3sort(workingPath, sortedPath);
 
-    console.info("[index orchestrator] sorted", { sortedPath });
+    logger.info({ sortedPath }, "Sorted annotation");
 
     /**
      * Compress
@@ -118,7 +114,7 @@ export async function indexGenomeAnnotationOrchestrator(
     const gzLocal = `${sortedPath}.gz`;
     await compressGzip(sortedPath, gzLocal);
 
-    console.info("[index orchestrator] compressed", { gzLocal });
+    logger.info({ gzLocal }, "Compressed annotation");
 
     /**
      * Tabix
@@ -126,7 +122,7 @@ export async function indexGenomeAnnotationOrchestrator(
     const tbiLocal = `${gzLocal}.tbi`;
     await runTabix(gzLocal, workingFormat);
 
-    console.info("[index orchestrator] indexed", { tbiLocal });
+    logger.info({ tbiLocal }, "Indexed annotation");
 
     /**
      * Upload
@@ -144,17 +140,17 @@ export async function indexGenomeAnnotationOrchestrator(
       tbiLocal,
     });
 
-    console.info("[index orchestrator] upload complete", uploaded);
+    logger.info(uploaded, "Uploaded annotation index");
 
     /**
      * Mark complete
      */
     await setIndexCompleted(annotationId, uploaded.indexPath);
 
-    console.info("[index orchestrator] completed", {
-      annotationId,
-      indexPath: uploaded.indexPath,
-    });
+    logger.info(
+      { annotationId, indexPath: uploaded.indexPath },
+      "Annotation indexing completed",
+    );
 
     return {
       gzPath: uploaded.gzPath,
@@ -164,10 +160,10 @@ export async function indexGenomeAnnotationOrchestrator(
     const message =
       err instanceof Error ? err.stack ?? err.message : String(err);
 
-    console.error("[index orchestrator] failed", {
-      annotationId,
-      message,
-    });
+    logger.error(
+      { annotationId, err: serializeError(err) },
+      "Annotation indexing failed",
+    );
 
     await setIndexFailed(annotationId, message);
     throw err;
@@ -175,7 +171,10 @@ export async function indexGenomeAnnotationOrchestrator(
     try {
       await fs.rm(tmpDir, { recursive: true, force: true });
     } catch (e) {
-      console.warn("[index orchestrator] cleanup failed", e);
+      logger.warn(
+        { err: serializeError(e) },
+        "Annotation index cleanup failed",
+      );
     }
   }
 }

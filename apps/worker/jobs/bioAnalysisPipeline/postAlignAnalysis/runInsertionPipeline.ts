@@ -9,6 +9,7 @@ import { classifyReadsBorderMode } from "./classifyReadsBorderMode";
 import type { ExtractOpts } from "../types";
 import type { RunInsertionPipelineParams, RunInsertionPipelineResult } from "./types";
 import { identInsertLoc } from "./identifyInsertionLoc";
+import { logger } from "../../../worker/logger";
 
 
 export async function runInsertionPipeline({
@@ -119,11 +120,14 @@ export async function runInsertionPipeline({
       if (hasPlasmid) readsWithPlasmid++;
     }
 
-    console.log("RAW ALIGNMENT CHECK:", {
-      totalReads: readMap.size,
-      plasmidSegments,
-      readsWithPlasmid
-    });
+    logger.debug(
+      {
+        totalReads: readMap.size,
+        plasmidSegments,
+        readsWithPlasmid,
+      },
+      "Raw alignment check",
+    );
   }
 
   // ----------------------------------------------------

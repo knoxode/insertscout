@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findProjectOwnedByUser } from "@insertscout/db/queries/primitives";
+import { serializeError } from "@insertscout/logger";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   const [{ getAuth }, { uploadSample }] = await Promise.all([
@@ -41,7 +43,7 @@ export async function POST(req: NextRequest) {
     await uploadSample(userId, projectId, files);
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Sample upload failed:", error);
+    logger.error({ err: serializeError(error) }, "Sample upload failed");
     return NextResponse.json(
       { message: error instanceof Error ? error.message : "Upload failed" },
       { status: 400 }

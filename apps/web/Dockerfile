@@ -16,6 +16,7 @@ COPY package.json bun.lock ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/core/package.json packages/core/package.json
 COPY packages/db/package.json packages/db/package.json
+COPY packages/logger/package.json packages/logger/package.json
 COPY packages/storage/package.json packages/storage/package.json
 COPY packages/queue/package.json packages/queue/package.json
 
@@ -34,12 +35,14 @@ COPY package.json bun.lock tsconfig.json tsconfig.base.json ./
 COPY apps/web apps/web
 COPY packages/core packages/core
 COPY packages/db packages/db
+COPY packages/logger packages/logger
 COPY packages/storage packages/storage
 COPY packages/queue packages/queue
 
 RUN bun run --filter @insertscout/db build \
  && bun run --filter @insertscout/storage build \
  && bun run --filter @insertscout/queue build \
+ && bun run --filter @insertscout/logger build \
  && bun run --filter @insertscout/core build \
  && bun run --filter @insertscout/web build
 

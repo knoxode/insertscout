@@ -4,6 +4,7 @@ import type { ClassifiedRead, ReadClass } from "./types";
 
 import { analyzeAlignmentTopology } from "../generalHelpers/readClassification";
 import { containsBorderSeed } from "../generalHelpers/plasmidRelatedHelpers";
+import { logger } from "../../../worker/logger";
 
 export function classifyReadsBorderMode(
   readMap: Map<string, AlignmentSegment[]>,
@@ -82,8 +83,6 @@ export function classifyReadsBorderMode(
 
     // Debug logging (controlled + per-read only)
     if (segments.some(s => s.leftClip > 0 || s.rightClip > 0)) {
-      console.log("READ:", readId);
-
       const firstSegment = cleaned[0];
       const lastSegment = cleaned[cleaned.length - 1];
 
@@ -95,24 +94,21 @@ export function classifyReadsBorderMode(
       const leftClip = firstSegment.leftClip ?? 0;
       const rightClip = lastSegment.rightClip ?? 0;
 
-      if (leftClip > 0) {
-        const leftSeq = readSeq.slice(0, leftClip);
-        console.log("LEFT CLIP LENGTH:", leftClip);
-        console.log("LEFT CLIP SEQ:", leftSeq);
-      }
-
-      if (rightClip > 0) {
-        const rightSeq = readSeq.slice(readSeq.length - rightClip);
-        console.log("RIGHT CLIP LENGTH:", rightClip);
-        console.log("RIGHT CLIP SEQ:", rightSeq);
-      }
-
-      console.log({
-        hasBorderSeed,
-        isJunction
-      });
-
-      console.log("--------------------------------------------------");
+      logger.debug(
+        {
+          readId,
+          leftClip,
+          rightClip,
+          leftSeq: leftClip > 0 ? readSeq.slice(0, leftClip) : undefined,
+          rightSeq:
+            rightClip > 0
+              ? readSeq.slice(readSeq.length - rightClip)
+              : undefined,
+          hasBorderSeed,
+          isJunction,
+        },
+        "Read with clipped segments",
+      );
     }
 
     const readClass: ReadClass = isJunction

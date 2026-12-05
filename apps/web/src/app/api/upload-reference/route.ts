@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import type { GenomeFastaMeta, TdnaFastaMeta, GenomeAnnotationMeta } from "@insertscout/core/uploads/types";
 import type { ReferenceUploadType } from "@insertscout/db/operations/uploads";
 import { findSimpleReferenceUserValidated } from "@insertscout/db/queries/primitives";
+import { serializeError } from "@insertscout/logger";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -115,7 +117,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ success: true });
   } catch (err: any) {
-    console.error("Upload failed:", err);
+    logger.error({ err: serializeError(err) }, "Reference upload failed");
     return NextResponse.json(
       { message: err.message || "Upload failed" },
       { status: 500 }

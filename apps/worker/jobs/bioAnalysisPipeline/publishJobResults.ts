@@ -5,6 +5,7 @@ import { Readable } from "stream";
 import { stat } from "fs/promises";
 import { classifyArtifact } from "./utils/classifyArtifact";
 import { AnalysisArtifact as PublishedArtifact } from "@insertscout/core/analysis/artifacts";
+import { logger } from "../../worker/logger";
 export async function publishJobResults({
   storageProvider,
   jobId,
@@ -24,13 +25,16 @@ export async function publishJobResults({
 
     const stats = await stat(artifact);
 
-    console.info("[publishJobResults] uploading artifact", {
-      jobId,
-      jobRunId,
-      projectId,
-      path: artifact,
-      size: stats.size,
-    });
+    logger.info(
+      {
+        jobId,
+        jobRunId,
+        projectId,
+        path: artifact,
+        size: stats.size,
+      },
+      "Uploading artifact",
+    );
 
     const storeResult = await storageProvider.storeFile({
       uploadType: "job_artifact",
@@ -53,7 +57,10 @@ export async function publishJobResults({
   const insertionJson = JSON.stringify(results.insertionLoci, null, 2);
   const insertionBuffer = Buffer.from(insertionJson);
 
-  console.info("[publishJobResults] uploading insertionLoci.json", { jobId, jobRunId, size: insertionBuffer.length });
+  logger.info(
+    { jobId, jobRunId, size: insertionBuffer.length },
+    "Uploading insertionLoci.json",
+  );
 
   const insertionStoreResult = await storageProvider.storeFile({
     uploadType: "job_artifact",
@@ -88,7 +95,10 @@ export async function publishJobResults({
   const manifestJson = JSON.stringify(manifest, null, 2);
   const manifestBuffer = Buffer.from(manifestJson);
 
-  console.info("[publishJobResults] uploading manifest.json", { jobId, jobRunId, size: manifestBuffer.length });
+  logger.info(
+    { jobId, jobRunId, size: manifestBuffer.length },
+    "Uploading manifest.json",
+  );
 
   const manifestStoreResult = await storageProvider.storeFile({
     uploadType: "job_artifact",

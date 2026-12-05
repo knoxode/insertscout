@@ -17,7 +17,7 @@
   "scripts": {
     "dev": "bun --env-file=.env run --filter @insertscout/web dev",
     "build": "bun run build:packages && bun run --filter @insertscout/web build && bun run --filter @insertscout/worker build",
-    "build:packages": "bun run --filter @insertscout/db build && bun run --filter @insertscout/storage build && bun run --filter @insertscout/queue build && bun run --filter @insertscout/core build",
+    "build:packages": "bun run --filter @insertscout/db build && bun run --filter @insertscout/storage build && bun run --filter @insertscout/queue build && bun run --filter @insertscout/logger build && bun run --filter @insertscout/core build",
     "start": "bun run --filter @insertscout/web start",
     "dev:web": "bun --env-file=.env run --filter @insertscout/web dev",
     "dev:worker": "bun --env-file=.env run --filter @insertscout/worker dev",

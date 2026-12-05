@@ -25,7 +25,6 @@ export default async function ProjectPage({ params }: Props) {
   ]);
 
   const { id: projectId } = await params;
-  console.log("ProjectPage projectId:", projectId);
 
   const user = await getAuthedUser();
 
@@ -34,20 +33,12 @@ export default async function ProjectPage({ params }: Props) {
   }
 
   const projectMeta = await getProjectStatus(projectId, user.id);
-  console.log("projectMeta.status:", projectMeta.status);
-  console.log("typeof:", typeof projectMeta.status);
 
   let data: any;
 
   switch (projectMeta.status) {
     case "DRAFT":
       data = await getDraftProjectAggregate(projectId, user.id);
-      if (data.samples.length === 0) {
-        console.log(
-          "[Projects Page]: getDraftProjectAggregate in Core didn't provide any samples.",
-        );
-        console.dir(data, { depth: null });
-      }
       break;
 
     case "ANALYSIS_RUNNING":
@@ -57,7 +48,6 @@ export default async function ProjectPage({ params }: Props) {
 
     case "ANALYSIS_COMPLETE":
       data = await getCompletedProjectAggregate(projectId, user.id);
-      console.log("Completed aggregate:", data);
       break;
 
     case "ANALYSIS_FAILED":

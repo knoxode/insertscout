@@ -1,5 +1,4 @@
 import { makeLocalBackend } from "./backend/localBackend";
-import { makeS3Backend } from "./backend/s3Backend";
 import { makeStorageProvider } from "./providers/provider";
 import { StorageProvider } from "./types";
 
@@ -27,9 +26,8 @@ function getStorageProviderFromEnv(): StorageProvider {
   }
 
   if (backendType === "s3") {
-    return makeStorageProvider(
-      makeS3Backend(process.env.STORAGE_LOC || "/var/lib/insertscout"),
-      { publicBaseUrl, TMP_SUFFIX },
+    throw new Error(
+      "STORAGE_BACKEND=s3 is not implemented yet. Use STORAGE_BACKEND=local.",
     );
   }
 

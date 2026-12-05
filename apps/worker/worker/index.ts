@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { Worker } from "bullmq";
 import { redisConnection, JOB_QUEUE_NAME } from "@insertscout/queue";
+import { serializeError } from "@insertscout/logger";
 import runJob from "../jobs/runJob";
 import { registerIndexGenomeAnnotationSchedulers } from "../jobs/schedulers/idxGenomeAnno";
 
@@ -8,6 +9,7 @@ import {
   requireEnv,
   requireNumberEnv,
 } from "@insertscout/core/container-entrypoint-helpers/env-vars";
+import { logger } from "./logger";
 
 function validateEnv() {
   return {
@@ -25,19 +27,14 @@ function validateEnv() {
 }
 
 async function bootstrap() {
-  //Hello message
-  console.log("Worker booting...");
+  logger.info("Worker booting");
 
   const env = validateEnv();
+  const log = logger.child({ workerId: env.WORKER_ID });
 
-  //Checking env vars - should probably introduce an invalid var exit point here.
   if (!process.env.WORKER_ID) {
-    console.log(
-      `WORKER_ID Environmental variable not set. Falling back to default...`,
-    );
+    log.warn("WORKER_ID is not set; falling back to the default");
   }
-
-  console.log(`WORKER_ID: ${env.WORKER_ID}`);
 
   // Register background reconciliation schedulers
   await registerIndexGenomeAnnotationSchedulers();
@@ -46,15 +43,13 @@ async function bootstrap() {
   const worker = new Worker(
     JOB_QUEUE_NAME,
     async (bullJob) => {
-      console.log(
-        JSON.stringify({
-          level: "info",
+      log.info(
+        {
           event: "worker.received",
           jobName: bullJob.name,
           jobId: bullJob.id,
-          workerId: env.WORKER_ID,
-          timestamp: new Date().toISOString(),
-        }),
+        },
+        "Job received",
       );
 
       await runJob({
@@ -70,34 +65,32 @@ async function bootstrap() {
   );
 
   worker.on("failed", (job, err) => {
-    console.error(
-      JSON.stringify({
-        level: "error",
+    log.error(
+      {
         event: "worker.failed",
         jobId: job?.id,
         jobName: job?.name,
-        error: err.message,
-        workerId: env.WORKER_ID,
-      }),
+        err: serializeError(err),
+      },
+      "Job failed",
     );
   });
 
   worker.on("completed", (job) => {
-    console.log(
-      JSON.stringify({
-        level: "info",
+    log.info(
+      {
         event: "worker.completed",
         jobId: job.id,
         jobName: job.name,
-        workerId: env.WORKER_ID,
-      }),
+      },
+      "Job completed",
     );
   });
 
-  console.log("Worker started");
+  log.info("Worker started");
 }
 
 bootstrap().catch((err) => {
-  console.error("Worker bootstrap failed", err);
+  logger.error({ err: serializeError(err) }, "Worker bootstrap failed");
   process.exit(1);
 });

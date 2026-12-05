@@ -1,10 +1,11 @@
 import { findAnnotationsNeedingIndexing } from "@insertscout/db/queries/domain";
 import { jobQueue } from "@insertscout/queue";
+import { logger } from "../../worker/logger";
 
 export async function reconcileAnnotationIndexing() {
   const pending = await findAnnotationsNeedingIndexing();
 
-  console.info(`[reconcile] ${pending.length} annotations need indexing`);
+  logger.info({ pending: pending.length }, "Annotations needing indexing");
 
   for (const annotation of pending) {
     const jobId = `index-annotation-${annotation.id}`;
@@ -14,7 +15,7 @@ export async function reconcileAnnotationIndexing() {
       const state = await existing.getState();
 
       if (state === "failed") {
-        console.info(`[reconcile] retrying failed index job ${jobId}`);
+        logger.info({ jobId }, "Retrying failed index job");
         await existing.retry("failed", { resetAttemptsMade: true });
         continue;
       }
@@ -22,7 +23,7 @@ export async function reconcileAnnotationIndexing() {
       if (state === "completed" || state === "unknown") {
         // A finished job with the same stable id would otherwise block the
         // re-add below. Remove it so a newly-pending annotation can run again.
-        console.info(`[reconcile] replacing finished index job ${jobId}`);
+        logger.info({ jobId }, "Replacing finished index job");
         await existing.remove();
       } else {
         // waiting / delayed / active: already queued or running.

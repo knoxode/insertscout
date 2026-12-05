@@ -56,9 +56,6 @@ export function getAuth() {
           firstName: user.name.split(" ")[0]!,
         });
       },
-      onPasswordReset: async ({ user }) => {
-        console.log(`Password reset for ${user.email}`);
-      },
     },
 
     emailVerification: {

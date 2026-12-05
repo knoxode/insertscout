@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { serializeError } from "@insertscout/logger";
+import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 
@@ -33,7 +35,7 @@ export async function POST(req: Request) {
       user: updatedUser,
     });
   } catch (error) {
-    console.error("Error completing onboarding:", error);
+    logger.error({ err: serializeError(error) }, "Error completing onboarding");
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

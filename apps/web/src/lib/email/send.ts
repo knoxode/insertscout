@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { Resend } from "resend";
+import { logger } from "@/lib/logger";
 
 type SendEmailArgs = {
   to: string;
@@ -21,11 +22,7 @@ export async function sendEmail({
       throw new Error("Email is not configured. Set RESEND_API_KEY.");
     }
 
-    console.log(
-      `\n[dev email]\nTo: ${to}\nSubject: ${subject}${
-        devMessage ? `\n${devMessage}` : ""
-      }\n`,
-    );
+    logger.info({ to, subject, devMessage }, "Development email");
 
     return { dev: true };
   }

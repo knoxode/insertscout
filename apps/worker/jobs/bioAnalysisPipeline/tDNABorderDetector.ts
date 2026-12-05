@@ -1,14 +1,13 @@
 import readSingleFastaSequence from "./generalHelpers/readSingleStringFasta";
 import { RotatedPlasmidModel, BorderHit } from "./generalHelpers/plasmidRelatedTypes";
 import { findBorderHits, circularDiff } from "./generalHelpers/plasmidRelatedHelpers";
+import { logger } from "../../worker/logger";
 
 export async function detectCassetteFromFasta(
   fastaPath: string,
 ): Promise<RotatedPlasmidModel> {
 
-  const now = () => new Date().toISOString();
-  const log = (msg: string) =>
-    console.log(`${now()} [detectCassetteFromFasta] ${msg}`);
+  const log = (msg: string) => logger.debug(msg);
 
   const maxMismatches = 2;
   const minCassette = 100;

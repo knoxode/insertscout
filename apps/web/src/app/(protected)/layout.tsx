@@ -23,8 +23,6 @@ export default async function RootLayout({
     redirect("/auth/login");
   }
 
-  console.log("=== SESSION LOOKUP ===");
-  console.log("Result:", session);
   const user = await getCurrentUserCore(session.user.id);
   if (!user) throw new Error("Unauthorized");
 

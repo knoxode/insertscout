@@ -4,6 +4,8 @@ import type { BuildCombinedReferenceParams, BuildCombinedReferenceResult } from 
 import appendFasta from "./appendFasta";
 import indexCombinedReference from "./indexCombinedReference";
 import { detectCassetteFromFasta } from "../tDNABorderDetector";
+import { serializeError } from "@insertscout/logger";
+import { logger } from "../../../worker/logger";
 
 export default async function BuildCombinedReference({
   genomeFastaPath,
@@ -11,19 +13,24 @@ export default async function BuildCombinedReference({
   workspacePath
 }: BuildCombinedReferenceParams): Promise<BuildCombinedReferenceResult> {
 
-  const now = () => new Date().toISOString();
   const stage = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
     const start = Date.now();
-    console.log(`${now()} [BuildCombinedReference] ▶ START ${name}`);
+    logger.info({ stage: name }, "Combined reference stage started");
     try {
       const result = await fn();
-      console.log(
-        `${now()} [BuildCombinedReference] ✔ END ${name} (${Date.now() - start} ms)`
+      logger.info(
+        { stage: name, durationMs: Date.now() - start },
+        "Combined reference stage completed",
       );
       return result;
     } catch (err) {
-      console.error(
-        `${now()} [BuildCombinedReference] ✖ FAIL ${name} (${Date.now() - start} ms)`
+      logger.error(
+        {
+          stage: name,
+          durationMs: Date.now() - start,
+          err: serializeError(err),
+        },
+        "Combined reference stage failed",
       );
       throw err;
     }

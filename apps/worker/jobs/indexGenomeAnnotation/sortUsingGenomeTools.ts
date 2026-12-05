@@ -1,4 +1,5 @@
 import { spawn } from "child_process";
+import { logger } from "../../worker/logger";
 
 export async function sortGFFwithGFF3sort(
   inputPath: string,
@@ -6,14 +7,14 @@ export async function sortGFFwithGFF3sort(
 ): Promise<void> {
   const cmd = `gff3sort "${inputPath}" > "${outputPath}"`;
 
-  console.info("[sort] sorting GFF3 with gff3sort");
-  console.info("[sort] command:", cmd);
+  logger.info("Sorting GFF3 with gff3sort");
+  logger.debug({ command: cmd }, "gff3sort command");
 
   return new Promise((resolve, reject) => {
     const p = spawn("bash", ["-c", cmd]);
 
     p.stderr.on("data", (d) =>
-      console.error("[sort stderr]", d.toString())
+      logger.error({ stderr: d.toString() }, "gff3sort wrote to stderr")
     );
 
     p.on("close", (code) => {

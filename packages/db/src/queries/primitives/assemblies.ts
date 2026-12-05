@@ -43,11 +43,6 @@ export async function findCombinedReferenceUserValidated(
     )
     .limit(1);
 
-  console.debug(
-    `[DB - findCombinedReferenceUserValidated]: lookup id=${combinedAssemblyId} user=${userId}\n` +
-    `result=${JSON.stringify(result, null, 2)}`
-  );
-
   if (!result) {
     return {
       ok: false,
@@ -98,11 +93,6 @@ export async function findCombinedReferenceIndexUserValidated(
       )
     )
     .limit(1);
-
-  console.debug(
-    `[DB - findCombinedReferenceIndexUserValidated]: lookup id=${combinedAssemblyId} user=${userId}\n` +
-    `result=${JSON.stringify(result, null, 2)}`
-  );
 
   if (!result) {
     return {

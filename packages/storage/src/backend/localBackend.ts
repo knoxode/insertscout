@@ -10,12 +10,14 @@ import type { StorageBackend } from "../types";
  * Enforces no path traversal.
  */
 function resolvePath(basePath: string, key: string): string {
+  const base = path.resolve(basePath);
   const normalized = key.replace(/^\/+/, ""); // strip leading slashes
 
-  const resolved = path.resolve(basePath, ...normalized.split("/"));
+  const resolved = path.resolve(base, ...normalized.split("/"));
 
-  // Prevent escaping basePath
-  if (!resolved.startsWith(path.resolve(basePath))) {
+  // Prevent escaping basePath. A plain startsWith() would allow sibling
+  // directories such as "/data-evil" when the base is "/data".
+  if (resolved !== base && !resolved.startsWith(base + path.sep)) {
     throw new Error(`Invalid storage key (path traversal): ${key}`);
   }
 
@@ -98,7 +100,6 @@ export function makeLocalBackend(basePath: string): StorageBackend {
       }
     },
     getLocalPath(key) {
-      console.log(`[Local Storage Backend]: returning "${resolvePath(base, key)}"`)
       return resolvePath(base, key);
     },
   };

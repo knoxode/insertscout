@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { findSampleUploadOwnedByUser } from "@insertscout/db/queries/primitives";
+import { serializeError } from "@insertscout/logger";
+import { requestLogger } from "@/lib/logger";
 
 export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const requestId = crypto.randomUUID();
+
   const [{ getAuth }, { requestSampleDeletion }] = await Promise.all([
     import("@/lib/authentication/auth"),
     import("@insertscout/core/sample/requestDeletion"),
@@ -21,6 +25,12 @@ export async function DELETE(
 
   const { id: sampleId } = await params;
 
+  const log = requestLogger(requestId, {
+    route: "samples.delete",
+    sampleId,
+    userId: session.user.id,
+  });
+
   const sample = await findSampleUploadOwnedByUser(
     sampleId,
     session.user.id
@@ -30,56 +40,35 @@ export async function DELETE(
     return NextResponse.json({ error: "Sample not found" }, { status: 404 });
   }
 
-  console.log("SAMPLE DELETE API HIT", sampleId);
   const startTime = Date.now();
 
-  console.log(JSON.stringify({
-    level: "info",
-    event: "sample.delete.request",
-    sampleId,
-    timestamp: new Date().toISOString(),
-  }));
+  log.info({ event: "sample.delete.request" }, "Sample delete requested");
 
   try {
     await requestSampleDeletion(sampleId);
 
-    const durationMs = Date.now() - startTime;
-
-    console.log(JSON.stringify({
-      level: "info",
-      event: "sample.delete.success",
-      sampleId,
-      durationMs,
-      timestamp: new Date().toISOString(),
-    }));
+    log.info(
+      {
+        event: "sample.delete.success",
+        durationMs: Date.now() - startTime,
+      },
+      "Sample delete completed",
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    const durationMs = Date.now() - startTime;
-
-    console.error(JSON.stringify({
-      level: "error",
-      event: "sample.delete.failure",
-      sampleId,
-      durationMs,
-      error: serializeError(error),
-      timestamp: new Date().toISOString(),
-    }));
+    log.error(
+      {
+        event: "sample.delete.failure",
+        durationMs: Date.now() - startTime,
+        err: serializeError(error),
+      },
+      "Sample delete failed",
+    );
 
     return NextResponse.json(
       { error: "Failed to delete sample" },
       { status: 500 }
     );
   }
-}
-
-function serializeError(err: unknown) {
-  if (err instanceof Error) {
-    return {
-      message: err.message,
-      stack: err.stack,
-      name: err.name,
-    };
-  }
-  return { value: String(err) };
 }

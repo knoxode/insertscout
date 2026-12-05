@@ -50,9 +50,5 @@ export async function sendToBetterAuth({
           callbackURL: POST_SIGNIN_URL,
         });
 
-  if (result.error) {
-    console.log(result.error.message, result.error.status, result.error.code);
-  }
-
   return result;
 }

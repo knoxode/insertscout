@@ -7,12 +7,6 @@ export async function deleteSampleUpload(
   sampleId: string
 ): Promise<string | null> {
   const now = new Date();
-  console.log(JSON.stringify({
-    level: "info",
-    event: "sample.deletion.requested",
-    sampleId,
-    timestamp: now.toISOString(),
-  }));
 
   const [result] = await db
     .update(sampleUploads)

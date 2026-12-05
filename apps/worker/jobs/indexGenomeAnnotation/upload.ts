@@ -1,5 +1,6 @@
 import { storageProvider } from "@insertscout/storage";
 import fs from "fs/promises";
+import { logger } from "../../worker/logger";
 
 export async function uploadIndexAndGz({
   entityId,
@@ -17,13 +18,10 @@ export async function uploadIndexAndGz({
   const gzStat = await fs.stat(gzLocal);
   const tbiStat = await fs.stat(tbiLocal);
 
-  console.info("[index upload] starting", {
-    entityId,
-    userId,
-    baseFilename,
-    gzLocal,
-    tbiLocal,
-  });
+  logger.info(
+    { entityId, userId, baseFilename, gzLocal, tbiLocal },
+    "Uploading annotation index",
+  );
 
   const gzStore = await storageProvider.storeFile({
     uploadType: "annotation",
@@ -49,10 +47,13 @@ export async function uploadIndexAndGz({
     },
   });
 
-  console.info("[index upload] completed", {
-    gzStoredPath: gzStore.storedPath,
-    tbiStoredPath: tbiStore.storedPath,
-  });
+  logger.info(
+    {
+      gzStoredPath: gzStore.storedPath,
+      tbiStoredPath: tbiStore.storedPath,
+    },
+    "Uploaded annotation index",
+  );
 
   return {
     gzPath: gzStore.storedPath,

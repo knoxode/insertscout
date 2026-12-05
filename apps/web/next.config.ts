@@ -9,9 +9,11 @@ const nextConfig: NextConfig = {
   transpilePackages: [
     "@insertscout/core",
     "@insertscout/db",
+    "@insertscout/logger",
     "@insertscout/storage",
     "pg",
-  ]
+  ],
+  serverExternalPackages: ["pino", "pino-pretty"],
 };
 
 export default nextConfig;

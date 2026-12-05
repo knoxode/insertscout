@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createProjectCore } from "@insertscout/core/project/createProject";
+import { serializeError } from "@insertscout/logger";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -36,7 +38,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ id: result.id }, { status: 201 });
   } catch (err: any) {
-    console.error("create project error:", err);
+    logger.error({ err: serializeError(err) }, "Create project failed");
     return NextResponse.json(
       { error: err?.message ?? "Server error" },
       { status: 500 }

@@ -1,6 +1,7 @@
 import { requestProjectDeletionInDb } from "@insertscout/db/operations/deletion";
 import { jobQueue } from "@insertscout/queue";
 import { createJobRowsThenSetProjectToRunning } from "@insertscout/db/operations/projects";
+import { logger } from "@insertscout/logger";
 
 /* =========================
    Errors
@@ -35,37 +36,39 @@ export async function startAnalysis(projectId: string): Promise<string[]> {
 
 export async function requestProjectDeletion(projectId: string) {
   const startTime = Date.now();
-  const now = new Date();
 
-  console.log(JSON.stringify({
-    level: "info",
-    event: "project.deletion.requested",
-    projectId,
-    timestamp: now.toISOString(),
-  }));
+  logger.info(
+    {
+      event: "project.deletion.requested",
+      projectId,
+    },
+    "Project deletion requested",
+  );
 
   const transitioned = await requestProjectDeletionInDb(projectId);
 
   if (!transitioned) {
-    console.log(JSON.stringify({
-      level: "info",
-      event: "project.deletion.noop",
-      projectId,
-      reason: "already_deleted_or_already_requested",
-      durationMs: Date.now() - startTime,
-      timestamp: new Date().toISOString(),
-    }));
+    logger.info(
+      {
+        event: "project.deletion.noop",
+        projectId,
+        reason: "already_deleted_or_already_requested",
+        durationMs: Date.now() - startTime,
+      },
+      "Project deletion skipped",
+    );
 
     return;
   }
 
-  console.log(JSON.stringify({
-    level: "info",
-    event: "project.deletion.transitioned",
-    projectId,
-    durationMs: Date.now() - startTime,
-    timestamp: new Date().toISOString(),
-  }));
+  logger.info(
+    {
+      event: "project.deletion.transitioned",
+      projectId,
+      durationMs: Date.now() - startTime,
+    },
+    "Project marked for deletion",
+  );
 
   await jobQueue.add(
     "delete-project",
@@ -80,12 +83,13 @@ export async function requestProjectDeletion(projectId: string) {
     }
   );
 
-  console.log(JSON.stringify({
-    level: "info",
-    event: "project.deletion.enqueued",
-    projectId,
-    jobId: `delete-project-${projectId}`,
-    durationMs: Date.now() - startTime,
-    timestamp: new Date().toISOString(),
-  }));
+  logger.info(
+    {
+      event: "project.deletion.enqueued",
+      projectId,
+      jobId: `delete-project-${projectId}`,
+      durationMs: Date.now() - startTime,
+    },
+    "Project deletion enqueued",
+  );
 }

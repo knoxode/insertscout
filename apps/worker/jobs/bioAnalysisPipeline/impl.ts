@@ -10,9 +10,11 @@ import { runInsertionPipeline } from "./postAlignAnalysis/runInsertionPipeline";
 import { publishJobResults } from "./publishJobResults";
 import { storageProvider } from "@insertscout/storage";
 import fs from "fs/promises";
+import { serializeError } from "@insertscout/logger";
 
 import type { InsertionDetectionMode } from "./postAlignAnalysis/types";
 import type { Job as BullJob } from "bullmq";
+import { logger } from "../../worker/logger";
 
 export async function runLegacyPipeline({
   workerId,
@@ -84,10 +86,10 @@ export async function runLegacyPipeline({
       artifactList: artifacts,
     });
 
-    console.info("[runJob] artifacts persisted", {
-      jobRunId: jobRun.id,
-      count: artifacts.length,
-    });
+    logger.info(
+      { jobRunId: jobRun.id, count: artifacts.length },
+      "Artifacts persisted",
+    );
 
     const completionData = await markJobRunCompleted({
       jobId,
@@ -114,14 +116,17 @@ export async function runLegacyPipeline({
 
         if (!response.ok) {
           const text = await response.text();
-          console.warn("[runJob] email webhook failed", {
-            status: response.status,
-            body: text,
-          });
+          logger.warn(
+            { status: response.status, body: text },
+            "Completion email webhook failed",
+          );
         }
       } catch (emailError) {
         // Email is a notification, not part of the analysis result.
-        console.warn("[runJob] email webhook unavailable", emailError);
+        logger.warn(
+          { err: serializeError(emailError) },
+          "Completion email webhook unavailable",
+        );
       }
     }
   } catch (err) {
@@ -140,7 +145,10 @@ export async function runLegacyPipeline({
       try {
         await fs.rm(workspace, { recursive: true, force: true });
       } catch (cleanupErr) {
-        console.error(`Workspace cleanup failed for ${workspace}`, cleanupErr);
+        logger.error(
+          { workspace, err: serializeError(cleanupErr) },
+          "Workspace cleanup failed",
+        );
       }
     }
   }

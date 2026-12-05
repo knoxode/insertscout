@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import fs from "node:fs";
 import { Readable } from "node:stream";
 import { stat } from "node:fs/promises";
+import { requestLogger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 function reasonToStatus(reason: string): number {
@@ -26,9 +27,10 @@ export async function GET(
 
   const requestId = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const storedPath = key.join("/").replace(/^\/+/, "");
+  const log = requestLogger(requestId, { route: "storage" });
 
   if (!key || key.length === 0) {
-    console.warn("[storage-api]", { requestId, reason: "missing_key" });
+    log.warn({ reason: "missing_key" }, "Storage request missing key");
     return new Response("Bad request", { status: 400 });
   }
 
@@ -44,26 +46,25 @@ export async function GET(
   });
 
   if (!session?.user) {
-    console.warn("[storage-api]", {
-      requestId,
-      reason: "no_session",
-      path: storedPath,
-    });
+    log.warn(
+      { reason: "no_session", path: storedPath },
+      "Storage request without a session",
+    );
     return new Response("Unauthorized", { status: 401 });
   }
-
-  console.log(`API was called with: ${key}`)
 
   const result = await apiFileRetrieve(storedPath, key, session.user.id);
 
   if (!result.ok) {
-    console.warn("[storage-api]", {
-      requestId,
-      userId: session.user.id,
-      path: storedPath,
-      reason: result.reason,
-      message: result.message,
-    });
+    log.warn(
+      {
+        userId: session.user.id,
+        path: storedPath,
+        reason: result.reason,
+        message: result.message,
+      },
+      "Storage request failed",
+    );
 
     return new Response(result.message, {
       status: reasonToStatus(result.reason),
@@ -71,8 +72,6 @@ export async function GET(
   }
 
   const absolute = result.absolutePath;
-  console.log("result.absolutePath =", result.absolutePath);
-  console.log("result =", result);
   const fileStat = await stat(absolute);
   const fileSize = fileStat.size;
 
@@ -92,7 +91,7 @@ export async function GET(
 
   const match = range.match(/bytes=(\d*)-(\d*)/);
   if (!match) {
-    console.warn("[storage-api]", { requestId, reason: "invalid_range", range });
+    log.warn({ reason: "invalid_range", range }, "Invalid range header");
     return new Response("Invalid Range", { status: 416 });
   }
 
@@ -100,12 +99,10 @@ export async function GET(
   const end = match[2] ? parseInt(match[2], 10) : fileSize - 1;
 
   if (start >= fileSize) {
-    console.warn("[storage-api]", {
-      requestId,
-      reason: "range_not_satisfiable",
-      start,
-      fileSize,
-    });
+    log.warn(
+      { reason: "range_not_satisfiable", start, fileSize },
+      "Range not satisfiable",
+    );
 
     return new Response("Range Not Satisfiable", {
       status: 416,

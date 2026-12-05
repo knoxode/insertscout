@@ -17,6 +17,7 @@ COPY apps/worker apps/worker
 COPY apps/web/package.json apps/web/package.json
 COPY packages/core packages/core
 COPY packages/db packages/db
+COPY packages/logger packages/logger
 COPY packages/storage packages/storage
 COPY packages/queue packages/queue
 
@@ -26,6 +27,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 RUN bun run --filter @insertscout/db build \
  && bun run --filter @insertscout/storage build \
  && bun run --filter @insertscout/queue build \
+ && bun run --filter @insertscout/logger build \
  && bun run --filter @insertscout/core build \
  && bun run --filter @insertscout/worker build
 
@@ -39,6 +41,7 @@ COPY apps/worker/package.json apps/worker/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/core/package.json packages/core/package.json
 COPY packages/db/package.json packages/db/package.json
+COPY packages/logger/package.json packages/logger/package.json
 COPY packages/storage/package.json packages/storage/package.json
 COPY packages/queue/package.json packages/queue/package.json
 
@@ -86,6 +89,7 @@ COPY --from=prod-deps /repo/ ./
 COPY --from=builder /repo/apps/worker/dist ./apps/worker/dist
 COPY --from=builder /repo/packages/core/dist ./packages/core/dist
 COPY --from=builder /repo/packages/db/dist ./packages/db/dist
+COPY --from=builder /repo/packages/logger/dist ./packages/logger/dist
 COPY --from=builder /repo/packages/storage/dist ./packages/storage/dist
 COPY --from=builder /repo/packages/queue/dist ./packages/queue/dist
 

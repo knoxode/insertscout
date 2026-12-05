@@ -10,4 +10,7 @@ export default defineConfig({
   clean: true,
   dts: false,
   noExternal: [/^@insertscout\//],
+  // Pino's pretty transport spawns a worker thread and must resolve its own
+  // files from node_modules, so it cannot be bundled into the worker.
+  external: ["pino", "pino-pretty"],
 });

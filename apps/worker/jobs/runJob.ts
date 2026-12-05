@@ -1,17 +1,8 @@
 import { handlers, getHandler } from "./registry";
 import type { JobName } from "@insertscout/core/jobs/types";
 import type { Job } from "bullmq";
-
-function serializeError(err: unknown) {
-  if (err instanceof Error) {
-    return {
-      message: err.message,
-      stack: err.stack,
-      name: err.name,
-    };
-  }
-  return { value: String(err) };
-}
+import { serializeError } from "@insertscout/logger";
+import { logger } from "../worker/logger";
 
 function isJobName(name: string): name is JobName {
   return name in handlers;
@@ -33,18 +24,17 @@ export default async function runJob({
 
   const jobName = jobNameRaw; // now properly typed
   const handler = getHandler(jobName);
+  const log = logger.child({ jobName, jobId, workerId });
 
   const startTime = Date.now();
 
-  console.log(JSON.stringify({
-    level: "info",
-    event: "job.start",
-    jobName,
-    jobId,
-    workerId,
-    attempt: bullJob.attemptsMade,
-    timestamp: new Date().toISOString(),
-  }));
+  log.info(
+    {
+      event: "job.start",
+      attempt: bullJob.attemptsMade,
+    },
+    "Job started",
+  );
 
   try {
     const result = await handler({
@@ -53,33 +43,25 @@ export default async function runJob({
       payload: bullJob.data,
     });
 
-    const durationMs = Date.now() - startTime;
-
-    console.log(JSON.stringify({
-      level: "info",
-      event: "job.success",
-      jobName,
-      jobId,
-      workerId,
-      durationMs,
-      result, // ← important addition
-      timestamp: new Date().toISOString(),
-    }));
+    log.info(
+      {
+        event: "job.success",
+        durationMs: Date.now() - startTime,
+        result,
+      },
+      "Job succeeded",
+    );
 
     return result;
   } catch (error) {
-    const durationMs = Date.now() - startTime;
-
-    console.error(JSON.stringify({
-      level: "error",
-      event: "job.failure",
-      jobName,
-      jobId,
-      workerId,
-      durationMs,
-      error: serializeError(error),
-      timestamp: new Date().toISOString(),
-    }));
+    log.error(
+      {
+        event: "job.failure",
+        durationMs: Date.now() - startTime,
+        err: serializeError(error),
+      },
+      "Job failed",
+    );
 
     throw error;
   }

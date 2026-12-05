@@ -1,14 +1,19 @@
 import { spawn } from "child_process";
 import fs from "fs";
+import { serializeError } from "@insertscout/logger";
+import { logger } from "../../worker/logger";
 
 export async function compressGzip(localPath: string, gzPath: string) {
   try {
     await spawnWithOutput("bgzip", ["-c", localPath], gzPath);
-    console.info("[compress] bgzip successful");
+    logger.info("Compressed with bgzip");
   } catch (err) {
-    console.warn("[compress] bgzip failed, falling back to gzip", err);
+    logger.warn(
+      { err: serializeError(err) },
+      "bgzip failed; falling back to gzip",
+    );
     await spawnWithOutput("gzip", ["-c", localPath], gzPath);
-    console.info("[compress] gzip fallback successful");
+    logger.info("Compressed with gzip fallback");
   }
 }
 
@@ -28,7 +33,10 @@ function spawnWithOutput(
     p.stderr?.on("data", (d) => {
       const s = d.toString();
       stderr += s;
-      console.error(`[${command} stderr]`, s.trim());
+      logger.error(
+        { command, stderr: s.trim() },
+        "Compression command wrote to stderr",
+      );
     });
 
     p.on("error", (err) => reject(err));

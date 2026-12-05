@@ -16,10 +16,7 @@ check_var DATABASE_URL
 check_var PUBLIC_API_BASE
 check_var BETTER_AUTH_URL
 check_var BETTER_AUTH_SECRET
-check_var GOOGLE_CLIENT_ID
-check_var GOOGLE_CLIENT_SECRET
-check_var GITHUB_CLIENT_ID
-check_var GITHUB_CLIENT_SECRET
+# Social providers are optional; the app falls back to email/password.
 check_var REDIS_HOST
 check_var REDIS_PORT
 check_var REDIS_PASSWORD

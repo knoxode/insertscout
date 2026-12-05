@@ -1,23 +1,21 @@
 import { spawn } from "child_process";
+import { serializeError } from "@insertscout/logger";
+import { logger } from "../../worker/logger";
 
 export async function runTabix(gzPath: string, format: string) {
   const preset = format === "BED" ? "bed" : "gff";
 
-  console.info("[tabix] starting", {
-    gzPath,
-    format,
-    preset,
-  });
+  logger.info({ gzPath, format, preset }, "Starting tabix");
 
   return new Promise<void>((resolve, reject) => {
     const p = spawn("tabix", ["-p", preset, gzPath], {
       stdio: ["ignore", "pipe", "pipe"],
     });
 
-    console.info("[tabix] spawned process", {
-      pid: p.pid,
-      command: `tabix -p ${preset} ${gzPath}`,
-    });
+    logger.debug(
+      { pid: p.pid, command: `tabix -p ${preset} ${gzPath}` },
+      "Spawned tabix",
+    );
 
     let stderr = "";
     let stdout = "";
@@ -25,25 +23,22 @@ export async function runTabix(gzPath: string, format: string) {
     p.stdout?.on("data", (d) => {
       const s = d.toString();
       stdout += s;
-      console.info("[tabix stdout]", s.trim());
+      logger.debug({ stdout: s.trim() }, "tabix stdout");
     });
 
     p.stderr?.on("data", (d) => {
       const s = d.toString();
       stderr += s;
-      console.error("[tabix stderr]", s.trim());
+      logger.error({ stderr: s.trim() }, "tabix stderr");
     });
 
     p.on("error", (err) => {
-      console.error("[tabix] spawn error", err);
+      logger.error({ err: serializeError(err) }, "tabix spawn error");
       reject(err);
     });
 
     p.on("close", (code, signal) => {
-      console.info("[tabix] process closed", {
-        code,
-        signal,
-      });
+      logger.debug({ code, signal }, "tabix process closed");
 
       if (code === 0) {
         resolve();

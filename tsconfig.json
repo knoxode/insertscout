@@ -5,6 +5,7 @@
     { "path": "packages/db" },
     { "path": "packages/storage" },
     { "path": "packages/queue" },
+    { "path": "packages/logger" },
     { "path": "apps/worker" },
     { "path": "apps/web" }
   ]

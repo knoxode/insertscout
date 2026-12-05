@@ -1,5 +1,6 @@
 import type { AlignmentSegment, ClassifiedRead, Breakpoint, CollapsedBreakpoint } from "./types";
 import { collapseBreakpoints } from "./collapseBreakpoints";
+import { logger } from "../../../worker/logger";
 
 export function identInsertLoc(
   readMap: Map<string, AlignmentSegment[]>,
@@ -69,16 +70,11 @@ export function identInsertLoc(
     }
   }
 
-  console.log("IDENTIFIED INSERTION LOCATIONS (raw):");
-  console.log("");
-  console.log(breakpoints);
+  logger.debug({ breakpoints }, "Identified insertion locations (raw)");
 
   const collapsed = collapseBreakpoints(breakpoints, maxMergeDistance);
 
-  console.log("");
-  console.log("IDENTIFIED INSERTION LOCATIONS (collapsed):");
-  console.log("");
-  console.log(collapsed);
+  logger.debug({ collapsed }, "Identified insertion locations (collapsed)");
 
   return collapsed;
 }
