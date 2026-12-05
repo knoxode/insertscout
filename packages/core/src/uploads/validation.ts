@@ -1,5 +1,6 @@
 import getHumanReadableFileSize from "../helpers/fileSize";
 import { createHash } from "crypto";
+import { gunzipSync } from "node:zlib";
 import type { FileUploadValidationOptions, ValidatedUploadFile } from "./types";
 
 export class FileUploadValidationError extends Error {
@@ -16,6 +17,8 @@ export const DEFAULT_OPTIONS: Required<FileUploadValidationOptions> = {
   maxFiles: 20,
   maxFileSizeBytes: 2 * 1024 * 1024 * 1024, // 2 gigabytes
   allowedExtensions: [".fastq", ".fastq.gz", ".fq", ".fq.gz"],
+  fasta: false,
+  singleFasta: false,
 };
 
 export const SAMPLE_UPLOAD_OPTIONS: Required<FileUploadValidationOptions> = {
@@ -25,13 +28,25 @@ export const SAMPLE_UPLOAD_OPTIONS: Required<FileUploadValidationOptions> = {
 export const GENOME_UPLOAD_OPTIONS: Required<FileUploadValidationOptions> = {
   maxFiles: 1,
   maxFileSizeBytes: 1 * 1024 * 1024 * 1024, // 1 gigabyte
-  allowedExtensions: [".fa", ".fasta", ".fa.gz", ".fna", ".fna.gz", ".fa.gz"],
+  allowedExtensions: [".fa", ".fasta", ".fa.gz", ".fasta.gz", ".fna", ".fna.gz"],
+  fasta: true,
+  singleFasta: false,
+};
+
+export const TDNA_UPLOAD_OPTIONS: Required<FileUploadValidationOptions> = {
+  maxFiles: 1,
+  maxFileSizeBytes: 100 * 1024 * 1024, // 100 megabytes
+  allowedExtensions: [".fa", ".fasta", ".fa.gz", ".fasta.gz", ".fna", ".fna.gz"],
+  fasta: true,
+  singleFasta: true,
 };
 
 export const ANNOTATION_UPLOAD_OPTIONS: Required<FileUploadValidationOptions> = {
   maxFiles: 5,
   maxFileSizeBytes: 1 * 1024 * 1024 * 1024, // 1 gigabyte
   allowedExtensions: [".gff", ".gtf", ".gff3"],
+  fasta: false,
+  singleFasta: false,
 };
 
 /* ========== helpers ========== */
@@ -39,7 +54,15 @@ function detectExtension(filename: string): string {
   const lower = filename.toLowerCase().trim();
 
   // Common multi-dot suffixes we want to preserve
-  const doubles = [".fastq.gz", ".fq.gz", ".fa.gz", ".fna.gz", ".tar.gz", ".bed.gz"];
+  const doubles = [
+    ".fastq.gz",
+    ".fq.gz",
+    ".fa.gz",
+    ".fasta.gz",
+    ".fna.gz",
+    ".tar.gz",
+    ".bed.gz",
+  ];
   for (const d of doubles) {
     if (lower.endsWith(d)) return d;
   }
@@ -47,6 +70,66 @@ function detectExtension(filename: string): string {
   const parts = lower.split(".");
   if (parts.length < 2) return "";
   return "." + parts.pop();
+}
+
+async function validateFastaContent(
+  file: File,
+  singleFasta: boolean,
+): Promise<void> {
+  const name = file.name;
+  const isGzip = name.toLowerCase().endsWith(".gz");
+  const prefix = new Uint8Array(await file.slice(0, 16 * 1024).arrayBuffer());
+
+  if (isGzip) {
+    if (prefix[0] !== 0x1f || prefix[1] !== 0x8b) {
+      throw new FileUploadValidationError(
+        `File "${name}" is not a valid gzip FASTA.`,
+      );
+    }
+
+    if (singleFasta) {
+      const text = gunzipSync(Buffer.from(await file.arrayBuffer())).toString(
+        "utf8",
+      );
+      const headerCount = countFastaHeaders(text);
+      if (headerCount !== 1) {
+        throw new FileUploadValidationError(
+          `T-DNA FASTA must contain exactly one sequence (found ${headerCount}).`,
+        );
+      }
+    }
+
+    return;
+  }
+
+  if (prefix.includes(0)) {
+    throw new FileUploadValidationError(
+      `File "${name}" looks binary, not FASTA.`,
+    );
+  }
+
+  const text = new TextDecoder().decode(prefix);
+  if (text.trimStart()[0] !== ">") {
+    throw new FileUploadValidationError(
+      `File "${name}" is not a FASTA file (missing '>').`,
+    );
+  }
+
+  if (singleFasta) {
+    const fullText = await file.text();
+    const headerCount = countFastaHeaders(fullText);
+    if (headerCount !== 1) {
+      throw new FileUploadValidationError(
+        `T-DNA FASTA must contain exactly one sequence (found ${headerCount}).`,
+      );
+    }
+  }
+}
+
+function countFastaHeaders(text: string): number {
+  return text
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith(">")).length;
 }
 
 async function computeSHA256(file: File): Promise<string> {
@@ -114,6 +197,10 @@ export async function validateFileUploadBase(
       throw new FileUploadValidationError(`File "${f.name}" has unsupported extension "${ext}".`);
     }
 
+    if (config.fasta) {
+      await validateFastaContent(f, config.singleFasta);
+    }
+
     let checksum: string;
     try {
       checksum = await computeSHA256(f);
@@ -147,6 +234,15 @@ export async function validateGenomeUpload(files: File[], options?: Partial<File
   const validated = await validateFileUploadBase(files, merged);
   if (validated.length !== 1) {
     throw new FileUploadValidationError("Genome uploads must contain exactly one FASTA file (or a single archive).");
+  }
+  return validated;
+}
+
+export async function validateTdnaUpload(files: File[], options?: Partial<FileUploadValidationOptions>) {
+  const merged = { ...TDNA_UPLOAD_OPTIONS, ...(options ?? {}) };
+  const validated = await validateFileUploadBase(files, merged);
+  if (validated.length !== 1) {
+    throw new FileUploadValidationError("T-DNA uploads must contain exactly one FASTA file.");
   }
   return validated;
 }

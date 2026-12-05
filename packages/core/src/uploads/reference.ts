@@ -1,4 +1,8 @@
-import { validateGenomeUpload, validateAnnotationUploads } from "./validation";
+import {
+  validateGenomeUpload,
+  validateAnnotationUploads,
+  validateTdnaUpload,
+} from "./validation";
 import { finalizeReferenceUpload, updateAfterReferenceUploadStoreDB } from "@insertscout/db/operations/uploads";
 import { jobQueue } from "@insertscout/queue";
 import { storageProvider, type UploadType, type StoreFileResult } from "@insertscout/storage";
@@ -27,7 +31,9 @@ export async function uploadReference(
   const validator =
     type === "GENOME_ANNOTATION"
       ? validateAnnotationUploads
-      : validateGenomeUpload;
+      : type === "TDNA_FASTA"
+        ? validateTdnaUpload
+        : validateGenomeUpload;
   const validatedFiles = await validator(files);
 
   for (const validatedFile of validatedFiles) {

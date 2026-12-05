@@ -18,6 +18,8 @@ export type FileUploadValidationOptions = {
   maxFiles?: number;
   maxFileSizeBytes?: number;
   allowedExtensions?: string[]; // Normalized with leading dot and lowercased
+  fasta?: boolean;
+  singleFasta?: boolean;
 };
 
 export type BaseUploadConfig = {

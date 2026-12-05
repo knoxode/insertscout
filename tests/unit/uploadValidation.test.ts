@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 
 import {
   FileUploadValidationError,
   validateGenomeUpload,
   validateSampleUploads,
+  validateTdnaUpload,
 } from "../../packages/core/src/uploads/validation";
 
 function file(name: string, contents = "ACGT", type = "text/plain") {
@@ -64,7 +66,69 @@ describe("validateSampleUploads", () => {
 describe("validateGenomeUpload", () => {
   it("requires exactly one genome file", async () => {
     await expect(
-      validateGenomeUpload([file("a.fa"), file("b.fa")], { maxFiles: 2 }),
+      validateGenomeUpload(
+        [file("a.fa", ">a\nACGT\n"), file("b.fa", ">b\nACGT\n")],
+        { maxFiles: 2 },
+      ),
     ).rejects.toThrow(/exactly one/);
+  });
+
+  it("accepts a multi-record genome FASTA", async () => {
+    const [validated] = await validateGenomeUpload([
+      file("genome.fasta", ">chr1\nACGT\n>chr2\nACGT\n"),
+    ]);
+    expect(validated?.extension).toBe(".fasta");
+  });
+
+  it("rejects binary genome content", async () => {
+    const bytes = new Uint8Array([0x09, 0, 0, 0, 0x53]);
+    await expect(
+      validateGenomeUpload([new File([bytes], "genome.fasta")]),
+    ).rejects.toThrow(/binary/);
+  });
+});
+
+describe("validateTdnaUpload", () => {
+  it("accepts a single-record FASTA", async () => {
+    const [validated] = await validateTdnaUpload([
+      file("plasmid.fasta", ">plasmid\nACGTACGT\n"),
+    ]);
+    expect(validated?.extension).toBe(".fasta");
+  });
+
+  it("rejects multiple FASTA records", async () => {
+    await expect(
+      validateTdnaUpload([
+        file("plasmid.fasta", ">one\nACGT\n>two\nACGT\n"),
+      ]),
+    ).rejects.toThrow(/exactly one sequence/);
+  });
+
+  it("rejects binary content with a .fasta extension", async () => {
+    const bytes = new Uint8Array([0x09, 0, 0, 0, 0x53, 0x6e, 0x61, 0x70]);
+    await expect(
+      validateTdnaUpload([new File([bytes], "plasmid.fasta")]),
+    ).rejects.toThrow(/binary/);
+  });
+
+  it("rejects text that is not FASTA", async () => {
+    await expect(
+      validateTdnaUpload([file("plasmid.fasta", "ACGTACGT\n")]),
+    ).rejects.toThrow(/missing '>'/);
+  });
+
+  it("accepts a gzipped single-record FASTA", async () => {
+    const gz = gzipSync(Buffer.from(">plasmid\nACGTACGT\n"));
+    const [validated] = await validateTdnaUpload([
+      new File([gz], "plasmid.fasta.gz"),
+    ]);
+    expect(validated?.extension).toBe(".fasta.gz");
+  });
+
+  it("rejects a gzipped multi-record FASTA", async () => {
+    const gz = gzipSync(Buffer.from(">one\nACGT\n>two\nACGT\n"));
+    await expect(
+      validateTdnaUpload([new File([gz], "plasmid.fasta.gz")]),
+    ).rejects.toThrow(/exactly one sequence/);
   });
 });
