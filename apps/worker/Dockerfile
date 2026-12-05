@@ -1,4 +1,4 @@
-ARG NODE_VERSION=24.13.0-slim
+ARG NODE_VERSION=24.22.3-slim
 ARG BUN_VERSION=1.4.4
 
 # -----------------------------
