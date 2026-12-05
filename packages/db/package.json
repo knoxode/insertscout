@@ -34,7 +34,8 @@
     "build": "tsc -b",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "db:stamp-baseline": "bun scripts/stamp-baseline.ts"
   },
   "dependencies": {
     "dotenv": "^17.3.1",

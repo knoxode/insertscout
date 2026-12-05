@@ -28,6 +28,7 @@
     "db:push": "bun --env-file=.env run --filter @insertscout/db db:push",
     "db:push:test": "./scripts/push-test-db.sh",
     "db:generate": "bun --env-file=.env run --filter @insertscout/db db:generate",
+    "db:stamp-baseline": "bun --env-file=.env run --filter @insertscout/db db:stamp-baseline",
     "db:seed:dev": "cd apps/web && bun --env-file=../../.env scripts/seed-dev-user.ts",
     "db:seed:dev-data": "cd apps/web && bun --env-file=../../.env scripts/seed-dev-data.ts",
     "build:web": "bun run --filter @insertscout/web build",

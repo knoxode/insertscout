@@ -19,4 +19,8 @@ if [ -z "${DATABASE_URL_TEST:-}" ]; then
   exit 1
 fi
 
-DATABASE_URL="$DATABASE_URL_TEST" bun --no-env-file run --filter @insertscout/db db:push
+echo "Stamping test database baseline (if needed)..."
+DATABASE_URL="$DATABASE_URL_TEST" bun --no-env-file run --filter @insertscout/db db:stamp-baseline
+
+echo "Applying test database migrations..."
+DATABASE_URL="$DATABASE_URL_TEST" bun --no-env-file run --filter @insertscout/db db:migrate

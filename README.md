@@ -103,16 +103,20 @@ bun run dev:services:down   # stop Postgres + Redis
 bun run dev:services:logs   # follow service logs
 
 bun run build               # build packages, web, and worker
-bun run db:push             # apply current schema to the dev database
-bun run db:push:test        # apply current schema to the test database
+bun run db:migrate          # apply Drizzle migrations
+bun run db:stamp-baseline   # mark an existing push-created DB as baselined
+bun run db:push             # apply current schema directly (escape hatch)
+bun run db:push:test        # apply migrations to the test database
 bun run db:generate         # generate a new Drizzle migration
 bun run db:seed:dev         # create the development user
 bun run db:seed:dev-data    # create synthetic demo references and projects
 ```
 
-The repository's Drizzle migration history is currently missing its initial SQL
-file, so the development bootstrap uses `db:push` instead of `db:migrate`. The
-migration baseline will be restored in the repo-cleanup slice.
+The Drizzle history is squashed into `packages/db/drizzle/0000_initial_baseline.sql`.
+Fresh databases are created with `db:migrate`. Databases that were previously
+created with `db:push` can be marked as already baselined with
+`db:stamp-baseline`; `bootstrap-dev.sh` does this automatically before
+migrating.
 
 The development database is `insertscout`; the automated-test database is
 `insertscout_test`. Both live in the Postgres container from

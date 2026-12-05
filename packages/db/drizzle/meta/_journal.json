@@ -6,21 +6,7 @@
       "idx": 0,
       "version": "7",
       "when": 1771700028374,
-      "tag": "0000_workable_madame_hydra",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1771700292455,
-      "tag": "0001_wooden_layla_miller",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1771700418705,
-      "tag": "0002_futuristic_george_stacy",
+      "tag": "0000_initial_baseline",
       "breakpoints": true
     }
   ]

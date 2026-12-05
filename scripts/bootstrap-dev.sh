@@ -87,11 +87,11 @@ if ! "${COMPOSE[@]}" exec -T postgres psql -U insertscout -d insertscout -tAc \
   "${COMPOSE[@]}" exec -T postgres createdb -U insertscout insertscout_test
 fi
 
-# NOTE: The repository's Drizzle migration history is currently missing its
-# initial SQL file. Use schema push for a fresh development database until the
-# baseline migration is restored in the repo-cleanup slice.
-echo "Applying development database schema..."
-bun --env-file=.env run db:push
+echo "Stamping existing database baseline (if needed)..."
+bun --env-file=.env run db:stamp-baseline
+
+echo "Applying development database migrations..."
+bun --env-file=.env run db:migrate
 
 echo "Applying test database schema..."
 ./scripts/push-test-db.sh
