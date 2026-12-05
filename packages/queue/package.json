@@ -13,8 +13,7 @@
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --out-dir dist --clean && pnpm run build:types",
-    "build:types": "tsc -p tsconfig.types.json"
+    "build": "tsc -b"
   },
   "dependencies": {
     "bullmq": "5.71.0",
