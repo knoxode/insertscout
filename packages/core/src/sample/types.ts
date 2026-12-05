@@ -1,9 +1,6 @@
-export type SampleUploadStatus =
-  | "UPLOADING"
-  | "READY"
-  | "FAILED"
-  | "DELETING"
-  | "DELETED";
+import type { SampleUploadStatus } from "@insertscout/db/queries/domain";
+
+export type { SampleUploadStatus } from "@insertscout/db/queries/domain";
 
 export type SampleAggregate = {
   id: string;
@@ -11,4 +8,3 @@ export type SampleAggregate = {
   status: SampleUploadStatus;
   deletedAt: Date | null;
 };
-

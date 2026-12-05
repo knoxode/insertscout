@@ -1,5 +1,11 @@
 import type { UploadType } from "@insertscout/storage";
 
+export type {
+  GenomeAnnotationMeta,
+  GenomeFastaMeta,
+  TdnaFastaMeta,
+} from "@insertscout/db/operations/uploads";
+
 export type ValidatedUploadFile = {
   originalName: string;
   extension: string;
@@ -37,23 +43,4 @@ export type BaseUploadConfig = {
   finalize?: (args: { id: string }) => Promise<void>;
 
   revalidate?: string;
-};
-
-
-export type GenomeFastaMeta = {
-  name: string;
-  version?: string;
-  species?: string;
-};
-
-export type TdnaFastaMeta = {
-  name: string;
-  version?: string;
-  // no species
-};
-
-export type GenomeAnnotationMeta = {
-  name: string;
-  version?: string;
-  assemblyId: string;
 };
