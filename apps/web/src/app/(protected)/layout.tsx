@@ -49,7 +49,7 @@ export default async function RootLayout({
       </div>
 
       <div className="relative z-10 flex h-screen">
-        <NavBar userType="admin" />
+        <NavBar userType={user.role === "admin" ? "admin" : "user"} />
 
         <main
           className="

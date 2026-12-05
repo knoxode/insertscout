@@ -31,8 +31,8 @@ import { Button } from "./button";
 import { Input } from "./input";
 
 type DataTableProps<TData> = {
-  title?: string;
-  subtitle?: string;
+  title?: string | undefined;
+  subtitle?: string | undefined;
   headerAction?: React.ReactNode;
   emptyState?: React.ReactNode;
   columns: ColumnDef<TData>[];

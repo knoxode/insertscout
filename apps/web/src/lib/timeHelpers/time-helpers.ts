@@ -1,21 +1,15 @@
-export function formatShortDate(iso?: string | null) {
-  if (!iso) return "—";
-  try {
-    const d = new Date(iso);
-    return d.toLocaleString(undefined, { month: "short", day: "numeric" });
-  } catch {
-    return iso ?? "—";
-  }
+export function formatShortDate(value?: string | Date | null) {
+  if (!value) return "—";
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleString(undefined, { month: "short", day: "numeric" });
 }
 
-export function formatDateTime(iso?: string | null) {
-  if (!iso) return "—";
-  try {
-    const d = new Date(iso);
-    return d.toLocaleString();
-  } catch {
-    return iso ?? "—";
-  }
+export function formatDateTime(value?: string | Date | null) {
+  if (!value) return "—";
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleString();
 }
 
 export function humanizeDuration(seconds?: number | null) {

@@ -10,6 +10,7 @@ type UpsertCredentialUserArgs = {
   passwordHash: string;
   emailVerified?: boolean;
   onboardingCompleted?: boolean;
+  role?: string;
 };
 
 export async function upsertCredentialUserDB({
@@ -18,6 +19,7 @@ export async function upsertCredentialUserDB({
   passwordHash,
   emailVerified = true,
   onboardingCompleted = true,
+  role,
 }: UpsertCredentialUserArgs) {
   const existing = await db.query.user.findFirst({
     where: (u, { eq }) => eq(u.email, email),
@@ -30,6 +32,7 @@ export async function upsertCredentialUserDB({
         name,
         emailVerified,
         onboardingCompleted,
+        ...(role ? { role } : {}),
         updatedAt: new Date(),
       })
       .where(eq(user.id, existing.id));
@@ -66,6 +69,7 @@ export async function upsertCredentialUserDB({
       email,
       emailVerified,
       onboardingCompleted,
+      ...(role ? { role } : {}),
     });
 
     await tx.insert(account).values({

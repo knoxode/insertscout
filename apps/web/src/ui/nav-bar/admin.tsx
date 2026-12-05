@@ -9,6 +9,8 @@ import {
   ChartBarIcon,
   InboxArrowDownIcon,
   HomeModernIcon,
+  QueueListIcon,
+  UsersIcon,
 } from "@heroicons/react/24/outline";
 
 const sections = [
@@ -16,6 +18,8 @@ const sections = [
     title: "Admin Tools",
     links: [
       { name: "Dashboard", href: "/admin/dashboard", icon: HomeModernIcon },
+      { name: "Users", href: "/admin/users", icon: UsersIcon },
+      { name: "Job Runs", href: "/admin/runs", icon: QueueListIcon },
       {
         name: "Send Email Test",
         href: "/admin/send-email-test",
