@@ -144,6 +144,41 @@ export async function findSimpleReference(
   return result;
 }
 
+/**
+ * Resolve a stored reference path (FASTA or FAI) to an assembly the requesting
+ * user is allowed to read. Global assemblies are readable by everyone; private
+ * assemblies are only readable by their owner.
+ */
+export async function findReferenceAssemblyByPathUserValidated(
+  storedPath: string,
+  userId: string
+) {
+  const [result] = await db
+    .select({
+      id: genomeAssemblies.id,
+      fastaPath: genomeAssemblies.fastaPath,
+      indexPath: genomeAssemblies.indexPath,
+      ownerUserId: genomeAssemblies.ownerUserId,
+      scope: genomeAssemblies.scope,
+    })
+    .from(genomeAssemblies)
+    .where(
+      and(
+        or(
+          eq(genomeAssemblies.fastaPath, storedPath),
+          eq(genomeAssemblies.indexPath, storedPath)
+        ),
+        or(
+          eq(genomeAssemblies.ownerUserId, userId),
+          eq(genomeAssemblies.scope, "GLOBAL")
+        )
+      )
+    )
+    .limit(1);
+
+  return result;
+}
+
 
 export async function findSimpleReferenceUserValidated(
   genomeAssemblyId: string,

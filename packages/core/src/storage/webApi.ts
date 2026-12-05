@@ -1,6 +1,11 @@
 import { storageProvider } from "@insertscout/storage";
 import { findSingleArtifactUserValidated } from "@insertscout/db/queries/domain";
-import { findCombinedReferenceUserValidated, findCombinedReferenceIndexUserValidated } from "@insertscout/db/queries/primitives";
+import {
+  findCombinedReferenceUserValidated,
+  findCombinedReferenceIndexUserValidated,
+  findReferenceAssemblyByPathUserValidated,
+  findReferenceAnnotationByPathUserValidated,
+} from "@insertscout/db/queries/primitives";
 
 export type FileRetrieveFailureReason =
   | "NOT_FOUND"
@@ -40,20 +45,60 @@ export async function apiFileRetrieve(
       return { ok: true, absolutePath: absolute };
     }
 
-    if (incomingRelativePath.startsWith("reference_annotations/")) {
-      const absolutePath = storageProvider.getLocalPath(
-        incomingRelativePath
+    if (
+      incomingRelativePath.startsWith("reference_assemblies/") ||
+      incomingRelativePath.startsWith("tdna_constructs/")
+    ) {
+      const assembly = await findReferenceAssemblyByPathUserValidated(
+        incomingRelativePath,
+        userId
       );
 
-      if (!absolutePath) {
+      if (!assembly) {
         return {
           ok: false,
           reason: "NOT_FOUND",
-          message: "No reference annotation matched path.",
+          message: "No reference assembly matched path or access was denied.",
         };
       }
 
-      return { ok: true, absolutePath };
+      const validatedPath =
+        assembly.fastaPath === incomingRelativePath
+          ? assembly.fastaPath
+          : assembly.indexPath;
+
+      if (!validatedPath) {
+        return {
+          ok: false,
+          reason: "NOT_FOUND",
+          message: "No reference assembly index matched path.",
+        };
+      }
+
+      return {
+        ok: true,
+        absolutePath: storageProvider.getLocalPath(validatedPath),
+      };
+    }
+
+    if (incomingRelativePath.startsWith("reference_annotations/")) {
+      const annotation = await findReferenceAnnotationByPathUserValidated(
+        incomingRelativePath,
+        userId
+      );
+
+      if (!annotation) {
+        return {
+          ok: false,
+          reason: "NOT_FOUND",
+          message: "No reference annotation matched path or access was denied.",
+        };
+      }
+
+      return {
+        ok: true,
+        absolutePath: storageProvider.getLocalPath(incomingRelativePath),
+      };
     }
 
     if (incomingRelativePath.startsWith("combined_references/")) {
