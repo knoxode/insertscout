@@ -9,6 +9,7 @@ import { classifyReadsBorderMode } from "./classifyReadsBorderMode";
 import type { ExtractOpts } from "../types";
 import type { RunInsertionPipelineParams, RunInsertionPipelineResult } from "./types";
 import { identInsertLoc } from "./identifyInsertionLoc";
+import { rescueClippedFlanks } from "./rescueClippedFlanks";
 import { logger } from "../../../worker/logger";
 
 
@@ -165,12 +166,40 @@ export async function runInsertionPipeline({
   }
 
   // ----------------------------------------------------
-  // 5️⃣ Identify insertion loci (shared logic)
+  // 5️⃣ Rescue short genomic flanks from soft clips
   // ----------------------------------------------------
+  // TAIL-PCR products are often <200 bp, so the genomic side can be too
+  // short for the primary alignment to emit a second segment.
+  let rescuedReadIds: string[] = [];
+
+  if (mode === "plasmid_assembly" && plasmidMetadata) {
+    const rescue = await rescueClippedFlanks({
+      readMap,
+      classifiedReads,
+      referencePath,
+      workspacePath,
+      threads,
+      cassetteLength: plasmidMetadata.cassetteLength,
+      policy: {
+        minClipLength: Number(
+          process.env.CLIP_RESCUE_MIN_LENGTH ?? 20,
+        ),
+      },
+    });
+    rescuedReadIds = rescue.rescuedReadIds;
+  }
+
+  // ----------------------------------------------------
+  // 6️⃣ Identify insertion loci (shared logic)
+  // ----------------------------------------------------
+
+  const minSupport = Number(process.env.INSERTION_MIN_SUPPORT ?? 2);
 
   const insertionLoci = identInsertLoc(
     readMap,
-    classifiedReads
+    classifiedReads,
+    50,
+    minSupport,
   );
 
   // ----------------------------------------------------
@@ -203,6 +232,7 @@ export async function runInsertionPipeline({
     plasmidMappedReads,
     genomeMappedReads,
     chimericReads,
+    rescuedReads: rescuedReadIds.length,
   };
 
   // ----------------------------------------------------

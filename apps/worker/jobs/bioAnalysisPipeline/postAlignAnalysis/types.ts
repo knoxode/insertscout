@@ -95,6 +95,8 @@ export interface ReadDiagnostics {
   genomeMappedReads: number;
   /** Reads with alignments to both the plasmid and the genome. */
   chimericReads: number;
+  /** Reads promoted from a soft-clipped flank by the rescue pass. */
+  rescuedReads: number;
 }
 
 export interface RunInsertionPipelineResult {
@@ -111,11 +113,14 @@ export interface RunInsertionPipelineResult {
   insertionLoci: CollapsedBreakpoint[];
 }
 
+export type InsertionLocusKind = "cassette" | "backbone";
+
 export interface Breakpoint {
   readId: string;
   chr: string;
   position: number;
   strand: "+" | "-";
+  kind: InsertionLocusKind;
 }
 
 // This is meant to be the final representation of an insertion that was detected - it incorporates

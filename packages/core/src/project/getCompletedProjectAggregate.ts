@@ -316,7 +316,14 @@ export async function getCompletedProjectAggregate(
           ? ((insertionData as any).insertions as InsertionLocus[])
           : [];
 
-      const insertionCount = insertions.length;
+      // Only cassette junctions with at least the minimum read support count
+      // as insertions. Backbone junctions are reported separately, and
+      // single-read calls stay in the list as low-confidence candidates.
+      const insertionCount = insertions.filter(
+        (locus) =>
+          (locus.kind ?? "cassette") !== "backbone" &&
+          (locus.confidence ?? "high") === "high",
+      ).length;
       const manifest = mapArtifactRowToDTO(manifestRow);
 
       const sampleDto = {

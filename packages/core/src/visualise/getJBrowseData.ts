@@ -69,8 +69,16 @@ export default async function getJBrowseData(
   let initialLocus: string;
 
   if (Array.isArray(lociData) && lociData.length > 0) {
-    const first = lociData[0]
-    initialLocus = `${first.chr}:${Math.max(0, first.position - padding)}-${first.position + padding}`
+    // Prefer a supported cassette junction over backbone/low-confidence
+    // calls when choosing where to open the viewer.
+    const preferred =
+      lociData.find(
+        (l) => (l.kind ?? "cassette") === "cassette" && (l.confidence ?? "high") === "high",
+      ) ??
+      lociData.find((l) => (l.kind ?? "cassette") === "cassette") ??
+      lociData[0];
+
+    initialLocus = `${preferred.chr}:${Math.max(0, preferred.position - padding)}-${preferred.position + padding}`
   } else {
     const firstContig = await readFirstContigName(faiPath);
     initialLocus = `${firstContig}:1-10000`;

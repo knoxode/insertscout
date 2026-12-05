@@ -133,10 +133,27 @@ export default function JBrowseCard({
           <ul className="space-y-1 mb-3">
             {allLoci.map((locus) => (
               <li
-                key={`${locus.chr}-${locus.position}`}
-                className="font-mono text-green-400"
+                key={`${locus.chr}-${locus.position}-${locus.kind ?? "cassette"}`}
+                className={
+                  locus.kind === "backbone"
+                    ? "font-mono text-amber-300"
+                    : "font-mono text-green-400"
+                }
               >
-                {locus.chr}:{locus.position}
+                {locus.chr}:{locus.position}{" "}
+                <span className="text-slate-400">
+                  ({locus.support} read{locus.support === 1 ? "" : "s"})
+                </span>
+                {locus.kind === "backbone" && (
+                  <span className="ml-2 text-xs uppercase tracking-wide">
+                    backbone
+                  </span>
+                )}
+                {locus.confidence === "low" && (
+                  <span className="ml-2 text-xs uppercase tracking-wide text-slate-500">
+                    low-confidence
+                  </span>
+                )}
               </li>
             ))}
           </ul>

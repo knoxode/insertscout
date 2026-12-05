@@ -1,3 +1,10 @@
+// Biological inference (see docs/insertion-inference.md):
+// - A genome+cassette read is an insertion junction; genome+backbone is
+//   reported separately as aberrant vector integration.
+// - Plasmid-only and genome-only reads are TAIL-PCR artefacts and never
+//   produce loci.
+// - The border motif is not required because T-DNA border deletions are
+//   common; alignment composition is the signal.
 import type { AlignmentSegment } from "./types";
 import type { ExtractOpts, PlasmidStructure } from "../types";
 import { analyzeAlignmentTopology } from "../generalHelpers/readClassification";

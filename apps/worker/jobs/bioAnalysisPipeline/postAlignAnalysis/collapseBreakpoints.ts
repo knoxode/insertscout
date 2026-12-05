@@ -9,10 +9,11 @@ export function collapseBreakpoints(
 ): CollapsedBreakpoint[] {
   if (!raw || raw.length === 0) return [];
 
-  // group by chr::strand
+  // Cassette and backbone junctions are different biological findings even
+  // when they land at the same coordinate, so keep them in separate groups.
   const groups = new Map<string, Breakpoint[]>();
   for (const b of raw) {
-    const key = `${b.chr}::${b.strand}`;
+    const key = `${b.chr}::${b.strand}::${b.kind}`;
     const arr = groups.get(key) ?? [];
     arr.push(b);
     groups.set(key, arr);
@@ -34,6 +35,7 @@ export function collapseBreakpoints(
       if (cluster.length === 0) return;
       const chr = cluster[0]!.chr;
       const strand = cluster[0]!.strand as "+" | "-";
+      const kind = cluster[0]!.kind;
       const positions = cluster.map((c) => c.position).sort((a, b) => a - b);
 
       // median representative
@@ -59,7 +61,8 @@ export function collapseBreakpoints(
         position: rep,
         positions,
         supportingReads,
-        support: supportingReads.length
+        support: supportingReads.length,
+        kind,
       });
 
       cluster = [];

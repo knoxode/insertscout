@@ -87,6 +87,22 @@ export default function CompletedSamplesSection({ data }: Props) {
                 >
                   ({ins.support})
                 </span>
+                {ins.kind === "backbone" && (
+                  <span
+                    className="ml-1 text-amber-400"
+                    title="Junction is outside the T-DNA borders (vector backbone), not a cassette insertion"
+                  >
+                    backbone
+                  </span>
+                )}
+                {ins.confidence === "low" && (
+                  <span
+                    className="ml-1 text-neutral-500"
+                    title="Single-read call; confirm before treating it as an insertion"
+                  >
+                    low-confidence
+                  </span>
+                )}
               </div>
             ))}
 

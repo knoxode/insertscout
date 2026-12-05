@@ -15,6 +15,7 @@ genome-browser visualisation.
 | `packages/storage` | Local/S3-compatible file storage |
 | `packages/queue` | BullMQ queues and Redis connection |
 | `tests` | Integration test data and helpers |
+| `docs` | Design notes, including [insertion inference](docs/insertion-inference.md) |
 
 The project uses **Bun** for package management and local dev scripts, with
 **Node.js 24** as the production runtime for the web app and worker.
