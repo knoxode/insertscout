@@ -1,5 +1,5 @@
 import type { StorageProvider } from "@insertscout/storage";
-import { CollapsedBreakpoint, RunInsertionPipelineResult } from "./postAlignAnalysis/types";
+import type { CollapsedBreakpoint, RunInsertionPipelineResult } from "./postAlignAnalysis/types";
 
 export interface PlasmidStructure {
   cassetteStart: number;   // typically 0 after rotation

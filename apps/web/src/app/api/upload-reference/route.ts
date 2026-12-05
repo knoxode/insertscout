@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import type { GenomeFastaMeta, TdnaFastaMeta, GenomeAnnotationMeta } from "@insertscout/core/uploads/types";
 import type { ReferenceUploadType } from "@insertscout/db/operations/uploads";
 import { findSimpleReferenceUserValidated } from "@insertscout/db/queries/primitives";

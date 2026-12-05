@@ -25,7 +25,7 @@ export default async function JobsPage({
     redirect("/auth/login");
   };
 
-  const user = await getCurrentUserCore(session!.user.id);
+  const user = await getCurrentUserCore(session.user.id);
   if (!user) throw new Error("Unauthorized");
 
   const page = Number(searchParams.page ?? 1);

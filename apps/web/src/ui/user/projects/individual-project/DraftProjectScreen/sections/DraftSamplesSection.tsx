@@ -1,6 +1,6 @@
 "use client";
 
-import { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
 import { ConfirmDeleteButton } from "@/ui/user/delete-button";

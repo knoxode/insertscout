@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { findProjectOwnedByUser } from "@insertscout/db/queries/primitives";
 import { serializeError } from "@insertscout/logger";
 import { logger } from "@/lib/logger";

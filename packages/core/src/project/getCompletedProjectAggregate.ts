@@ -2,7 +2,7 @@ import { findJobsWithSamples } from "@insertscout/db/queries/domain";
 import { findProjectOwnedByUser, findCombinedReference, findGenomeAssemblyById, findArtifactsByRunIds, findJobRunsByJobIds } from "@insertscout/db/queries/primitives";
 import { storageProvider } from "@insertscout/storage";
 import { selectLatestSuccessfulRuns } from "@insertscout/core/jobs/selectLatestSuccessfulRuns";
-import { InsertionLocus } from "../analysis/insertion";
+import type { InsertionLocus } from "../analysis/insertion";
 import type { ProjectBase } from "./types";
 
 /* =========================

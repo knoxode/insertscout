@@ -1,4 +1,4 @@
-import { referenceUploads } from "./../../schema";
+import type { referenceUploads } from "./../../schema";
 
 export type GenomeFastaFinalizeArgs = {
   type: "GENOME_FASTA";

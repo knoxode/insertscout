@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CompletedProjectDTO } from '@insertscout/core/project/getCompletedProjectAggregate';
+import type { CompletedProjectDTO } from '@insertscout/core/project/getCompletedProjectAggregate';
 import type { Config } from '@/ui/user/projects/visualise/types';
 import { buildJBrowseConfig } from '@/lib/services/buildJBrowseConfig';
 import JBrowseCard from '@/ui/user/projects/visualise/JbrowseCard';

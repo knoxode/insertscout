@@ -1,4 +1,6 @@
-import { projects, sampleUploads } from "../../schema";
+import type { projects, sampleUploads } from "../../schema";
+
+export type ProjectStatus = typeof projects.$inferSelect["status"];
 
 export type ProjectConfiguration = {
   genomeAssemblyId: string | null;

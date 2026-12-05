@@ -12,7 +12,7 @@ const service = process.env.SERVICE_NAME;
  * Values that must never reach the log sink. Pino redacts by path, so both
  * top-level fields and common nested fields are covered.
  */
-const redactPaths = [
+export const redactPaths = [
   "req.headers.authorization",
   "req.headers.cookie",
   "res.headers['set-cookie']",

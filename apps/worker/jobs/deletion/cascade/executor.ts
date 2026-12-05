@@ -1,4 +1,4 @@
-import { CascadeResult } from "@insertscout/core/jobs/types";
+import type { CascadeResult } from "@insertscout/core/jobs/types";
 import type { CascadeNode } from "./graph";
 import { cascadeHandlers } from "./handlers";
 
@@ -17,7 +17,7 @@ export async function cascadeDelete(
   // 1. recurse into children
   const children = await handler.getChildren(id);
 
-  let result: CascadeResult = {
+  const result: CascadeResult = {
     deletedProjects: 0,
     deletedSamples: 0,
     deletedJobs: 0,

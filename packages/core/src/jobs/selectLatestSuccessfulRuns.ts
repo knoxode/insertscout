@@ -1,4 +1,4 @@
-import { JobLike, JobRunLike } from "./types";
+import type { JobLike, JobRunLike } from "./types";
 
 type SuccessfulRun<TRun> = TRun & {
   status: "COMPLETED";

@@ -1,4 +1,4 @@
-import { UploadType } from "@insertscout/storage";
+import type { UploadType } from "@insertscout/storage";
 
 export type ValidatedUploadFile = {
   originalName: string;

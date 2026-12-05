@@ -1,5 +1,5 @@
-import { AlignmentSegment } from "../postAlignAnalysis/types";
-import { ExtractOpts } from "../types";
+import type { AlignmentSegment } from "../postAlignAnalysis/types";
+import type { ExtractOpts } from "../types";
 
 /**
 :* Structural summary of how a read aligns.

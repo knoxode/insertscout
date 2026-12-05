@@ -1,6 +1,6 @@
 import { makeLocalBackend } from "./backend/localBackend";
 import { makeStorageProvider } from "./providers/provider";
-import { StorageProvider } from "./types";
+import type { StorageProvider } from "./types";
 
 // --- types ---
 export type {

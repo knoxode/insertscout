@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/DataTable";
 import Link from "next/link";
 import { ConfirmDeleteButton } from "@/ui/user/delete-button";
-import { CompletedProjectDTO } from "@insertscout/core/project/getCompletedProjectAggregate";
+import type { CompletedProjectDTO } from "@insertscout/core/project/getCompletedProjectAggregate";
 import type { InsertionLocus as CollapsedBreakpoint } from "@insertscout/core/analysis/insertion";
 
 type Props = {

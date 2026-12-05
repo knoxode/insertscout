@@ -1,5 +1,5 @@
 import type { GenomeAssembly } from "@insertscout/db/types";
-import { ExtractOpts } from "../types";
+import type { ExtractOpts } from "../types";
 import type { InsertionLocus } from "@insertscout/core/analysis/insertion";
 
 

@@ -13,7 +13,7 @@ export async function uploadSample(
 ) {
 
   const validatedFiles = await validateSampleUploads(files);
-  let results: { id: string; status: string }[] = [];
+  const results: { id: string; status: string }[] = [];
 
   for (const validatedFile of validatedFiles) {
     const insertRowDBCall = await insertRowPreSampleUploadDB({

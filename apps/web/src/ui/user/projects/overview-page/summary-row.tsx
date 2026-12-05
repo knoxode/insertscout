@@ -1,5 +1,5 @@
 import SummaryCard from "@/ui/user/projects/overview-page/summary-card";
-import { SummaryCardRowProps } from "@insertscout/core/types";
+import type { SummaryCardRowProps } from "@insertscout/core/types";
 
 export default function SummaryCardRow({ data }: SummaryCardRowProps) {
   const cards = [

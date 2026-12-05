@@ -1,6 +1,6 @@
 
 import type { AuthenticatedUser } from "@/ui/user/types";
-import { CompletedProjectDTO } from "@insertscout/core/project/getCompletedProjectAggregate";
+import type { CompletedProjectDTO } from "@insertscout/core/project/getCompletedProjectAggregate";
 
 type Props = {
   data: CompletedProjectDTO;

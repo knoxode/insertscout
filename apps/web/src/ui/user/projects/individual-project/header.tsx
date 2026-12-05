@@ -1,4 +1,3 @@
-import type { DraftProjectDTO } from "@insertscout/core/project/getDraftProjectAggregate";
 import {
   Card,
   CardContent,
@@ -8,7 +7,13 @@ import {
 } from "@/components/ui/card";
 
 type Props = {
-  project: DraftProjectDTO["project"];
+  project: {
+    id: string;
+    name: string;
+    description: string | null;
+    createdAt: Date;
+    status: string;
+  };
 };
 
 function getStatusStyles(status: string) {

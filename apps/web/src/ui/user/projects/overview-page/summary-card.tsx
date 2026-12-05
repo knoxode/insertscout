@@ -1,4 +1,4 @@
-import { SummaryCardInfo } from "@insertscout/core/types";
+import type { SummaryCardInfo } from "@insertscout/core/types";
 export default function SummaryCard(SummaryCardInfo: SummaryCardInfo) {
   return (
     <div className="

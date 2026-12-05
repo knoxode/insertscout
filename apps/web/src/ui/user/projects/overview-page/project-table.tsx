@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { DataTable } from "@/components/ui/DataTable";
 import { projectColumns } from "@/ui/user/projects/overview-page/projects-columns";
-import { ProjectSummary } from "@insertscout/core/types";
+import type { ProjectSummary } from "@insertscout/core/types";
 import { Button } from "@/components/ui/button";
 
 type Props = {

@@ -1,6 +1,6 @@
-import { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
-import { ProjectSummary } from "@insertscout/core/types";
+import type { ProjectSummary } from "@insertscout/core/types";
 import { jobBadgeClass } from "@/lib/overview-helpers/helpers";
 import { formatShortDate } from "@/lib/timeHelpers/time-helpers";
 import { ConfirmDeleteButton } from "../../delete-button";

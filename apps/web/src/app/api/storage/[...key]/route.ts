@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import fs from "node:fs";
 import { Readable } from "node:stream";
 import { stat } from "node:fs/promises";

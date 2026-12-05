@@ -4,18 +4,15 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-if [ ! -f .env ]; then
-  echo "Missing .env. Run ./scripts/bootstrap-dev.sh first." >&2
-  exit 1
+if [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
 fi
 
-set -a
-# shellcheck disable=SC1091
-. ./.env
-set +a
-
 if [ -z "${DATABASE_URL_TEST:-}" ]; then
-  echo "DATABASE_URL_TEST is not set in .env." >&2
+  echo "DATABASE_URL_TEST is not set. Add it to .env or export it." >&2
   exit 1
 fi
 

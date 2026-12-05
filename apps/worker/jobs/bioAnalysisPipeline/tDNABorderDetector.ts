@@ -1,5 +1,5 @@
 import readSingleFastaSequence from "./generalHelpers/readSingleStringFasta";
-import { RotatedPlasmidModel, BorderHit } from "./generalHelpers/plasmidRelatedTypes";
+import type { RotatedPlasmidModel, BorderHit } from "./generalHelpers/plasmidRelatedTypes";
 import { findBorderHits, circularDiff } from "./generalHelpers/plasmidRelatedHelpers";
 import { logger } from "../../worker/logger";
 

@@ -5,10 +5,16 @@ import DraftProjectScreen from "@/ui/user/projects/individual-project/DraftProje
 import RunningProjectScreen from "@/ui/user/projects/individual-project/RunningProjectScreen/RunningProjectScreen";
 import CompletedProjectScreen from "@/ui/user/projects/individual-project/CompletedProjectScreen/CompletedProjectScreen";
 import FailedProjectScreen from "@/ui/user/projects/individual-project/FailedProjectScreen/FailedProjectScreen";
+import type { DraftProjectDTO } from "@insertscout/core/project/getDraftProjectAggregate";
+import type { CompletedProjectDTO } from "@insertscout/core/project/getCompletedProjectAggregate";
 
 type Props = {
   params: Promise<{ id: string }>;
 };
+
+type ProjectPageData =
+  | { kind: "draft"; data: DraftProjectDTO }
+  | { kind: "completed"; data: CompletedProjectDTO };
 
 export default async function ProjectPage({ params }: Props) {
   const [
@@ -34,48 +40,51 @@ export default async function ProjectPage({ params }: Props) {
 
   const projectMeta = await getProjectStatus(projectId, user.id);
 
-  let data: any;
+  let pageData: ProjectPageData;
 
   switch (projectMeta.status) {
     case "DRAFT":
-      data = await getDraftProjectAggregate(projectId, user.id);
-      break;
-
     case "ANALYSIS_RUNNING":
-      data = await getDraftProjectAggregate(projectId, user.id);
-      // or getRunningProjectAggregate if you create one
+      pageData = {
+        kind: "draft",
+        data: await getDraftProjectAggregate(projectId, user.id),
+      };
       break;
 
     case "ANALYSIS_COMPLETE":
-      data = await getCompletedProjectAggregate(projectId, user.id);
-      break;
-
     case "ANALYSIS_FAILED":
-      data = await getCompletedProjectAggregate(projectId, user.id);
+      pageData = {
+        kind: "completed",
+        data: await getCompletedProjectAggregate(projectId, user.id),
+      };
       break;
 
     default:
       throw new Error(`Unhandled project status: ${projectMeta.status}`);
   }
+
   return (
     <div className="space-y-8 font-sans">
-      <ProjectHeader project={data.project} />
-      {/* <ProjectStatusView data={data} user={user} />*/}
-      {data.project.status === "DRAFT" && (
-        <DraftProjectScreen data={data} user={user} />
-      )}
+      <ProjectHeader project={pageData.data.project} />
+      {pageData.kind === "draft" &&
+        pageData.data.project.status === "DRAFT" && (
+          <DraftProjectScreen data={pageData.data} user={user} />
+        )}
 
-      {data.project.status === "ANALYSIS_RUNNING" && (
-        <RunningProjectScreen data={data} user={user} />
-      )}
+      {pageData.kind === "draft" &&
+        pageData.data.project.status === "ANALYSIS_RUNNING" && (
+          <RunningProjectScreen data={pageData.data} user={user} />
+        )}
 
-      {projectMeta.status === "ANALYSIS_COMPLETE" && (
-        <CompletedProjectScreen data={data} user={user} />
-      )}
+      {pageData.kind === "completed" &&
+        projectMeta.status === "ANALYSIS_COMPLETE" && (
+          <CompletedProjectScreen data={pageData.data} user={user} />
+        )}
 
-      {data.project.status === "ANALYSIS_FAILED" && (
-        <FailedProjectScreen data={data} user={user} />
-      )}
+      {pageData.kind === "completed" &&
+        pageData.data.project.status === "ANALYSIS_FAILED" && (
+          <FailedProjectScreen data={pageData.data} user={user} />
+        )}
     </div>
   );
 }

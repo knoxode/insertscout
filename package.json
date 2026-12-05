@@ -33,17 +33,23 @@
     "db:seed:dev-data": "cd apps/web && bun --env-file=../../.env scripts/seed-dev-data.ts",
     "build:web": "bun run --filter @insertscout/web build",
     "build:worker": "bun run --filter @insertscout/worker build",
-    "lint": "bun run --filter '*' lint",
-    "test": "bun run --filter '*' test"
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "typecheck": "tsc -b",
+    "test": "bun test tests/unit",
+    "test:integration": "bun run db:push:test && bun --env-file=.env test tests/integration",
+    "test:bio": "bun test tests/postAlignAnalysis tests/alignment",
+    "test:all": "bun test tests/unit tests/integration"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.2.2",
     "@types/node": "^25.5.0",
+    "@types/pg": "^8.18.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "eslint": "^10.1.0",
+    "pg": "^8.18.0",
+    "pino": "^10.4.0",
     "tailwindcss": "^4.2.2",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.1"
+    "typescript": "^5.9.3"
   }
 }

@@ -1,8 +1,8 @@
-import { db } from "./db";
+import type { db } from "./db";
 import type { PgTransaction } from "drizzle-orm/pg-core";
-import { InferSelectModel, InferInsertModel } from "drizzle-orm";
+import type { InferSelectModel, InferInsertModel } from "drizzle-orm";
 
-import {
+import type {
   genomeAssemblies,
   genomeAnnotations,
   artifactType

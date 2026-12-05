@@ -102,6 +102,7 @@
           packages = with pkgs; [
             nodejs_24
             bun
+            biome
             openssl
             samtools
             bamtools

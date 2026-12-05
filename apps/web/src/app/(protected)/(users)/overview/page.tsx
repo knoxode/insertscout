@@ -42,19 +42,19 @@ export default async function ProjectsPage(props: {
   const page = Math.max(1, Number(params.page) || 1);
   const pageSize = Math.max(1, Number(params.pageSize) || 5);
   const search = params.search ?? "";
-  const { rows: projects, totalCount } = await getUserProjects(user.id, {
+  const { rows: projects } = await getUserProjects(user.id, {
     page,
     pageSize,
     search,
     includeDeleted: false,
   });
-  const firstName = user.name.split(" ")[0];
+  const firstName = user.name.split(" ")[0] ?? "there";
 
   const hasRecentActivity = jobs.length > 0;
 
   return (
     <section className="flex flex-col gap-4 font-sans text-white">
-      <PageBanner firstName={firstName!} />
+      <PageBanner firstName={firstName} />
 
       <SummaryCardRow data={summary} />
       <ProjectsTableClient projects={projects} />

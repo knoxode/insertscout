@@ -1,7 +1,7 @@
 "use client";
 
-import { ColumnDef } from "@tanstack/react-table";
-import { RecentJobRow } from "@insertscout/core/types";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { RecentJobRow } from "@insertscout/core/types";
 import { jobBadgeClass } from "@/lib/overview-helpers/helpers";
 
 import {

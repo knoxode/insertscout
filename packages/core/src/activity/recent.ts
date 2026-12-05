@@ -1,5 +1,5 @@
 import { getRecentJobsRaw } from "@insertscout/db/queries/views";
-import { RecentJobRow } from "../types";
+import type { RecentJobRow } from "../types";
 
 export async function getRecentJobsForUser(
   userId: string,

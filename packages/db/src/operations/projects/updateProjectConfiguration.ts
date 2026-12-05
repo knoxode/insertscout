@@ -5,7 +5,7 @@ import {
   genomeAnnotations,
 } from "../../schema";
 import { eq } from "drizzle-orm";
-import { ProjectConfiguration } from "./types";
+import type { ProjectConfiguration } from "./types";
 
 /* =========================
    Errors

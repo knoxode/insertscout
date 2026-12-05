@@ -1,6 +1,6 @@
-import { AlignmentSegment } from "../postAlignAnalysis/types";
+import type { AlignmentSegment } from "../postAlignAnalysis/types";
 import { reverseComplement } from "../generalHelpers/dnaStringHandlers";
-import { BorderHit, BorderMotif } from "../generalHelpers/plasmidRelatedTypes";
+import type { BorderHit, BorderMotif } from "../generalHelpers/plasmidRelatedTypes";
 import type { PlasmidStructure } from "../types";
 
 

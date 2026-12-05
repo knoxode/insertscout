@@ -1,6 +1,6 @@
-import type { ProjectAggregate } from "packages/db/src/operations/projects/types";
+import type { ProjectAggregate } from "@insertscout/db/queries/domain";
 
-import { SampleSummary, ProjectReadiness } from "./types";
+import type { SampleSummary, ProjectReadiness } from "./types";
 
 export type ProjectReadinessResult = ProjectReadiness & {
   blockingReasons: string[];

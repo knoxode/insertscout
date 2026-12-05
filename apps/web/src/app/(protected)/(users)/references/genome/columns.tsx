@@ -1,6 +1,6 @@
 "use client";
 
-import { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import type { GenomeAssembly } from "@insertscout/db/types";
 import { Badge } from "@/components/ui/badge";
 

@@ -1,12 +1,12 @@
 import path from "path";
 import fs from "fs";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 
-import { runInsertionPipeline } from "server/jobs/bioAnalysisPipeline/postAlignAnalysis/runInsertionPipeline";
+import { runInsertionPipeline } from "../../apps/worker/jobs/bioAnalysisPipeline/postAlignAnalysis/runInsertionPipeline";
 
 describe("Integration – classifyReads on real samples", () => {
 
-  const base = path.resolve(__dirname, "../test-data");
+  const base = path.resolve(import.meta.dir, "../test-data");
   const fastqDir = path.join(base, "input_fastq");
 
   const expectedInsertions: Record<

@@ -1,8 +1,8 @@
 "use client";
 
-import { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
-import { RecentJobRow } from "@insertscout/core/types";
+import type { RecentJobRow } from "@insertscout/core/types";
 
 function formatDuration(seconds: number | null) {
   if (!seconds) return "—";

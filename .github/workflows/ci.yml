@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main, spike/bun]
+  pull_request:
+    branches: [main, spike/bun]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - uses: biomejs/setup-biome@v2
+        with:
+          version: 2.6.8
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Unit tests
+        run: bun run test
+
+      - name: Build
+        run: bun run build
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: insertscout
+          POSTGRES_PASSWORD: insertscout
+          POSTGRES_DB: insertscout
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U insertscout"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://insertscout:insertscout@localhost:5432/insertscout
+      DATABASE_URL_TEST: postgresql://insertscout:insertscout@localhost:5432/insertscout_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Create test database
+        run: |
+          bun -e '
+            import { Client } from "pg";
+            const client = new Client({ connectionString: process.env.DATABASE_URL });
+            await client.connect();
+            await client.query("create database insertscout_test");
+            await client.end();
+          '
+
+      - name: Integration tests
+        run: bun run test:integration

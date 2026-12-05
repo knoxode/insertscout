@@ -4,7 +4,7 @@ import { walkDir } from "../workerHelpers/walkdir";
 import { Readable } from "stream";
 import { stat } from "fs/promises";
 import { classifyArtifact } from "./utils/classifyArtifact";
-import { AnalysisArtifact as PublishedArtifact } from "@insertscout/core/analysis/artifacts";
+import type { AnalysisArtifact as PublishedArtifact } from "@insertscout/core/analysis/artifacts";
 import { logger } from "../../worker/logger";
 export async function publishJobResults({
   storageProvider,

@@ -9,9 +9,5 @@ export default async function DashboardPage() {
   if (!user) {
     redirect("/auth/login");
   }
-  return (
-    <>
-      <div>Admin dashboard.</div>;
-    </>
-  );
+  return <div>Admin dashboard.</div>;
 }
