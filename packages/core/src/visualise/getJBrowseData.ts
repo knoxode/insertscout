@@ -2,6 +2,7 @@ import { resolveFastaUrls } from "./getFasta";
 import { getJBrowseDBData } from "@insertscout/db/queries/domain";
 import { storageProvider } from "@insertscout/storage";
 import type { InsertionLocus } from "../analysis/insertion";
+import { parseInsertionLoci } from "../analysis/runArtifacts";
 import fs from "fs/promises"
 
 export type JBrowseConfigData = {
@@ -63,26 +64,30 @@ export default async function getJBrowseData(
 
   const lociPath = storageProvider.getLocalPath(dbResult.lociPath);
 
-  const lociData = JSON.parse(await fs.readFile(lociPath, "utf-8"));
+  const lociData = parseInsertionLoci(
+    JSON.parse(await fs.readFile(lociPath, "utf-8")),
+  );
 
   const padding = 5000;
   let initialLocus: string;
 
-  if (Array.isArray(lociData) && lociData.length > 0) {
-    // Prefer a supported cassette junction over backbone/low-confidence
-    // calls when choosing where to open the viewer.
-    const preferred =
-      lociData.find(
-        (l) => (l.kind ?? "cassette") === "cassette" && (l.confidence ?? "high") === "high",
-      ) ??
-      lociData.find((l) => (l.kind ?? "cassette") === "cassette") ??
-      lociData[0];
+  // Prefer a supported cassette junction over backbone/low-confidence calls
+  // when choosing where to open the viewer.
+  const preferred =
+    lociData.find(
+      (l) =>
+        (l.kind ?? "cassette") === "cassette" &&
+        (l.confidence ?? "high") === "high",
+    ) ??
+    lociData.find((l) => (l.kind ?? "cassette") === "cassette") ??
+    lociData[0];
 
-    initialLocus = `${preferred.chr}:${Math.max(0, preferred.position - padding)}-${preferred.position + padding}`
+  if (preferred) {
+    initialLocus = `${preferred.chr}:${Math.max(0, preferred.position - padding)}-${preferred.position + padding}`;
   } else {
     const firstContig = await readFirstContigName(faiPath);
     initialLocus = `${firstContig}:1-10000`;
-  };
+  }
 
   return {
     assemblyName,

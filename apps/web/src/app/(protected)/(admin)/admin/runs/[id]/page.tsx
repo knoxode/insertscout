@@ -23,6 +23,10 @@ import {
 import { storageProvider } from "@insertscout/storage";
 import type { InsertionLocus } from "@insertscout/core/analysis/insertion";
 import type { DetectionDiagnostics } from "@insertscout/core/analysis/detectionSummary";
+import {
+  parseInsertionLoci,
+  parseManifestDiagnostics,
+} from "@insertscout/core/analysis/runArtifacts";
 import { DetectionRationale } from "@/ui/detection/DetectionRationale";
 
 export const dynamic = "force-dynamic";
@@ -42,12 +46,7 @@ async function loadDetection(
   if (insertionArtifact) {
     try {
       const raw = await storageProvider.readText(insertionArtifact.path);
-      const parsed = JSON.parse(raw);
-      insertions = Array.isArray(parsed)
-        ? parsed
-        : Array.isArray(parsed?.insertions)
-          ? parsed.insertions
-          : [];
+      insertions = parseInsertionLoci(JSON.parse(raw));
     } catch {
       // A broken artifact should not hide the rest of the run detail.
     }
@@ -56,10 +55,7 @@ async function loadDetection(
   if (manifestArtifact) {
     try {
       const raw = await storageProvider.readText(manifestArtifact.path);
-      const parsed = JSON.parse(raw);
-      if (parsed?.diagnostics && typeof parsed.diagnostics === "object") {
-        detection = parsed.diagnostics;
-      }
+      detection = parseManifestDiagnostics(JSON.parse(raw));
     } catch {
       // Older manifests have no diagnostics.
     }

@@ -5,6 +5,7 @@ import { Readable } from "stream";
 import { stat } from "fs/promises";
 import { classifyArtifact } from "./utils/classifyArtifact";
 import type { AnalysisArtifact as PublishedArtifact } from "@insertscout/core/analysis/artifacts";
+import { createRunManifest } from "@insertscout/core/analysis/runArtifacts";
 import { logger } from "../../worker/logger";
 export async function publishJobResults({
   storageProvider,
@@ -92,16 +93,13 @@ export async function publishJobResults({
   const bamFilename = basename(results.bamPath);
   const baiFilename = `${bamFilename}.bai`;
 
-  const manifest = {
+  const manifest = createRunManifest({
     jobId,
-    createdAt: new Date().toISOString(),
-    files: {
-      bam: bamFilename,
-      index: baiFilename,
-      insertionLoci: "insertionLoci.json",
-    },
+    bamFilename,
+    baiFilename,
+    insertionLociFilename: "insertionLoci.json",
     diagnostics: results.diagnostics,
-  };
+  });
 
   const manifestJson = JSON.stringify(manifest, null, 2);
   const manifestBuffer = Buffer.from(manifestJson);

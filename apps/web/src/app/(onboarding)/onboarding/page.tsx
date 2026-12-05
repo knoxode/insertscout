@@ -13,6 +13,7 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 import BrandHeader from "@/ui/brand/BrandHeader";
+import { isOnboardingReview } from "@/lib/onboarding/review";
 
 const SLIDES = {
   welcome: 0,
@@ -37,7 +38,7 @@ function FigureFrame({ src, alt }: { src: string; alt: string }) {
 function OnboardingSlides() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const reviewMode = searchParams.get("review") === "1";
+  const reviewMode = isOnboardingReview(searchParams);
   const [api, setApi] = useState<CarouselApi | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 

@@ -11,6 +11,10 @@ import { BORDER_LIBRARY } from "../../../apps/worker/jobs/bioAnalysisPipeline/ge
 import { classifyReads } from "../../../apps/worker/jobs/bioAnalysisPipeline/postAlignAnalysis/classifyReads";
 import { identInsertLoc } from "../../../apps/worker/jobs/bioAnalysisPipeline/postAlignAnalysis/identifyInsertionLoc";
 import { rescueClippedFlanks } from "../../../apps/worker/jobs/bioAnalysisPipeline/postAlignAnalysis/rescueClippedFlanks";
+import type {
+  AlignmentSegment,
+  ClassifiedRead,
+} from "../../../apps/worker/jobs/bioAnalysisPipeline/postAlignAnalysis/types";
 import type { ExtractOpts } from "../../../apps/worker/jobs/bioAnalysisPipeline/types";
 
 const hasTools = (() => {
@@ -301,5 +305,155 @@ describeOrSkip("synthetic biological inference", () => {
 
     expect(cassetteLoci).toHaveLength(0);
     expect(backboneLoci.length).toBeGreaterThan(0);
+  }, 120_000);
+
+  it("recovers a cassette junction from a soft-clipped genomic flank", async () => {
+    const workspace = await makeWorkspace();
+    const { genome, combined } = await makeReferences(workspace);
+
+    const insertion = 12_000;
+    const flankLength = 45;
+    const readId = "rescued_junction";
+    const readSequence =
+      genome.slice(insertion - flankLength, insertion) +
+      combined.rotatedPlasmidSequence.slice(0, 240);
+    const readLength = readSequence.length;
+
+    // Simulate the primary alignment seeing only the T-DNA side. The
+    // genomic flank is present in the read but left as a soft clip.
+    const plasmidSegment: AlignmentSegment = {
+      readId,
+      readLength,
+      readStart: flankLength,
+      readEnd: readLength,
+      refName: "TI_PLASMID",
+      refLength: combined.originalPlasmidLength,
+      refStart: 0,
+      refEnd: 240,
+      leftClip: flankLength,
+      rightClip: 0,
+      strand: "+",
+      mapQ: 60,
+      alnLen: 240,
+      sequence: readSequence,
+    };
+
+    const readMap = new Map<string, AlignmentSegment[]>([
+      [readId, [plasmidSegment]],
+    ]);
+    const classified: ClassifiedRead[] = [
+      {
+        readId,
+        class: "cassette_only",
+        alignments: [plasmidSegment],
+        isStructurallyComplex: false,
+      },
+    ];
+
+    const rescue = await rescueClippedFlanks({
+      readMap,
+      classifiedReads: classified,
+      referencePath: combined.combinedReferencePath,
+      workspacePath: workspace,
+      threads: 2,
+      cassetteLength: combined.cassetteLength,
+    });
+
+    expect(rescue.rescuedReadIds).toContain(readId);
+
+    const loci = identInsertLoc(
+      readMap,
+      classified,
+      50,
+      2,
+      new Set(rescue.rescuedReadIds),
+    );
+    const cassetteLoci = loci.filter(
+      (locus) => (locus.kind ?? "cassette") === "cassette",
+    );
+
+    expect(cassetteLoci).toHaveLength(1);
+    expect(cassetteLoci[0]!.rescued).toBe(true);
+    expect(cassetteLoci[0]!.rescuedSupport).toBe(1);
+    expect(Math.abs(cassetteLoci[0]!.position - insertion)).toBeLessThanOrEqual(
+      60,
+    );
+  }, 120_000);
+
+  it("reports two independent cassette loci separately", async () => {
+    const workspace = await makeWorkspace();
+    const { genome, combined } = await makeReferences(workspace);
+
+    const sites = [4_000, 16_000];
+    const rotated = combined.rotatedPlasmidSequence;
+    const reads: Array<{ name: string; seq: string }> = [];
+
+    for (const site of sites) {
+      for (const flank of [200, 240, 280]) {
+        reads.push({
+          name: `site_${site}_left_${flank}`,
+          seq: genome.slice(site - flank, site) + rotated.slice(0, 240),
+        });
+        reads.push({
+          name: `site_${site}_right_${flank}`,
+          seq: rotated.slice(0, 240) + genome.slice(site, site + flank),
+        });
+      }
+    }
+
+    const { loci } = await runSyntheticPipeline({
+      workspace,
+      combinedReferencePath: combined.combinedReferencePath,
+      cassetteLength: combined.cassetteLength,
+      backboneStart: combined.backboneStart,
+      originalPlasmidLength: combined.originalPlasmidLength,
+      reads,
+    });
+
+    const cassetteLoci = loci.filter(
+      (locus) => (locus.kind ?? "cassette") === "cassette",
+    );
+
+    for (const site of sites) {
+      const near = cassetteLoci.filter(
+        (locus) =>
+          locus.chr === "synth_chr1" &&
+          Math.abs(locus.position - site) <= 60,
+      );
+      expect(near).toHaveLength(1);
+      expect(near[0]!.support).toBeGreaterThanOrEqual(2);
+    }
+  }, 120_000);
+
+  it("marks a single-read junction as low-confidence", async () => {
+    const workspace = await makeWorkspace();
+    const { genome, combined } = await makeReferences(workspace);
+
+    const insertion = 8_000;
+    const reads = [
+      {
+        name: "single_junction",
+        seq:
+          genome.slice(insertion - 240, insertion) +
+          combined.rotatedPlasmidSequence.slice(0, 240),
+      },
+    ];
+
+    const { loci } = await runSyntheticPipeline({
+      workspace,
+      combinedReferencePath: combined.combinedReferencePath,
+      cassetteLength: combined.cassetteLength,
+      backboneStart: combined.backboneStart,
+      originalPlasmidLength: combined.originalPlasmidLength,
+      reads,
+    });
+
+    const cassetteLoci = loci.filter(
+      (locus) => (locus.kind ?? "cassette") === "cassette",
+    );
+
+    expect(cassetteLoci).toHaveLength(1);
+    expect(cassetteLoci[0]!.support).toBe(1);
+    expect(cassetteLoci[0]!.confidence).toBe("low");
   }, 120_000);
 });

@@ -4,6 +4,10 @@ import { storageProvider } from "@insertscout/storage";
 import { selectLatestSuccessfulRuns } from "@insertscout/core/jobs/selectLatestSuccessfulRuns";
 import type { InsertionLocus } from "../analysis/insertion";
 import type { DetectionDiagnostics } from "../analysis/detectionSummary";
+import {
+  parseInsertionLoci,
+  parseManifestDiagnostics,
+} from "../analysis/runArtifacts";
 import type { ProjectBase } from "./types";
 
 /* =========================
@@ -314,11 +318,7 @@ export async function getCompletedProjectAggregate(
         );
       }
 
-      const insertions: InsertionLocus[] = Array.isArray(insertionData)
-        ? (insertionData as InsertionLocus[])
-        : Array.isArray((insertionData as any)?.insertions)
-          ? ((insertionData as any).insertions as InsertionLocus[])
-          : [];
+      const insertions: InsertionLocus[] = parseInsertionLoci(insertionData);
 
       // Only cassette junctions with at least the minimum read support count
       // as insertions. Backbone junctions are reported separately, and
@@ -333,13 +333,7 @@ export async function getCompletedProjectAggregate(
       let detection: DetectionDiagnostics | null = null;
       try {
         const manifestRaw = await storageProvider.readText(manifest.path);
-        const manifestData = JSON.parse(manifestRaw);
-        if (
-          manifestData?.diagnostics &&
-          typeof manifestData.diagnostics === "object"
-        ) {
-          detection = manifestData.diagnostics as DetectionDiagnostics;
-        }
+        detection = parseManifestDiagnostics(JSON.parse(manifestRaw));
       } catch {
         // Older runs may have no diagnostics; the UI falls back gracefully.
       }

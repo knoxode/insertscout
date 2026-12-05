@@ -29,6 +29,16 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
+      - name: Check migration drift
+        env:
+          DATABASE_URL: postgresql://insertscout:insertscout@localhost:5432/insertscout
+        run: |
+          bun run --filter @insertscout/db db:generate
+          git diff --exit-code -- packages/db/drizzle
+
+      - name: Build workspace packages
+        run: bun run build:packages
+
       - name: Unit tests
         run: bun run test
 
