@@ -202,7 +202,7 @@ export default function AuthBox({
       return;
     }
 
-    router.replace("/dashboard");
+    router.replace("/overview");
   }
 
   return (

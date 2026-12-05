@@ -65,7 +65,7 @@ export default function NewProjectPage() {
                 return;
               }
 
-              router.push("/dashboard");
+              router.push("/overview");
             }}
             className="space-y-6"
           >
