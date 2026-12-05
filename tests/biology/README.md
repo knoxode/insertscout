@@ -4,8 +4,40 @@ This directory is for **biology validation**, not programming tests. It is
 deliberately separate from `tests/unit` and `tests/integration`:
 
 - `tests/unit` and `tests/integration` are code-correctness tests and run in CI.
-- `tests/biology` runs the real pipeline against real FASTQ fixtures and
-  compares the observed border calls with a truth table.
+- `tests/biology/ci` is a deterministic, synthetic CI gate. It runs the real
+  alignment and classification code against a known genome/T-DNA fixture.
+- `tests/biology/report.ts` runs the pipeline against real FASTQ fixtures and
+  compares the observed border calls with a truth table (report-only).
+
+## CI gate: `tests/biology/ci`
+
+This suite answers a narrower, testable question than “is the plant
+transgenic?”:
+
+> Given reads that contain an informative cassette/genome junction, does the
+> pipeline identify it? Given reads that do not, does it avoid inventing one?
+
+The fixtures are synthetic, so the expected answer is known exactly:
+
+1. **Positive control** — reads spanning a known cassette/genome boundary must
+   produce a supported cassette locus near the known coordinate.
+2. **Backbone control** — reads spanning a backbone/genome boundary must be
+   reported as `backbone`, never as a cassette insertion.
+3. **No-junction control** — a library containing only T-DNA-only,
+   backbone-only and genome-only reads must produce no cassette locus.
+
+This distinguishes **algorithm failure** (“we failed to detect a junction that
+the reads contain”) from **biological uncertainty** (“the library contains no
+informative junction, so the insertion may still exist but cannot be
+localised”). The suite does not claim that a negative library proves the plant
+lacks a T-DNA.
+
+```bash
+bun run test:biology:ci
+```
+
+CI installs `minimap2` and `samtools` for this job. Locally, the suite skips if
+those tools are unavailable.
 
 ## Scope of the current algorithm
 

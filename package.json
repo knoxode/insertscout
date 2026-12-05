@@ -40,6 +40,7 @@
     "test:integration": "bun run db:push:test && bun --env-file=.env test tests/integration",
     "test:biology": "LOG_LEVEL=warn bun tests/biology/report.ts",
     "test:biology:strict": "LOG_LEVEL=warn bun tests/biology/report.ts --strict",
+    "test:biology:ci": "LOG_LEVEL=warn bun test tests/biology/ci",
     "test:bio": "bun run test:biology",
     "test:all": "bun test tests/unit tests/integration",
     "fetch:test-data": "./scripts/fetch-test-data.sh"
