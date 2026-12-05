@@ -26,7 +26,8 @@ export async function resolveFastaUrls({
 
     return {
       fastaUrl: await toUrl(result.fastaPath),
-      faiUrl: await toUrl(result.fastaIndexPath)
+      faiUrl: await toUrl(result.fastaIndexPath),
+      faiPath: result.fastaIndexPath
     }
   }
 
@@ -46,7 +47,8 @@ export async function resolveFastaUrls({
 
   return {
     fastaUrl: await toUrl(result.fastaPath),
-    faiUrl: await toUrl(result.indexPath)
+    faiUrl: await toUrl(result.indexPath),
+    faiPath: result.indexPath
   }
 }
 

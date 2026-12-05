@@ -141,14 +141,18 @@ export default function JBrowseCard({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-red-400 mb-3">
-            No insertion loci were detected.
+          <p className="text-sm text-amber-300 mb-3">
+            No insertion loci were detected. The viewer is opening at the start
+            of the reference.
           </p>
         )}
 
-        <p className="text-bs text-slate-400">
-          Paste these coordinates into the search bar below to examine the detected insertions.
-        </p>
+        {allLoci && allLoci.length > 0 ? (
+          <p className="text-bs text-slate-400">
+            Paste these coordinates into the search bar below to examine the
+            detected insertions.
+          </p>
+        ) : null}
 
       </div>
       <JBrowseApp viewState={viewState} />

@@ -42,7 +42,7 @@ export default async function getJBrowseData(
     return `${publicBase}/api/admin/storage/${encoded}?owner=${encodeURIComponent(userId)}`;
   };
 
-  const { fastaUrl, faiUrl } = await resolveFastaUrls({
+  const { fastaUrl, faiUrl, faiPath } = await resolveFastaUrls({
     genomeAssemblyId: dbResult.genomeAssemblyId,
     plasmidAssemblyId: dbResult.plasmidAssemblyId,
     urlFor: toUrl,
@@ -72,7 +72,8 @@ export default async function getJBrowseData(
     const first = lociData[0]
     initialLocus = `${first.chr}:${Math.max(0, first.position - padding)}-${first.position + padding}`
   } else {
-    initialLocus = 'chr1:1-10000'
+    const firstContig = await readFirstContigName(faiPath);
+    initialLocus = `${firstContig}:1-10000`;
   };
 
   return {
@@ -86,4 +87,17 @@ export default async function getJBrowseData(
     initialLocus,
     lociData
   };
+}
+
+async function readFirstContigName(faiPath: string): Promise<string> {
+  try {
+    const text = await fs.readFile(storageProvider.getLocalPath(faiPath), "utf8");
+    const firstLine = text.split(/\r?\n/).find((line) => line.trim().length > 0);
+    const contig = firstLine?.split("\t")[0]?.trim();
+    if (contig) return contig;
+  } catch {
+    // The FAI should exist; fall through to a best-effort default.
+  }
+
+  return "1";
 }
