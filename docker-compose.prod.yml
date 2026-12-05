@@ -87,8 +87,7 @@ services:
       - locatdna_internal
 
     depends_on:
-      db:
-        condition: service_started
+      - db
 
     deploy:
       placement:
@@ -130,12 +129,9 @@ services:
       - locatdna_internal
       - traefik_traefik_proxy
     depends_on:
-      db:
-        condition: service_started
-      redis:
-        condition: service_started
-      migrate:
-        condition: service_completed_successfully
+      - db
+      - redis
+      - migrate
     deploy:
       placement:
         constraints:
@@ -174,12 +170,9 @@ services:
     networks:
       - locatdna_internal
     depends_on:
-      db:
-        condition: service_started
-      redis:
-        condition: service_started
-      migrate:
-        condition: service_completed_successfully
+      - db
+      - redis
+      - migrate
     deploy:
       placement:
         constraints:
