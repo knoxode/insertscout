@@ -6,7 +6,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),
-  transpilePackages: ["@insertscout/core", "@insertscout/db", "@insertscout/storage"]
+  transpilePackages: [
+    "@insertscout/core",
+    "@insertscout/db",
+    "@insertscout/storage",
+    "pg",
+  ]
 };
 
 export default nextConfig;
