@@ -86,10 +86,22 @@ export interface RunInsertionPipelineParams {
   extractOpts?: ExtractOpts;
 }
 
+export interface ReadDiagnostics {
+  /** Reads that had at least one alignment (after MAPQ filtering). */
+  readsWithAlignments: number;
+  /** Counts keyed by ReadClass. */
+  classified: Record<string, number>;
+  plasmidMappedReads: number;
+  genomeMappedReads: number;
+  /** Reads with alignments to both the plasmid and the genome. */
+  chimericReads: number;
+}
+
 export interface RunInsertionPipelineResult {
   combinedReferencePath: string;
   bamPath: string;
   classifiedReads: ClassifiedRead[];
+  diagnostics: ReadDiagnostics;
 
   // Plasmid structural metadata
   plasmidRotationOffset: number;

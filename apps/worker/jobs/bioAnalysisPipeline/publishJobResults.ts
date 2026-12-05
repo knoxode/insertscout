@@ -90,6 +90,7 @@ export async function publishJobResults({
       index: baiFilename,
       insertionLoci: "insertionLoci.json",
     },
+    diagnostics: results.diagnostics,
   };
 
   const manifestJson = JSON.stringify(manifest, null, 2);

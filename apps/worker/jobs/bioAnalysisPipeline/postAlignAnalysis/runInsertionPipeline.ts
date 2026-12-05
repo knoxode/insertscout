@@ -174,6 +174,38 @@ export async function runInsertionPipeline({
   );
 
   // ----------------------------------------------------
+  // 6️⃣ Summarise what the alignment actually contains
+  // ----------------------------------------------------
+  // TAIL-PCR routinely produces plasmid-only, genome-only and primer-only
+  // products. Surfacing these counts makes it obvious whether a negative
+  // result is due to the detector or to the input libraries.
+  const classified: Record<string, number> = {};
+  for (const read of classifiedReads) {
+    classified[read.class] = (classified[read.class] ?? 0) + 1;
+  }
+
+  let plasmidMappedReads = 0;
+  let genomeMappedReads = 0;
+  let chimericReads = 0;
+
+  for (const segments of readMap.values()) {
+    const hasPlasmid = segments.some((s) => s.refName === "TI_PLASMID");
+    const hasGenome = segments.some((s) => s.refName !== "TI_PLASMID");
+
+    if (hasPlasmid) plasmidMappedReads++;
+    if (hasGenome) genomeMappedReads++;
+    if (hasPlasmid && hasGenome) chimericReads++;
+  }
+
+  const diagnostics = {
+    readsWithAlignments: readMap.size,
+    classified,
+    plasmidMappedReads,
+    genomeMappedReads,
+    chimericReads,
+  };
+
+  // ----------------------------------------------------
   // 6️⃣ Return structured result
   // ----------------------------------------------------
 
@@ -181,6 +213,7 @@ export async function runInsertionPipeline({
     combinedReferencePath: referencePath,
     bamPath,
     classifiedReads,
+    diagnostics,
 
     plasmidRotationOffset: plasmidMetadata?.plasmidRotationOffset ?? 0,
     cassetteLength: plasmidMetadata?.cassetteLength ?? 0,
