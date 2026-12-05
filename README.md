@@ -123,6 +123,20 @@ The development database is `insertscout`; the automated-test database is
 `insertscout_test`. Both live in the Postgres container from
 `docker-compose.dev.yml`.
 
+## CI
+
+GitHub Actions separates validation from builds:
+
+- **Computational validation** — lint, typecheck, migration drift, unit and
+  integration tests.
+- **Biological validation** — the deterministic synthetic inference suite.
+- **Validation gate** — the `quality` job requires every validation job.
+- **Builds** — the application build and Docker images only run after the gate
+  passes.
+
+Dependencies are cached from `bun.lock`, alignment tools and Next.js build
+output are cached, and Docker layers use the GitHub Actions cache.
+
 ## Environment
 
 Copy `.env.example` to `.env`, or let `bootstrap-dev.sh` do it. The important

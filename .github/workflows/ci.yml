@@ -6,67 +6,59 @@ on:
   pull_request:
     branches: [main, spike/bun]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  quality:
+  # ------------------------------------------------------------------
+  # Computational validation
+  # ------------------------------------------------------------------
+
+  lint:
+    name: Computational / Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-
-      - uses: biomejs/setup-biome@v2
-        with:
-          version: 2.6.8
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Lint
+      - uses: ./.github/actions/setup-bun-cached
+      - name: Biome lint
         run: bun run lint
 
-      - name: Typecheck
+  typecheck:
+    name: Computational / Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-bun-cached
+      - name: TypeScript project references
         run: bun run typecheck
 
-      - name: Check migration drift
+  migration-drift:
+    name: Computational / Migration drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-bun-cached
+      - name: Generate migrations and fail on uncommitted drift
         env:
           DATABASE_URL: postgresql://insertscout:insertscout@localhost:5432/insertscout
         run: |
           bun run --filter @insertscout/db db:generate
           git diff --exit-code -- packages/db/drizzle
 
-      - name: Build workspace packages
-        run: bun run build:packages
-
-      - name: Unit tests
-        run: bun run test
-
-      - name: Build
-        run: bun run build
-
-  biology:
+  unit:
+    name: Computational / Unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-
-      - name: Install alignment tools
-        run: sudo apt-get update && sudo apt-get install -y minimap2 samtools
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
+      - uses: ./.github/actions/setup-bun-cached
       - name: Build workspace packages
         run: bun run build:packages
-
-      - name: Synthetic biological inference tests
-        run: bun run test:biology:ci
+      - name: Unit tests
+        run: bun run test
 
   integration:
+    name: Computational / Integration tests
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -87,14 +79,7 @@ jobs:
       DATABASE_URL_TEST: postgresql://insertscout:insertscout@localhost:5432/insertscout_test
     steps:
       - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
+      - uses: ./.github/actions/setup-bun-cached
       - name: Create test database
         run: |
           bun -e '
@@ -104,6 +89,129 @@ jobs:
             await client.query("create database insertscout_test");
             await client.end();
           '
-
       - name: Integration tests
         run: bun run test:integration
+
+  # ------------------------------------------------------------------
+  # Biological validation
+  # ------------------------------------------------------------------
+
+  biology:
+    name: Biological / Synthetic inference
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache alignment tools
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: minimap2 samtools
+          version: 1.0
+      - uses: ./.github/actions/setup-bun-cached
+      - name: Build workspace packages
+        run: bun run build:packages
+      - name: Synthetic biological inference tests
+        run: bun run test:biology:ci
+
+  # ------------------------------------------------------------------
+  # Validation gate
+  # ------------------------------------------------------------------
+
+  quality:
+    name: Validation gate
+    needs:
+      - lint
+      - typecheck
+      - migration-drift
+      - unit
+      - integration
+      - biology
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all computational and biological validation
+        run: echo "All validation jobs passed."
+
+  # ------------------------------------------------------------------
+  # Builds (only after validation passes)
+  # ------------------------------------------------------------------
+
+  build:
+    name: Build / Application
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-bun-cached
+      - name: Cache Next.js build output
+        uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: ${{ runner.os }}-next-${{ hashFiles('apps/web/**', 'packages/**', 'bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-next-
+      - name: Build application
+        run: bun run build
+
+  docker:
+    name: Build / Docker (${{ matrix.name }})
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: web
+            dockerfile: ./apps/web/Dockerfile
+          - name: worker
+            dockerfile: ./apps/worker/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cosign
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: sigstore/cosign-installer@59acb6260d9c0ba8f4a2f9d9b48431a222b68e20 # v3.5.0
+        with:
+          cosign-release: v2.2.4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f95db51fddba0c2d1ec667646a06c2ce06100226 # v3.0.0
+
+      - name: Log into registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@343f7c4344506bcbf9b4de18042ae17996df046d # v3.0.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@96383f45573cb7f253c731d3b3ab81c87ef81934 # v5.0.0
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.name }}
+
+      - name: Build and push Docker image
+        id: build-and-push
+        uses: docker/build-push-action@0565240e2d4ab88bba5387d719585280857ece09 # v5.0.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          provenance: false
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          build-args: |
+            SKIP_DB_INIT=1
+
+      - name: Sign the published Docker image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          DIGEST: ${{ steps.build-and-push.outputs.digest }}
+        run: echo "${TAGS}" | xargs -I {} cosign sign --yes {}@${DIGEST}
