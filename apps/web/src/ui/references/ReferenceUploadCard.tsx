@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
 
@@ -9,6 +9,41 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 
 type UploadType = "GENOME_FASTA" | "GENOME_ANNOTATION" | "TDNA_FASTA" | "SAMPLE";
+
+const ACCEPT_BY_TYPE: Record<UploadType, string> = {
+  GENOME_FASTA: ".fa,.fasta,.fna,.fa.gz,.fasta.gz,.fna.gz",
+  TDNA_FASTA: ".fa,.fasta,.fna,.fa.gz,.fasta.gz,.fna.gz",
+  GENOME_ANNOTATION: ".gff,.gff3,.gtf",
+  SAMPLE: ".fastq,.fq,.fastq.gz,.fq.gz",
+};
+
+const SEQUENCE_EDITOR_EXTENSIONS = /\.(dna|snapgene|gb|gbk|ab1|scf)$/i;
+
+/**
+ * Cheap client-side guard so a SnapGene/binary file is rejected before it is
+ * uploaded. The API repeats these checks server-side and is authoritative.
+ */
+async function preflightFile(file: File): Promise<string | null> {
+  if (SEQUENCE_EDITOR_EXTENSIONS.test(file.name)) {
+    return `"${file.name}" is a sequence-editor/binary file. Export it as FASTA (or FASTQ for samples) before uploading.`;
+  }
+
+  if (file.name.toLowerCase().endsWith(".gz")) return null;
+
+  try {
+    const head = new Uint8Array(await file.slice(0, 512).arrayBuffer());
+    if (head[0] === 0x09 && head[1] === 0 && head[2] === 0 && head[3] === 0) {
+      return `"${file.name}" is a SnapGene/.dna binary file. Export it as FASTA before uploading.`;
+    }
+    if (head.includes(0)) {
+      return `"${file.name}" looks like a binary file, not plain text. Export it as FASTA before uploading.`;
+    }
+  } catch {
+    // If the browser cannot read the file, let the server decide.
+  }
+
+  return null;
+}
 
 export function ReferenceUploadCard({
   userId,
@@ -26,6 +61,7 @@ export function ReferenceUploadCard({
   assemblies?: { id: string; name: string; version: string }[];
 }) {
   const router = useRouter();
+  const fileInputId = useId();
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,9 +103,32 @@ export function ReferenceUploadCard({
     return true;
   };
 
+  const handleFileSelection = async (selected: File[]) => {
+    setError(null);
+
+    for (const file of selected) {
+      const problem = await preflightFile(file);
+      if (problem) {
+        setFiles([]);
+        setError(problem);
+        return;
+      }
+    }
+
+    setFiles(selected);
+  };
+
   const handleUpload = async () => {
     setError(null);
     if (!validateMetadata()) return;
+
+    for (const file of files) {
+      const problem = await preflightFile(file);
+      if (problem) {
+        setError(problem);
+        return;
+      }
+    }
 
     setLoading(true);
 
@@ -195,17 +254,22 @@ export function ReferenceUploadCard({
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <input
-            id="file-input"
+            id={fileInputId}
             type="file"
             multiple
-            onChange={(e) =>
-              setFiles(e.target.files ? Array.from(e.target.files) : [])
-            }
+            accept={ACCEPT_BY_TYPE[uploadType]}
+            onChange={(e) => {
+              void handleFileSelection(
+                e.target.files ? Array.from(e.target.files) : [],
+              );
+              // Allow re-selecting the same file after a rejected attempt.
+              e.target.value = "";
+            }}
             className="sr-only"
           />
 
           <Button asChild variant="outline" className="justify-start">
-            <label htmlFor="file-input" className="cursor-pointer">
+            <label htmlFor={fileInputId} className="cursor-pointer">
               {files.length ? `${files.length} file(s) selected` : "Choose files"}
             </label>
           </Button>

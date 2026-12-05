@@ -86,6 +86,25 @@ describe("validateGenomeUpload", () => {
       validateGenomeUpload([new File([bytes], "genome.fasta")]),
     ).rejects.toThrow(/binary/);
   });
+
+  it("rejects a gzipped SnapGene file renamed to .fasta.gz", async () => {
+    const bytes = new Uint8Array(512);
+    bytes.set([0x09, 0x00, 0x00, 0x00]);
+    bytes.set(new TextEncoder().encode("SnapGene"), 8);
+    const gz = gzipSync(Buffer.from(bytes));
+
+    await expect(
+      validateGenomeUpload([new File([gz], "genome.fasta.gz")]),
+    ).rejects.toThrow(/SnapGene/);
+  });
+
+  it("accepts a gzipped multi-record genome FASTA", async () => {
+    const gz = gzipSync(Buffer.from(">chr1\nACGT\n>chr2\nACGT\n"));
+    const [validated] = await validateGenomeUpload([
+      new File([gz], "genome.fasta.gz"),
+    ]);
+    expect(validated?.extension).toBe(".fasta.gz");
+  });
 });
 
 describe("validateTdnaUpload", () => {
@@ -109,6 +128,36 @@ describe("validateTdnaUpload", () => {
     await expect(
       validateTdnaUpload([new File([bytes], "plasmid.fasta")]),
     ).rejects.toThrow(/binary/);
+  });
+
+  it("rejects a SnapGene .dna file renamed to .fasta", async () => {
+    const bytes = new Uint8Array(256);
+    bytes.set([0x09, 0x00, 0x00, 0x00]);
+    bytes.set(
+      new TextEncoder().encode("SnapGene"),
+      8,
+    );
+
+    await expect(
+      validateTdnaUpload([new File([bytes], "GB392_omega1NptIILgHb.fasta")]),
+    ).rejects.toThrow(/SnapGene/);
+  });
+
+  it("rejects a gzipped SnapGene file renamed to .fasta.gz", async () => {
+    const bytes = new Uint8Array(256);
+    bytes.set([0x09, 0x00, 0x00, 0x00]);
+    bytes.set(new TextEncoder().encode("SnapGene"), 8);
+    const gz = gzipSync(Buffer.from(bytes));
+
+    await expect(
+      validateTdnaUpload([new File([gz], "plasmid.fasta.gz")]),
+    ).rejects.toThrow(/SnapGene/);
+  });
+
+  it("rejects a FASTA header with no sequence data", async () => {
+    await expect(
+      validateTdnaUpload([file("plasmid.fasta", ">only-a-header\n")]),
+    ).rejects.toThrow(/no sequence data/);
   });
 
   it("rejects text that is not FASTA", async () => {
