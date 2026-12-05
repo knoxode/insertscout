@@ -1,53 +1,45 @@
-# Production stack for InsertScout.
-#
-# Compose honours the depends_on ordering below. Docker Swarm does not, so for
-# a Swarm deployment run the migration image to completion first:
-#
-#   docker run --rm --network insertscout_internal \
-#     -e DATABASE_URL="postgresql://shaiikura:${POSTGRES_PASSWORD}@db:5432/locatdna-db" \
-#     ghcr.io/knoxode/insertscout-migrate:main
-#
-# then deploy/update the stack:
-#
-#   docker stack deploy -c docker-compose.prod.yml insertscout
-#
-# The legacy stack name is `locatdna-dev-db`. Renaming it to `insertscout`
-# requires a maintenance window because the Postgres bind mount cannot be
-# shared by two running clusters.
-
-name: insertscout
-
-networks:
-  internal:
-    driver: overlay
-  traefik:
-    external: true
-    name: traefik_traefik_proxy
+version: "3.9"
 
 services:
   db:
     image: postgres:16.12-alpine
+    hostname: locatdna-dev-db
+
     environment:
-      POSTGRES_DB: locatdna-db
-      POSTGRES_USER: shaiikura
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
     volumes:
-      - /opt/locatdna-dev-db:/var/lib/postgresql/data
-    networks: [internal]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U shaiikura -d locatdna-db"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
+      - type: bind
+        source: /opt/locatdna-dev-db
+        target: /var/lib/postgresql/data
+
+    ports:
+      - target: 5432
+        published: 5432
+        protocol: tcp
+        mode: host
+
+    networks:
+      locatdna_internal:
+        aliases:
+          - db
+
     deploy:
-      replicas: 1
       placement:
-        constraints: [node.role == worker]
+        constraints:
+          - node.role == worker
+
       restart_policy:
-        condition: on-failure
+        condition: any
+        delay: 5s
+        max_attempts: 5
 
   redis:
     image: redis:7.2.1-alpine
+    hostname: locatdna-dev-redis
+
     command:
       - redis-server
       - --appendonly
@@ -56,90 +48,151 @@ services:
       - "900"
       - "1"
       - --requirepass
-      - ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      - ${REDIS_PASSWORD}
+
     volumes:
-      - /opt/locatdna-dev-redis:/data
-    networks: [internal]
+      - type: bind
+        source: /opt/locatdna-dev-redis
+        target: /data
+
+    ports:
+      - target: 6379
+        published: 6379
+        protocol: tcp
+        mode: host
+
+    networks:
+      locatdna_internal:
+        aliases:
+          - redis
+
     deploy:
-      replicas: 1
       placement:
-        constraints: [node.role == worker]
+        constraints:
+          - node.role == worker
+
       restart_policy:
-        condition: on-failure
+        condition: any
+        delay: 5s
+        max_attempts: 5
 
   migrate:
-    image: ghcr.io/knoxode/insertscout-migrate:${TAG:-main}
+    image: ghcr.io/knoxode/insertscout-migrate:main
+    hostname: locatdna-dev-migrate
+
     environment:
-      DATABASE_URL: postgresql://shaiikura:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/locatdna-db
-    networks: [internal]
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+
+    networks:
+      - locatdna_internal
+
     depends_on:
       db:
-        condition: service_healthy
+        condition: service_started
+
     deploy:
-      replicas: 1
       placement:
-        constraints: [node.role == worker]
+        constraints:
+          - node.role == worker
+
+      # One-shot. Swarm does not honor depends_on, so this may start
+      # alongside web/worker. For strict ordering run this image once before
+      # updating the stack, or let it retry until the DB is reachable.
       restart_policy:
-        condition: none
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
 
   web:
-    image: ghcr.io/knoxode/insertscout-web:${TAG:-main}
+    image: ghcr.io/knoxode/insertscout-web:main
+    hostname: locatdna-dev-web
     environment:
-      DATABASE_URL: postgresql://shaiikura:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/locatdna-db
-      PUBLIC_API_BASE: ${PUBLIC_API_BASE:-https://insertscoutat.tha.haus}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://insertscoutat.tha.haus}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      PUBLIC_API_BASE: ${BETTER_AUTH_URL}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
       REDIS_HOST: redis
-      REDIS_PORT: "6379"
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
-      STORAGE_LOC: /data
-      RESEND_API_KEY: ${RESEND_API_KEY:?set RESEND_API_KEY}
-      WORKER_WEBHOOK_TOKEN: ${WORKER_WEBHOOK_TOKEN:?set WORKER_WEBHOOK_TOKEN}
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      STORAGE_LOC: ${STORAGE_LAYER_LOC}
+      WORKER_WEBHOOK_TOKEN: ${WORKER_WEBHOOK_TOKEN}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+
     volumes:
-      - /opt/insertscout-storage:/data
-    networks: [internal, traefik]
+      - type: bind
+        source: /opt/insertscout-storage
+        target: /data
+    networks:
+      - locatdna_internal
+      - traefik_traefik_proxy
     depends_on:
+      db:
+        condition: service_started
+      redis:
+        condition: service_started
       migrate:
         condition: service_completed_successfully
     deploy:
-      replicas: 1
       placement:
-        constraints: [node.role == worker]
-      restart_policy:
-        condition: on-failure
+        constraints:
+          - node.role == worker
       labels:
-        traefik.enable: "true"
-        traefik.http.routers.insertscout.entrypoints: websecure
-        traefik.http.routers.insertscout.rule: Host(`insertscoutat.tha.haus`)
-        traefik.http.routers.insertscout.tls: "true"
-        traefik.http.routers.insertscout.tls.certresolver: le
-        traefik.http.services.insertscout.loadbalancer.server.port: "3000"
+        - "traefik.enable=true"
+        - "traefik.http.routers.insertscout.rule=Host(`insertscoutat.tha.haus`)"
+        - "traefik.http.routers.insertscout.entrypoints=websecure"
+        - "traefik.http.routers.insertscout.tls=true"
+        - "traefik.http.services.insertscout.loadbalancer.server.port=3000"
+        - "traefik.http.routers.insertscout.tls.certresolver=le"
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 5
 
   worker:
-    image: ghcr.io/knoxode/insertscout-worker:${TAG:-main}
+    image: ghcr.io/knoxode/insertscout-worker:main
+    hostname: locatdna-dev-worker
     environment:
-      DATABASE_URL: postgresql://shaiikura:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/locatdna-db
-      PUBLIC_API_BASE: ${PUBLIC_API_BASE:-https://insertscoutat.tha.haus}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      PUBLIC_API_BASE: ${BETTER_AUTH_URL}
+
       REDIS_HOST: redis
-      REDIS_PORT: "6379"
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
-      STORAGE_LOC: /data
-      PIPELINE_THREADS: ${PIPELINE_THREADS:-2}
-      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
-      WORKER_WEBHOOK_TOKEN: ${WORKER_WEBHOOK_TOKEN:?set WORKER_WEBHOOK_TOKEN}
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      STORAGE_LOC: ${STORAGE_LAYER_LOC}
+      WORKER_CONCURRENCY: 1
+      PIPELINE_THREADS: 2
+      WORKER_WEBHOOK_TOKEN: ${WORKER_WEBHOOK_TOKEN}
+
     volumes:
-      - /opt/insertscout-storage:/data
-    networks: [internal]
+      - type: bind
+        source: /opt/insertscout-storage
+        target: /data
+    networks:
+      - locatdna_internal
     depends_on:
+      db:
+        condition: service_started
+      redis:
+        condition: service_started
       migrate:
         condition: service_completed_successfully
     deploy:
-      replicas: 1
       placement:
-        constraints: [node.role == worker]
+        constraints:
+          - node.role == worker
       restart_policy:
-        condition: on-failure
+        condition: any
+        delay: 5s
+        max_attempts: 5
+
+networks:
+  locatdna_internal:
+    driver: overlay
+    attachable: true
+
+  traefik_traefik_proxy:
+    external: true
