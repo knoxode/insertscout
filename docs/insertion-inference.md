@@ -21,6 +21,8 @@ The T-DNA region is split at the detected RB/LB into:
 
 Products whose reads map only to the plasmid or only to the genome are retained in the diagnostics but do not produce loci. Short genomic flanks (common because TAIL-PCR products are often <200 bp) are recovered by realigning soft-clipped tails against the combined reference. A locus with fewer than two supporting reads is marked `low` confidence and excluded from the insertion count.
 
+The two borders divide a circular construct into two arcs. For a full binary vector the T-DNA is normally the shorter arc. For a linear T-DNA fragment uploaded on its own, the borders sit at opposite ends and the T-DNA is the longer arc; the short wrap-around arc is the artificial join between the fragment ends. The detector applies that rule before rotating the plasmid.
+
 ## References
 
 - Liu YG, Whittier RF. Thermal asymmetric interlaced PCR. *Genomics*. 1995;25(3):674–681.

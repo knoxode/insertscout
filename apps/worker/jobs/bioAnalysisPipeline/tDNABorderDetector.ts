@@ -3,6 +3,63 @@ import type { RotatedPlasmidModel, BorderHit } from "./generalHelpers/plasmidRel
 import { findBorderHits, circularDiff } from "./generalHelpers/plasmidRelatedHelpers";
 import { logger } from "../../worker/logger";
 
+const MIN_CASSETTE = 100;
+const MAX_CASSETTE = 100_000;
+
+// A T-DNA construct is often uploaded as the linear T-DNA fragment rather
+// than the whole binary vector. In that case the two borders sit near
+// opposite ends and the short wrap-around arc is the artificial junction
+// between the fragment ends, not the T-DNA.
+const NEAR_END_FRACTION = 0.05;
+const NEAR_END_MIN = 50;
+
+function nearEnd(position: number, length: number): boolean {
+  const margin = Math.max(NEAR_END_MIN, Math.round(length * NEAR_END_FRACTION));
+  return position <= margin || position >= length - margin;
+}
+
+function bordersAreAtOppositeEnds(
+  lb: BorderHit,
+  rb: BorderHit,
+  length: number,
+): boolean {
+  if (!nearEnd(lb.position, length) || !nearEnd(rb.position, length)) {
+    return false;
+  }
+
+  // Both near the same end is not the linear-fragment case.
+  const separation = Math.abs(lb.position - rb.position);
+  return separation > length / 2;
+}
+
+/**
+ * The two borders divide a circular construct into two arcs. The T-DNA is
+ * the arc that runs from LB to RB (or RB to LB) containing the cassette.
+ *
+ * - For a full binary vector, the T-DNA is normally the shorter arc.
+ * - For a linear T-DNA fragment uploaded on its own, the borders sit at
+ *   opposite ends and the T-DNA is the long arc; the short arc is just the
+ *   artificial join between the fragment ends.
+ */
+function chooseCassetteArc(
+  lb: BorderHit,
+  rb: BorderHit,
+  length: number,
+): { start: number; length: number; longArc: boolean } {
+  const lbToRb = circularDiff(lb.position, rb.position, length);
+  const rbToLb = length - lbToRb;
+
+  if (bordersAreAtOppositeEnds(lb, rb, length)) {
+    return lbToRb >= rbToLb
+      ? { start: lb.position, length: lbToRb, longArc: true }
+      : { start: rb.position, length: rbToLb, longArc: true };
+  }
+
+  return lbToRb <= rbToLb
+    ? { start: lb.position, length: lbToRb, longArc: false }
+    : { start: rb.position, length: rbToLb, longArc: false };
+}
+
 export async function detectCassetteFromFasta(
   fastaPath: string,
 ): Promise<RotatedPlasmidModel> {
@@ -10,8 +67,6 @@ export async function detectCassetteFromFasta(
   const log = (msg: string) => logger.debug(msg);
 
   const maxMismatches = 2;
-  const minCassette = 100;
-  const maxCassette = 100000;
 
   log(`Reading FASTA: ${fastaPath}`);
 
@@ -40,8 +95,9 @@ export async function detectCassetteFromFasta(
   let best: {
     LB: BorderHit;
     RB: BorderHit;
+    cassetteStart: number;
     cassetteLength: number;
-    shortArcFromAtoB: boolean;
+    longArc: boolean;
     score: number;
   } | null = null;
 
@@ -54,33 +110,35 @@ export async function detectCassetteFromFasta(
       if (!a || !b) continue;
       if (a.type === b.type) continue;
 
-      const len1 = circularDiff(a.position, b.position, L);
-      const len2 = L - len1;
+      const lb = a.type === "LB" ? a : b;
+      const rb = a.type === "RB" ? a : b;
 
-      const shortLen = Math.min(len1, len2);
+      const arc = chooseCassetteArc(lb, rb, L);
 
-      if (shortLen < minCassette || shortLen > maxCassette) {
+      if (arc.length < MIN_CASSETTE || arc.length > MAX_CASSETTE) {
         log(
-          `Pair rejected (length out of bounds): ${shortLen}`
+          `Pair rejected (cassette length out of bounds): ${arc.length}`
         );
         continue;
       }
 
+      // Mismatches dominate; the arc-length term only breaks ties.
       const score =
         (a.mismatches + b.mismatches) * 10 +
-        shortLen / L;
+        arc.length / L;
 
       log(
-        `Pair candidate: (${a.position}, ${b.position}) ` +
-        `shortLen=${shortLen}, score=${score}`
+        `Pair candidate: (${lb.position}, ${rb.position}) ` +
+        `cassetteLength=${arc.length}, longArc=${arc.longArc}, score=${score}`
       );
 
       if (!best || score < best.score) {
         best = {
-          LB: a,
-          RB: b,
-          cassetteLength: shortLen,
-          shortArcFromAtoB: len1 <= len2,
+          LB: lb,
+          RB: rb,
+          cassetteStart: arc.start,
+          cassetteLength: arc.length,
+          longArc: arc.longArc,
           score,
         };
       }
@@ -94,14 +152,10 @@ export async function detectCassetteFromFasta(
 
   log(
     `Selected pair → LB=${best.LB.position}, RB=${best.RB.position}, ` +
-    `cassetteLength=${best.cassetteLength}`
+    `cassetteLength=${best.cassetteLength}, longArc=${best.longArc}`
   );
 
-  const { LB, RB, cassetteLength, shortArcFromAtoB } = best;
-
-  const cassetteStart = shortArcFromAtoB
-    ? LB.position
-    : RB.position;
+  const { LB, RB, cassetteStart, cassetteLength } = best;
 
   const rotatedSequence =
     seq.slice(cassetteStart) + seq.slice(0, cassetteStart);
