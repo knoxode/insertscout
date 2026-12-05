@@ -45,6 +45,29 @@ export function DetectionRationale({
             ))}
           </ul>
 
+          {insertions.length > 0 ? (
+            <div className="space-y-1 border-t border-border/40 pt-2">
+              <p className="font-medium text-neutral-200">Locus evidence</p>
+              <ul className="space-y-1 text-neutral-300">
+                {insertions.map((locus) => (
+                  <li
+                    key={`${locus.chr}-${locus.position}-${locus.kind ?? "cassette"}`}
+                  >
+                    <span className="font-mono">
+                      {locus.chr}:{locus.position}
+                    </span>{" "}
+                    — {locus.support} read{locus.support === 1 ? "" : "s"},{" "}
+                    {locus.kind === "backbone" ? "backbone" : "cassette"},{" "}
+                    {locus.confidence === "low"
+                      ? "low-confidence"
+                      : "high-confidence"}
+                    {locus.rescued ? ", recovered from a soft clip" : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
           <p className="border-t border-border/40 pt-2 text-neutral-400">
             {INFERENCE_SUMMARY}
           </p>
