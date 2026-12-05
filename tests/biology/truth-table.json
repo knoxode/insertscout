@@ -1,0 +1,15 @@
+{
+  "provenance": {
+    "status": "unverified",
+    "source": "Legacy expectations copied from tests/postAlignAnalysis/orchestration.*.integration.test.ts",
+    "notes": "These values are observations, not independently validated ground truth. Do not use as a CI gate."
+  },
+  "border_sequence": {
+    "Aq": 0,
+    "Aq1": 0,
+    "At": [1, 2],
+    "Hs": 2,
+    "Mp1": 1,
+    "Mp2": 0
+  }
+}

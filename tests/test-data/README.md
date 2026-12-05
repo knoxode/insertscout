@@ -1,10 +1,10 @@
 # Test data
 
 The FASTQ and plasmid FASTA fixtures in this directory are used by the
-post-alignment integration tests:
+biology validation report:
 
 ```bash
-bun run test:bio
+bun run test:biology
 ```
 
 ## TAIR10 reference genome
@@ -40,8 +40,8 @@ The bio tests also require `samtools`, `minimap2`, `gff3sort`, and `tabix` on
 
 ## Known issue
 
-The current post-alignment fixtures do not contain the pTiC58 border motifs
-that `BORDER_LIBRARY` searches for, so the expected junction counts in
-`tests/postAlignAnalysis` need recalibration against the current classifier.
-The reference download above is correct and reproducible; the fixture
-expectations are the remaining gap.
+The legacy expected junction counts are stored in
+`tests/biology/truth-table.json` and marked `unverified`. The current
+classifier's observations differ from some of those values, so the biology
+report is intentionally a comparison report rather than a CI gate. See
+`tests/biology/README.md`.

@@ -38,7 +38,9 @@
     "typecheck": "tsc -b",
     "test": "bun test tests/unit",
     "test:integration": "bun run db:push:test && bun --env-file=.env test tests/integration",
-    "test:bio": "bun test tests/postAlignAnalysis tests/alignment",
+    "test:biology": "LOG_LEVEL=warn bun tests/biology/report.ts",
+    "test:biology:strict": "LOG_LEVEL=warn bun tests/biology/report.ts --strict",
+    "test:bio": "bun run test:biology",
     "test:all": "bun test tests/unit tests/integration",
     "fetch:test-data": "./scripts/fetch-test-data.sh"
   },

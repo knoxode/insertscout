@@ -45,6 +45,12 @@ export async function runInsertionPipeline({
       );
     }
 
+    if (!genomeAssemblyDB) {
+      throw new Error(
+        "genomeAssemblyDB is required when mode === 'plasmid_assembly'"
+      );
+    }
+
     if (!tdnaAssemblyDB) {
       throw new Error(
         "tdnaAssemblyDB is required when mode === 'plasmid_assembly'"

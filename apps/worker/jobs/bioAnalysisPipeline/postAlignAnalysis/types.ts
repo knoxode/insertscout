@@ -72,7 +72,10 @@ export type InsertionDetectionMode =
   | "border_sequence"
 
 export interface RunInsertionPipelineParams {
-  genomeAssemblyDB: GenomeAssembly,
+  /**
+   * Required for plasmid_assembly mode; unused in border_sequence mode.
+   */
+  genomeAssemblyDB?: GenomeAssembly,
   tdnaAssemblyDB?: GenomeAssembly,
   genomeFastaPath: string;
   plasmidAssemblyPath?: string | null;
