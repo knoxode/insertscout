@@ -26,6 +26,13 @@ export async function upsertCredentialUserDB({
   });
 
   if (existing) {
+    const existingRoles = existing.roles ?? [];
+    // Do not clobber an explicitly assigned multi-role account.
+    const shouldReplaceRoles =
+      Boolean(role) &&
+      (existingRoles.length === 0 ||
+        (existingRoles.length === 1 && existingRoles[0] === "user"));
+
     await db
       .update(user)
       .set({
@@ -33,6 +40,7 @@ export async function upsertCredentialUserDB({
         emailVerified,
         onboardingCompleted,
         ...(role ? { role } : {}),
+        ...(shouldReplaceRoles && role ? { roles: [role] } : {}),
         updatedAt: new Date(),
       })
       .where(eq(user.id, existing.id));
@@ -69,7 +77,7 @@ export async function upsertCredentialUserDB({
       email,
       emailVerified,
       onboardingCompleted,
-      ...(role ? { role } : {}),
+      ...(role ? { role, roles: [role] } : {}),
     });
 
     await tx.insert(account).values({

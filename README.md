@@ -137,6 +137,13 @@ GitHub Actions separates validation from builds:
 Dependencies are cached from `bun.lock`, alignment tools and Next.js build
 output are cached, and Docker layers use the GitHub Actions cache.
 
+## Roles
+
+Roles are additive in `user.roles` (for example `['admin', 'developer']`).
+The legacy `user.role` column remains as the primary value for compatibility.
+Admins can access admin tools; developers can replay onboarding. Admin no
+longer implies developer.
+
 ## Environment
 
 Copy `.env.example` to `.env`, or let `bootstrap-dev.sh` do it. The important

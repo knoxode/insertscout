@@ -7,6 +7,7 @@ export type AdminUserRow = {
   name: string;
   email: string;
   role: string;
+  roles: string[];
   createdAt: Date;
   projectCount: number;
   jobCount: number;
@@ -35,6 +36,7 @@ export async function getAdminUsers({
         name: user.name,
         email: user.email,
         role: user.role,
+        roles: user.roles,
         createdAt: user.createdAt,
         projectCount: sql<number>`count(distinct ${projects.id})`,
         jobCount: sql<number>`count(distinct ${jobs.id})`,

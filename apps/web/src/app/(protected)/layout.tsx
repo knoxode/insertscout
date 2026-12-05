@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ConstellationBackground } from "@/components/ui/constellation";
 import Aurora from "@/components/Aurora";
 import NavBar from "@/ui/nav-bar/sidenav";
-import { isDeveloper } from "@/lib/authentication/roles";
+import { isAdmin, isDeveloper } from "@/lib/authentication/roles";
 
 export default async function RootLayout({
   children,
@@ -51,7 +51,7 @@ export default async function RootLayout({
 
       <div className="relative z-10 flex h-screen">
         <NavBar
-          userType={user.role === "admin" ? "admin" : "user"}
+          userType={isAdmin(user) ? "admin" : "user"}
           canReviewOnboarding={isDeveloper(user)}
         />
 

@@ -99,6 +99,12 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
   role: text("role").default("user").notNull(),
+  // Additive role model. `role` is kept as the primary/legacy value so
+  // Better Auth and older queries keep working.
+  roles: text("roles")
+    .array()
+    .notNull()
+    .default(sql`ARRAY['user']::text[]`),
   userEmailPreference: text("user_email_preference").default("in").notNull(),
   onboardingCompleted: boolean("onboarding_completed").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),

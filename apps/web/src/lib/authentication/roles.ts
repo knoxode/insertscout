@@ -1,20 +1,25 @@
-export type RoleCandidate = { role?: string | null } | null | undefined;
+export type RoleCandidate =
+  | { role?: string | null; roles?: string[] | null }
+  | null
+  | undefined;
+
+function hasRole(user: RoleCandidate, role: string): boolean {
+  if (Array.isArray(user?.roles) && user.roles.includes(role)) {
+    return true;
+  }
+
+  // Legacy fallback until every row has been backfilled into `roles`.
+  return user?.role === role;
+}
 
 export function isAdmin(user: RoleCandidate): boolean {
-  return user?.role === "admin";
+  return hasRole(user, "admin");
 }
 
 /**
- * Roles allowed to use developer-facing conveniences (for example, replaying
- * the onboarding slides). Admin currently implies developer, so existing
- * installations keep working.
- *
- * When a dedicated developer role is assigned to non-admin users, add
- * "developer" to their role. If the two capabilities should diverge later,
- * remove "admin" from this list.
+ * Developer-facing conveniences (for example, replaying the onboarding
+ * slides) are additive. Admin does not imply developer.
  */
-const DEVELOPER_ROLES = new Set(["admin", "developer"]);
-
 export function isDeveloper(user: RoleCandidate): boolean {
-  return typeof user?.role === "string" && DEVELOPER_ROLES.has(user.role);
+  return hasRole(user, "developer");
 }

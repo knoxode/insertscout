@@ -21,12 +21,18 @@ describe("isAdmin", () => {
 });
 
 describe("isDeveloper", () => {
-  it("treats admins as developers for now", () => {
-    expect(isDeveloper({ role: "admin" })).toBe(true);
+  it("does not treat admin as developer", () => {
+    expect(isDeveloper({ role: "admin" })).toBe(false);
+    expect(isDeveloper({ roles: ["admin"] })).toBe(false);
   });
 
-  it("accepts the future dedicated developer role", () => {
+  it("accepts the dedicated developer role", () => {
     expect(isDeveloper({ role: "developer" })).toBe(true);
+    expect(isDeveloper({ roles: ["developer"] })).toBe(true);
+  });
+
+  it("accepts multi-role accounts", () => {
+    expect(isDeveloper({ roles: ["admin", "developer"] })).toBe(true);
   });
 
   it("rejects regular users", () => {
@@ -34,5 +40,17 @@ describe("isDeveloper", () => {
     expect(isDeveloper(null)).toBe(false);
     expect(isDeveloper(undefined)).toBe(false);
     expect(isDeveloper({})).toBe(false);
+  });
+});
+
+describe("multi-role checks", () => {
+  it("uses the roles array for admin", () => {
+    expect(isAdmin({ roles: ["admin", "developer"] })).toBe(true);
+    expect(isAdmin({ roles: ["developer"] })).toBe(false);
+  });
+
+  it("falls back to the legacy role", () => {
+    expect(isAdmin({ role: "admin" })).toBe(true);
+    expect(isAdmin({ role: "developer" })).toBe(false);
   });
 });

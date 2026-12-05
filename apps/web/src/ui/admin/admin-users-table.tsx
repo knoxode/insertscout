@@ -22,15 +22,32 @@ const columns: ColumnDef<AdminUserRow>[] = [
     ),
   },
   {
-    accessorKey: "role",
-    header: "Role",
-    cell: ({ row }) => (
-      <Badge
-        variant={row.original.role === "admin" ? "default" : "secondary"}
-      >
-        {row.original.role}
-      </Badge>
-    ),
+    id: "roles",
+    header: "Roles",
+    cell: ({ row }) => {
+      const roles = row.original.roles?.length
+        ? row.original.roles
+        : [row.original.role];
+
+      return (
+        <div className="flex flex-wrap gap-1">
+          {roles.map((role) => (
+            <Badge
+              key={role}
+              variant={
+                role === "admin"
+                  ? "default"
+                  : role === "developer"
+                    ? "secondary"
+                    : "outline"
+              }
+            >
+              {role}
+            </Badge>
+          ))}
+        </div>
+      );
+    },
   },
   {
     accessorKey: "projectCount",
