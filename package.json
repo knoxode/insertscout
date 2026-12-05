@@ -39,7 +39,8 @@
     "test": "bun test tests/unit",
     "test:integration": "bun run db:push:test && bun --env-file=.env test tests/integration",
     "test:bio": "bun test tests/postAlignAnalysis tests/alignment",
-    "test:all": "bun test tests/unit tests/integration"
+    "test:all": "bun test tests/unit tests/integration",
+    "fetch:test-data": "./scripts/fetch-test-data.sh"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.2.2",
