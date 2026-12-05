@@ -1,13 +1,19 @@
 import { findCombinedReference, findSimpleReference } from "@insertscout/db/queries/primitives"
 import { storageProvider } from "@insertscout/storage";
 
+type UrlBuilder = (key: string) => Promise<string>;
+
 export async function resolveFastaUrls({
   genomeAssemblyId,
-  plasmidAssemblyId
+  plasmidAssemblyId,
+  urlFor
 }: {
   genomeAssemblyId: string
   plasmidAssemblyId: string | null
+  urlFor?: UrlBuilder
 }) {
+  const toUrl = urlFor ?? ((key: string) => storageProvider.getPublicUrl(key));
+
   // ----------------------------------------
   // Combined reference case
   // ----------------------------------------
@@ -19,8 +25,8 @@ export async function resolveFastaUrls({
     }
 
     return {
-      fastaUrl: await storageProvider.getPublicUrl(result.fastaPath),
-      faiUrl: await storageProvider.getPublicUrl(result.fastaIndexPath)
+      fastaUrl: await toUrl(result.fastaPath),
+      faiUrl: await toUrl(result.fastaIndexPath)
     }
   }
 
@@ -39,8 +45,8 @@ export async function resolveFastaUrls({
   }
 
   return {
-    fastaUrl: await storageProvider.getPublicUrl(result.fastaPath),
-    faiUrl: await storageProvider.getPublicUrl(result.indexPath)
+    fastaUrl: await toUrl(result.fastaPath),
+    faiUrl: await toUrl(result.indexPath)
   }
 }
 

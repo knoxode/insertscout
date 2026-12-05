@@ -10,31 +10,56 @@ export type JBrowseConfigData = {
   baiUrl: string
   fastaUrl: string
   faiUrl: string
-  gffUrl: string
-  gffIndexUrl: string
+  gffUrl: string | null
+  gffIndexUrl: string | null
   initialLocus: string
   lociData: InsertionLocus[]
 
 };
 
-export default async function getJBrowseData(userId: string, projectId: string): Promise<JBrowseConfigData> {
-  const dbResult = await getJBrowseDBData(userId, projectId);
+export type GetJBrowseDataOptions = {
+  /**
+   * Build admin-proxy URLs instead of owner-scoped storage URLs. The admin
+   * storage route still verifies that each path belongs to this owner.
+   */
+  admin?: boolean;
+};
+
+export default async function getJBrowseData(
+  userId: string,
+  jobId: string,
+  options: GetJBrowseDataOptions = {},
+): Promise<JBrowseConfigData> {
+  const dbResult = await getJBrowseDBData(userId, jobId);
 
   if (!dbResult) throw new Error(`getJBrowseData: DB layer has failed - see getJBrowseDBData`);
 
+  const publicBase = process.env.PUBLIC_API_BASE || "http://localhost:3000";
+  const toUrl = async (key: string) => {
+    if (!options.admin) return storageProvider.getPublicUrl(key);
+
+    const encoded = key.split("/").map(encodeURIComponent).join("/");
+    return `${publicBase}/api/admin/storage/${encoded}?owner=${encodeURIComponent(userId)}`;
+  };
+
   const { fastaUrl, faiUrl } = await resolveFastaUrls({
     genomeAssemblyId: dbResult.genomeAssemblyId,
-    plasmidAssemblyId: dbResult.plasmidAssemblyId
+    plasmidAssemblyId: dbResult.plasmidAssemblyId,
+    urlFor: toUrl,
   })
 
   if (!fastaUrl || !faiUrl) throw new Error(`getJBrowseData: Storage layer has failed - see resolveReferenceUrls`);
 
   const assemblyName = `Reference Genome - ${dbResult.genomeAssemblyName} ${dbResult.genomeAssemblyVersion}`
-  const bamUrl = await storageProvider.getPublicUrl(dbResult.bamPath);
-  const baiUrl = await storageProvider.getPublicUrl(dbResult.baiPath);
+  const bamUrl = await toUrl(dbResult.bamPath);
+  const baiUrl = await toUrl(dbResult.baiPath);
 
-  const gffUrl = await storageProvider.getPublicUrl(dbResult.annoGzRelPath);
-  const gffIndexUrl = await storageProvider.getPublicUrl(dbResult.annoTbiRelPath);
+  const gffUrl = dbResult.annoGzRelPath
+    ? await toUrl(dbResult.annoGzRelPath)
+    : null;
+  const gffIndexUrl = dbResult.annoTbiRelPath
+    ? await toUrl(dbResult.annoTbiRelPath)
+    : null;
 
   const lociPath = storageProvider.getLocalPath(dbResult.lociPath);
 

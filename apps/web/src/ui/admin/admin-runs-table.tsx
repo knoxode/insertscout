@@ -91,12 +91,22 @@ const columns: ColumnDef<AdminRunRow>[] = [
     id: "actions",
     header: "",
     cell: ({ row }) => (
-      <Link
-        className="text-sm text-chart-3 hover:underline"
-        href={`/admin/runs/${row.original.id}`}
-      >
-        View
-      </Link>
+      <div className="flex items-center gap-3">
+        <Link
+          className="text-sm text-chart-3 hover:underline"
+          href={`/admin/runs/${row.original.id}`}
+        >
+          View
+        </Link>
+        {row.original.status === "COMPLETED" ? (
+          <Link
+            className="text-sm text-chart-3 hover:underline"
+            href={`/admin/runs/${row.original.id}/visualise`}
+          >
+            Visualise
+          </Link>
+        ) : null}
+      </div>
     ),
   },
 ];
