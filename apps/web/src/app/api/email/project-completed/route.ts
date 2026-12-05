@@ -11,12 +11,8 @@ type RequestBody = {
 };
 
 export async function POST(request: Request) {
-  {
-    /* 
   if (!emailValidation(request)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-*/
   }
 
   if (!process.env.RESEND_API_KEY) {

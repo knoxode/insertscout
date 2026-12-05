@@ -1,21 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { GenomeFastaMeta, TdnaFastaMeta, GenomeAnnotationMeta } from "@insertscout/core/uploads/types";
 import type { ReferenceUploadType } from "@insertscout/db/operations/uploads";
+import { findSimpleReferenceUserValidated } from "@insertscout/db/queries/primitives";
 
 export async function POST(req: NextRequest) {
   try {
-    const [{ uploadReference }] = await Promise.all([
-      import("@insertscout/core/uploads/reference")
-
+    const [{ getAuth }, { uploadReference }] = await Promise.all([
+      import("@/lib/authentication/auth"),
+      import("@insertscout/core/uploads/reference"),
     ]);
-    const form = await req.formData();
 
-    const userId = form.get("userId") as string;
+    const auth = getAuth();
+    const session = await auth.api.getSession({ headers: req.headers });
+
+    if (!session?.user) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
+    const userId = session.user.id;
+    const form = await req.formData();
     const type = form.get("type") as ReferenceUploadType;
 
-    if (!userId || !type) {
+    if (!type) {
       return NextResponse.json(
-        { message: "Missing userId or type" },
+        { message: "Missing type" },
         { status: 400 }
       );
     }
@@ -66,7 +74,27 @@ export async function POST(req: NextRequest) {
       }
 
       case "GENOME_ANNOTATION": {
-        const assemblyId = form.get("meta.assemblyId") as string;
+        const assemblyId = String(form.get("meta.assemblyId") ?? "").trim();
+
+        if (!assemblyId) {
+          return NextResponse.json(
+            { message: "An annotation requires a genome assembly" },
+            { status: 400 }
+          );
+        }
+
+        const assembly = await findSimpleReferenceUserValidated(
+          assemblyId,
+          userId
+        );
+
+        if (!assembly) {
+          return NextResponse.json(
+            { message: "Genome assembly not found" },
+            { status: 404 }
+          );
+        }
+
         const meta: GenomeAnnotationMeta = {
           name,
           assemblyId,

@@ -19,3 +19,13 @@ export default async function getSamplesForProject(
     .orderBy(desc(sampleUploads.createdAt));
 }
 
+export async function findSampleUploadOwnedByUser(
+  sampleId: string,
+  userId: string
+) {
+  return db.query.sampleUploads.findFirst({
+    where: (table, { and, eq }) =>
+      and(eq(table.id, sampleId), eq(table.userId, userId)),
+  });
+}
+

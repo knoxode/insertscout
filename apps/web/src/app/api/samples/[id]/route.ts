@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { findSampleUploadOwnedByUser } from "@insertscout/db/queries/primitives";
 
 export async function DELETE(
   req: Request,
@@ -19,6 +20,15 @@ export async function DELETE(
   }
 
   const { id: sampleId } = await params;
+
+  const sample = await findSampleUploadOwnedByUser(
+    sampleId,
+    session.user.id
+  );
+
+  if (!sample) {
+    return NextResponse.json({ error: "Sample not found" }, { status: 404 });
+  }
 
   console.log("SAMPLE DELETE API HIT", sampleId);
   const startTime = Date.now();

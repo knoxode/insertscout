@@ -4,8 +4,6 @@ import { nextCookies } from "better-auth/next-js";
 import { sendVerificationEmail } from "../email/verification-email";
 import { db } from "@insertscout/db";
 import { sendPasswordResetEmail } from "../email/reset-password-email";
-import { createAuthMiddleware } from "better-auth/api";
-import { checkOnboarding } from "@insertscout/db/operations/onboarding";
 
 export function getAuth() {
   const socialProviders: {
@@ -73,38 +71,6 @@ export function getAuth() {
           firstName: user.name.split(" ")[0]!,
         });
       },
-    },
-    hooks: {
-      after: createAuthMiddleware(async (ctx) => {
-        console.log("=== BETTER AUTH HOOK ===");
-        console.log("BETTER_AUTH_URL:", process.env.BETTER_AUTH_URL);
-
-        console.log("Path:", ctx.path);
-        console.log("User:", ctx.context?.user?.id);
-        console.log("Error:", ctx.context?.returned);
-
-        console.log("Incoming cookies:", ctx.headers?.get("cookie"));
-        console.log("Sec-Fetch-Site:", ctx.headers?.get("sec-fetch-site"));
-        console.log("Host:", ctx.headers?.get("host"));
-        console.log("Host:", ctx.headers?.get("host"));
-        console.log("X-Forwarded-Host:", ctx.headers?.get("x-forwarded-host"));
-        console.log(
-          "X-Forwarded-Proto:",
-          ctx.headers?.get("x-forwarded-proto"),
-        );
-        console.log("X-Forwarded-For:", ctx.headers?.get("x-forwarded-for"));
-        console.log("Origin:", ctx.headers?.get("origin"));
-        console.log("Referer:", ctx.headers?.get("referer"));
-        console.log("Sec-Fetch-Site:", ctx.headers?.get("sec-fetch-site"));
-
-        if (ctx.path !== "/callback/:id") return;
-
-        const session = ctx.context.newSession;
-        if (!session?.user) return;
-
-        const onboardCheck = await checkOnboarding(session.user.id);
-        console.log("onboardCheck:", onboardCheck);
-      }),
     },
     socialProviders,
     plugins: [nextCookies()],

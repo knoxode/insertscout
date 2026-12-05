@@ -1,45 +1,50 @@
-import { headers } from "next/headers";
-import { redirect } from 'next/navigation';
 import { NextRequest, NextResponse } from "next/server";
+import { findProjectOwnedByUser } from "@insertscout/db/queries/primitives";
 
 export async function POST(req: NextRequest) {
-
-  const [{ getAuth }, { uploadSample }, { getCurrentUserCore }] = await Promise.all([
+  const [{ getAuth }, { uploadSample }] = await Promise.all([
     import("@/lib/authentication/auth"),
     import("@insertscout/core/uploads/sampleUploads"),
-    import("@insertscout/core/users/getCurrent")
   ]);
 
   const auth = getAuth();
-
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await auth.api.getSession({ headers: req.headers });
 
   if (!session?.user) {
-    redirect("/auth/login");
-  };
-
-  const user = await getCurrentUserCore(session!.user.id);
-  const userId = user.id;
-
-  if (!userId) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
+  const userId = session.user.id;
   const form = await req.formData();
-  const projectId = form.get("projectId") as string | null;
+  const projectId = form.get("projectId");
 
-  if (!projectId) {
+  if (typeof projectId !== "string" || !projectId) {
     return NextResponse.json(
       { message: "Missing projectId" },
       { status: 400 }
     );
   }
 
+  const project = await findProjectOwnedByUser(projectId, userId);
+
+  if (!project) {
+    return NextResponse.json({ message: "Project not found" }, { status: 404 });
+  }
+
   const files = form.getAll("files") as File[];
 
-  await uploadSample(userId, projectId, files);
+  if (!files.length) {
+    return NextResponse.json({ message: "No files provided" }, { status: 400 });
+  }
 
-  return NextResponse.json({ success: true });
+  try {
+    await uploadSample(userId, projectId, files);
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Sample upload failed:", error);
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : "Upload failed" },
+      { status: 400 }
+    );
+  }
 }

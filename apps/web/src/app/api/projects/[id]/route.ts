@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { findProjectOwnedByUser } from "@insertscout/db/queries/primitives";
 
 export async function DELETE(
   req: Request,
@@ -22,7 +23,11 @@ export async function DELETE(
 
   const { id: projectId } = await params;
 
+  const project = await findProjectOwnedByUser(projectId, session.user.id);
 
+  if (!project) {
+    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  }
 
   console.log("PROJECT DELETE API HIT", projectId);
   const startTime = Date.now();
