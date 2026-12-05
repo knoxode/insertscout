@@ -1,1 +1,0 @@
-{"version":3,"file":"userProjects.d.ts","sourceRoot":"","sources":["../../../src/queries/views/userProjects.ts"],"names":[],"mappings":"AAKA,KAAK,sBAAsB,GAAG;IAC5B,IAAI,CAAC,EAAE,MAAM,CAAC;IACd,QAAQ,CAAC,EAAE,MAAM,CAAC;IAClB,MAAM,CAAC,EAAE,MAAM,CAAC;IAChB,cAAc,CAAC,EAAE,OAAO,CAAC;CAC1B,CAAC;AAEF,wBAAsB,kBAAkB,CACtC,MAAM,EAAE,MAAM,EACd,OAAO,CAAC,EAAE,sBAAsB;;;;;;;;;;;;;;GA4DjC"}

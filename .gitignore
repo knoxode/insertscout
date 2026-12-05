@@ -4,6 +4,17 @@ node_modules/
 # next.js
 .next/
 out/
+/next-env.d.ts
+/apps/web/next-env.d.ts
+
+# build output
+dist/
+*.tsbuildinfo
+
+# nix / direnv
+.direnv/
+result
+result-*
 
 # env
 .env
