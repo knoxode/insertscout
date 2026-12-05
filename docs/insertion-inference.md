@@ -2,7 +2,7 @@
 
 ## Biological inference summary
 
-> TAIL-PCR products are classified by what they physically contain, not by whether a border motif is present. A read that maps partly to the T-DNA cassette (between RB and LB) and partly to the plant genome is an insertion junction; a genome–backbone junction is reported separately as aberrant vector integration. Plasmid-only and genome-only reads are assay artefacts and never become loci. Because borders are often deleted, the border motif is not required. Short genomic flanks are recovered from soft clips. A locus needs two supporting reads for high confidence; single-read calls remain low-confidence.
+> TAIL-PCR products are classified by what they physically contain, not by whether a border motif is present. A read that maps partly to the T-DNA cassette (between RB and LB) and partly to the plant genome is an insertion junction; a genome–backbone junction is reported separately as aberrant vector integration. T-DNA-only and genome-only reads are common non-informative products and never become loci. Because borders are often deleted, the border motif is not required. Short genomic flanks are recovered from soft clips. A locus needs two supporting reads for high confidence; single-read calls remain low-confidence.
 
 ## Why these choices
 
