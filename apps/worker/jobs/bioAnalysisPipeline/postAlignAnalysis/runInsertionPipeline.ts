@@ -165,6 +165,20 @@ export async function runInsertionPipeline({
 
   }
 
+  const countChimericReads = () => {
+    let count = 0;
+    for (const segments of readMap.values()) {
+      const hasPlasmid = segments.some((s) => s.refName === "TI_PLASMID");
+      const hasGenome = segments.some((s) => s.refName !== "TI_PLASMID");
+      if (hasPlasmid && hasGenome) count++;
+    }
+    return count;
+  };
+
+  // How many reads already spanned the boundary before salvage. This is the
+  // number the user sees as "primary" junction evidence.
+  const primaryChimericReads = countChimericReads();
+
   // ----------------------------------------------------
   // 5️⃣ Rescue short genomic flanks from soft clips
   // ----------------------------------------------------
@@ -200,6 +214,7 @@ export async function runInsertionPipeline({
     classifiedReads,
     50,
     minSupport,
+    new Set(rescuedReadIds),
   );
 
   // ----------------------------------------------------
@@ -215,7 +230,6 @@ export async function runInsertionPipeline({
 
   let plasmidMappedReads = 0;
   let genomeMappedReads = 0;
-  let chimericReads = 0;
 
   for (const segments of readMap.values()) {
     const hasPlasmid = segments.some((s) => s.refName === "TI_PLASMID");
@@ -223,14 +237,16 @@ export async function runInsertionPipeline({
 
     if (hasPlasmid) plasmidMappedReads++;
     if (hasGenome) genomeMappedReads++;
-    if (hasPlasmid && hasGenome) chimericReads++;
   }
+
+  const chimericReads = countChimericReads();
 
   const diagnostics = {
     readsWithAlignments: readMap.size,
     classified,
     plasmidMappedReads,
     genomeMappedReads,
+    primaryChimericReads,
     chimericReads,
     rescuedReads: rescuedReadIds.length,
   };

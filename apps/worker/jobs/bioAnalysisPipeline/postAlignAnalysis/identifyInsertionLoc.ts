@@ -24,6 +24,7 @@ function pushBreakpoint(
   segment: AlignmentSegment,
   position: number,
   kind: InsertionLocusKind,
+  rescuedReadIds: Set<string>,
 ) {
   breakpoints.push({
     readId,
@@ -31,6 +32,7 @@ function pushBreakpoint(
     position,
     strand: segment.strand,
     kind,
+    rescued: rescuedReadIds.has(readId),
   });
 }
 
@@ -40,6 +42,7 @@ export function identInsertLoc(
   // optional tuning params
   maxMergeDistance = 50,
   minSupport = DEFAULT_MIN_SUPPORT,
+  rescuedReadIds: Set<string> = new Set(),
 ): CollapsedBreakpoint[] {
   const breakpoints: Breakpoint[] = [];
 
@@ -81,10 +84,24 @@ export function identInsertLoc(
       );
 
       if (before) {
-        pushBreakpoint(breakpoints, read.readId, before, before.refEnd, kind);
+        pushBreakpoint(
+          breakpoints,
+          read.readId,
+          before,
+          before.refEnd,
+          kind,
+          rescuedReadIds,
+        );
       }
       if (after) {
-        pushBreakpoint(breakpoints, read.readId, after, after.refStart, kind);
+        pushBreakpoint(
+          breakpoints,
+          read.readId,
+          after,
+          after.refStart,
+          kind,
+          rescuedReadIds,
+        );
       }
 
       if (before || after) continue;
@@ -103,7 +120,14 @@ export function identInsertLoc(
       // The read is anchored on both sides of the insertion. Report the
       // midpoint of the spanned interval as a single locus.
       const midpoint = Math.floor((first.refStart + last.refEnd) / 2);
-      pushBreakpoint(breakpoints, read.readId, first, midpoint, kind);
+      pushBreakpoint(
+        breakpoints,
+        read.readId,
+        first,
+        midpoint,
+        kind,
+        rescuedReadIds,
+      );
     } else {
       if (leftClip > 0) {
         pushBreakpoint(
@@ -112,11 +136,19 @@ export function identInsertLoc(
           first,
           first.refStart,
           kind,
+          rescuedReadIds,
         );
       }
 
       if (rightClip > 0) {
-        pushBreakpoint(breakpoints, read.readId, last, last.refEnd, kind);
+        pushBreakpoint(
+          breakpoints,
+          read.readId,
+          last,
+          last.refEnd,
+          kind,
+          rescuedReadIds,
+        );
       }
     }
   }

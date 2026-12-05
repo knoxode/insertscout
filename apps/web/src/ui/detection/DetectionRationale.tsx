@@ -1,0 +1,55 @@
+"use client";
+
+import type { InsertionLocus } from "@insertscout/core/analysis/insertion";
+import {
+  INFERENCE_SUMMARY,
+  summariseDetection,
+  type DetectionDiagnostics,
+  type DetectionVerdict,
+} from "@insertscout/core/analysis/detectionSummary";
+
+const VERDICT_STYLES: Record<DetectionVerdict, string> = {
+  detected: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+  "candidates-only": "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  "backbone-only": "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  "no-junction": "border-neutral-600/60 bg-neutral-800/40 text-neutral-300",
+  "no-reads": "border-red-500/40 bg-red-500/10 text-red-300",
+};
+
+export function DetectionRationale({
+  insertions,
+  detection,
+}: {
+  insertions: InsertionLocus[];
+  detection?: DetectionDiagnostics | null | undefined;
+}) {
+  const summary = summariseDetection(insertions, detection);
+
+  return (
+    <div className="space-y-2">
+      <span
+        className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${VERDICT_STYLES[summary.verdict]}`}
+      >
+        {summary.headline}
+      </span>
+
+      <details className="group">
+        <summary className="cursor-pointer text-xs text-blue-300 hover:underline">
+          Why this call?
+        </summary>
+
+        <div className="mt-2 space-y-2 rounded-md border border-border/60 bg-black/20 p-3 text-xs">
+          <ul className="list-disc space-y-1 pl-4 text-neutral-300">
+            {summary.bullets.map((bullet, index) => (
+              <li key={index}>{bullet}</li>
+            ))}
+          </ul>
+
+          <p className="border-t border-border/40 pt-2 text-neutral-400">
+            {INFERENCE_SUMMARY}
+          </p>
+        </div>
+      </details>
+    </div>
+  );
+}

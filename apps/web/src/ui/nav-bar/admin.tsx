@@ -11,6 +11,7 @@ import {
   HomeModernIcon,
   QueueListIcon,
   UsersIcon,
+  BookOpenIcon,
 } from "@heroicons/react/24/outline";
 
 const sections = [
@@ -44,11 +45,30 @@ const sections = [
   },
 ];
 
-export default function NavLinks() {
+export default function NavLinks({
+  canReviewOnboarding = false,
+}: {
+  canReviewOnboarding?: boolean;
+}) {
   const pathname = usePathname();
 
   return (
     <nav className="flex flex-col gap-8 px-6 py-8 w-72">
+      {canReviewOnboarding ? (
+        <div className="flex flex-col gap-3">
+          <h2 className="text-sm font-semibold tracking-widest uppercase text-neutral-500 px-2">
+            Developer
+          </h2>
+          <a
+            href="/onboarding?review=1"
+            className="group relative flex items-center gap-4 px-4 py-3 rounded-xl text-base font-medium transition-all duration-200 text-neutral-400 hover:text-white hover:bg-neutral-800/60"
+          >
+            <BookOpenIcon className="w-6 h-6 shrink-0 text-neutral-500 group-hover:text-neutral-300 group-hover:scale-110 transition-transform duration-200" />
+            <span>View onboarding</span>
+          </a>
+        </div>
+      ) : null}
+
       {sections.map((section) => (
         <div key={section.title} className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold tracking-widest uppercase text-neutral-500 px-2">

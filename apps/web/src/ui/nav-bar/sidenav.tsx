@@ -3,7 +3,13 @@ import AdminNavLinks from "@/ui/nav-bar/admin";
 import LogOut from "@/ui/user/projects/logout";
 import BrandHeader from "@/ui/brand/BrandHeader";
 
-export default function NavBar({ userType = "user" }: { userType?: string }) {
+export default function NavBar({
+  userType = "user",
+  canReviewOnboarding = false,
+}: {
+  userType?: string;
+  canReviewOnboarding?: boolean;
+}) {
   //Pull in admin sidebar if needed
   const LinksComponent = userType === "user" ? UserNavLinks : AdminNavLinks;
 
@@ -20,7 +26,7 @@ export default function NavBar({ userType = "user" }: { userType?: string }) {
       </div>
       {/*Links Section*/}
       <div className="flex-auto">
-        <LinksComponent />
+        <LinksComponent canReviewOnboarding={canReviewOnboarding} />
       </div>
       <LogOut />
     </div>

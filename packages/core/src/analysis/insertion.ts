@@ -20,4 +20,12 @@ export type InsertionLocus = {
    * this field; treat it as "high".
    */
   confidence?: InsertionLocusConfidence;
+  /**
+   * True when at least one supporting read was recovered by realigning a
+   * soft-clipped flank. Those reads looked like a TAIL-PCR artefact class
+   * (T-DNA-only or genome-only) in the primary alignment.
+   */
+  rescued?: boolean;
+  /** Number of supporting reads that were recovered from soft clips. */
+  rescuedSupport?: number;
 };

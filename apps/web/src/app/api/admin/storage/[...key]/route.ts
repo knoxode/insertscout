@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { isAdmin } from "@/lib/admin/roles";
+import { isAdmin } from "@/lib/authentication/roles";
 import { getRequestId, requestLogger } from "@/lib/logger";
 import { reasonToStatus, streamStoredFile } from "@/lib/storage/serve";
 

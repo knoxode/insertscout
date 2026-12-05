@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAuthedUser } from "@/lib/authentication/get-authed-user";
-import { isAdmin } from "./roles";
+import { isAdmin } from "@/lib/authentication/roles";
 
 export async function requireAdmin() {
   const user = await getAuthedUser();

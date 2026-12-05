@@ -3,6 +3,7 @@ import { findProjectOwnedByUser, findCombinedReference, findGenomeAssemblyById, 
 import { storageProvider } from "@insertscout/storage";
 import { selectLatestSuccessfulRuns } from "@insertscout/core/jobs/selectLatestSuccessfulRuns";
 import type { InsertionLocus } from "../analysis/insertion";
+import type { DetectionDiagnostics } from "../analysis/detectionSummary";
 import type { ProjectBase } from "./types";
 
 /* =========================
@@ -66,6 +67,9 @@ export type CompletedJobDTO = {
   };
 
   manifest: ArtifactDTO;
+
+  /** Read-composition diagnostics from the run manifest, when present. */
+  detection?: DetectionDiagnostics | null;
 };
 
 /**
@@ -326,6 +330,20 @@ export async function getCompletedProjectAggregate(
       ).length;
       const manifest = mapArtifactRowToDTO(manifestRow);
 
+      let detection: DetectionDiagnostics | null = null;
+      try {
+        const manifestRaw = await storageProvider.readText(manifest.path);
+        const manifestData = JSON.parse(manifestRaw);
+        if (
+          manifestData?.diagnostics &&
+          typeof manifestData.diagnostics === "object"
+        ) {
+          detection = manifestData.diagnostics as DetectionDiagnostics;
+        }
+      } catch {
+        // Older runs may have no diagnostics; the UI falls back gracefully.
+      }
+
       const sampleDto = {
         id: jobRow.sampleUpload?.id ?? null,
         originalFilename: jobRow.sampleUpload?.originalFilename ?? null,
@@ -359,6 +377,7 @@ export async function getCompletedProjectAggregate(
           insertionLociJson: insertionJson,
         },
         manifest,
+        detection,
       };
 
       return completedJob;

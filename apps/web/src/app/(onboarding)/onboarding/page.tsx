@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
 import {
@@ -34,8 +34,10 @@ function FigureFrame({ src, alt }: { src: string; alt: string }) {
   );
 }
 
-export default function OnboardingPage() {
+function OnboardingSlides() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const reviewMode = searchParams.get("review") === "1";
   const [api, setApi] = useState<CarouselApi | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -56,6 +58,13 @@ export default function OnboardingPage() {
   const [isCompleting, setIsCompleting] = useState(false);
 
   const handleEnterInsertScout = async () => {
+    // Review mode is read-only: do not clear or rewrite the user's
+    // onboarding state when a developer replays the slides.
+    if (reviewMode) {
+      router.push("/overview");
+      return;
+    }
+
     setIsCompleting(true);
 
     try {
@@ -92,6 +101,14 @@ export default function OnboardingPage() {
         <div className="mb-10">
           <BrandHeader size="compact" />
         </div>
+
+        {reviewMode ? (
+          <div className="mb-6 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
+            Review mode — you are viewing the onboarding slides again. Your
+            onboarding status will not change.
+          </div>
+        ) : null}
+
         <Carousel className="w-full" setApi={setApi}>
           <CarouselContent>
             <CarouselItem>
@@ -339,7 +356,11 @@ export default function OnboardingPage() {
                     disabled={isCompleting}
                     className="bg-indigo-600 text-white hover:bg-indigo-500"
                   >
-                    {isCompleting ? "Saving..." : "Enter InsertScout"}
+                    {isCompleting
+                      ? "Saving..."
+                      : reviewMode
+                        ? "Back to InsertScout"
+                        : "Enter InsertScout"}
                   </Button>
                 </div>
               </div>
@@ -365,5 +386,13 @@ export default function OnboardingPage() {
           )}
       </div>
     </div>
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense fallback={null}>
+      <OnboardingSlides />
+    </Suspense>
   );
 }

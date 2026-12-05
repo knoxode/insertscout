@@ -154,6 +154,14 @@ export default function JBrowseCard({
                     low-confidence
                   </span>
                 )}
+                {locus.rescued && (
+                  <span
+                    className="ml-2 text-xs uppercase tracking-wide text-sky-400"
+                    title="Recovered by realigning a soft-clipped read flank"
+                  >
+                    recovered
+                  </span>
+                )}
               </li>
             ))}
           </ul>

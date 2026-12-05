@@ -54,6 +54,9 @@ export function collapseBreakpoints(
 
       // dedupe supporting reads (in case a read contributes >1 identical breakpoint)
       const supportingReads = Array.from(new Set(cluster.map((c) => c.readId)));
+      const rescuedSupport = new Set(
+        cluster.filter((c) => c.rescued).map((c) => c.readId),
+      ).size;
 
       loci.push({
         chr,
@@ -63,6 +66,8 @@ export function collapseBreakpoints(
         supportingReads,
         support: supportingReads.length,
         kind,
+        rescued: rescuedSupport > 0,
+        rescuedSupport,
       });
 
       cluster = [];

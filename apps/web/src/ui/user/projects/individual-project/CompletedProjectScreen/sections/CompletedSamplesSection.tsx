@@ -7,6 +7,8 @@ import Link from "next/link";
 import { ConfirmDeleteButton } from "@/ui/user/delete-button";
 import type { CompletedProjectDTO } from "@insertscout/core/project/getCompletedProjectAggregate";
 import type { InsertionLocus as CollapsedBreakpoint } from "@insertscout/core/analysis/insertion";
+import type { DetectionDiagnostics } from "@insertscout/core/analysis/detectionSummary";
+import { DetectionRationale } from "@/ui/detection/DetectionRationale";
 
 type Props = {
   data: CompletedProjectDTO;
@@ -18,6 +20,7 @@ type Row = {
   sampleName: string;
   insertionCount: number;
   insertions: CollapsedBreakpoint[];
+  detection: DetectionDiagnostics | null | undefined;
   bamId: string;
   bamPath: string;
 };
@@ -44,7 +47,12 @@ export default function CompletedSamplesSection({ data }: Props) {
     insertionCount: job.summary.insertionCount,
     insertions: job.summary.insertions
       .slice()
-      .sort((a, b) => b.support - a.support),
+      .sort((a, b) => {
+        const aCassette = (a.kind ?? "cassette") === "cassette" ? 1 : 0;
+        const bCassette = (b.kind ?? "cassette") === "cassette" ? 1 : 0;
+        return bCassette - aCassette || b.support - a.support;
+      }),
+    detection: job.detection,
     bamId: job.alignment.bam.id,
     bamPath: job.alignment.bam.path
   }));
@@ -56,7 +64,17 @@ export default function CompletedSamplesSection({ data }: Props) {
     },
     {
       accessorKey: "insertionCount",
-      header: "Count",
+      header: "Cassette loci",
+    },
+    {
+      id: "detection",
+      header: "Detection",
+      cell: ({ row }) => (
+        <DetectionRationale
+          insertions={row.original.insertions}
+          detection={row.original.detection}
+        />
+      ),
     },
     {
       id: "insertions",
@@ -101,6 +119,14 @@ export default function CompletedSamplesSection({ data }: Props) {
                     title="Single-read call; confirm before treating it as an insertion"
                   >
                     low-confidence
+                  </span>
+                )}
+                {ins.rescued && (
+                  <span
+                    className="ml-1 text-sky-400"
+                    title="At least one supporting read was recovered from a soft-clipped flank; the primary alignment saw only one side"
+                  >
+                    recovered
                   </span>
                 )}
               </div>

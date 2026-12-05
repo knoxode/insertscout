@@ -93,7 +93,9 @@ export interface ReadDiagnostics {
   classified: Record<string, number>;
   plasmidMappedReads: number;
   genomeMappedReads: number;
-  /** Reads with alignments to both the plasmid and the genome. */
+  /** Reads that spanned both references before the salvage pass. */
+  primaryChimericReads: number;
+  /** Reads with alignments to both the plasmid and the genome after salvage. */
   chimericReads: number;
   /** Reads promoted from a soft-clipped flank by the rescue pass. */
   rescuedReads: number;
@@ -121,6 +123,7 @@ export interface Breakpoint {
   position: number;
   strand: "+" | "-";
   kind: InsertionLocusKind;
+  rescued: boolean;
 }
 
 // This is meant to be the final representation of an insertion that was detected - it incorporates

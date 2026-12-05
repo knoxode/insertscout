@@ -20,8 +20,53 @@ import {
   formatDateTime,
   humanizeDuration,
 } from "@/lib/timeHelpers/time-helpers";
+import { storageProvider } from "@insertscout/storage";
+import type { InsertionLocus } from "@insertscout/core/analysis/insertion";
+import type { DetectionDiagnostics } from "@insertscout/core/analysis/detectionSummary";
+import { DetectionRationale } from "@/ui/detection/DetectionRationale";
 
 export const dynamic = "force-dynamic";
+
+async function loadDetection(
+  artifacts: Array<{ type: string; path: string }>,
+): Promise<{
+  insertions: InsertionLocus[];
+  detection: DetectionDiagnostics | null;
+}> {
+  let insertions: InsertionLocus[] = [];
+  let detection: DetectionDiagnostics | null = null;
+
+  const insertionArtifact = artifacts.find((a) => a.type === "INSERTION_JSON");
+  const manifestArtifact = artifacts.find((a) => a.type === "MANIFEST");
+
+  if (insertionArtifact) {
+    try {
+      const raw = await storageProvider.readText(insertionArtifact.path);
+      const parsed = JSON.parse(raw);
+      insertions = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.insertions)
+          ? parsed.insertions
+          : [];
+    } catch {
+      // A broken artifact should not hide the rest of the run detail.
+    }
+  }
+
+  if (manifestArtifact) {
+    try {
+      const raw = await storageProvider.readText(manifestArtifact.path);
+      const parsed = JSON.parse(raw);
+      if (parsed?.diagnostics && typeof parsed.diagnostics === "object") {
+        detection = parsed.diagnostics;
+      }
+    } catch {
+      // Older manifests have no diagnostics.
+    }
+  }
+
+  return { insertions, detection };
+}
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -47,6 +92,11 @@ export default async function AdminRunDetailPage({
   const failedJobIds = combinedReference
     ? await getFailedJobsForCombinedReference(combinedReference.id)
     : [];
+
+  const { insertions, detection } =
+    run.status === "COMPLETED"
+      ? await loadDetection(run.artifacts)
+      : { insertions: [], detection: null };
 
   const durationSeconds = run.finishedAt
     ? Math.max(
@@ -225,6 +275,20 @@ export default async function AdminRunDetailPage({
                 </p>
               </div>
             ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {run.status === "COMPLETED" ? (
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle>Detection rationale</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DetectionRationale
+              insertions={insertions}
+              detection={detection}
+            />
           </CardContent>
         </Card>
       ) : null}
