@@ -7,6 +7,7 @@ import EmailFormView from "@/ui/auth/EmailFormView";
 import ByGoogleBtn from "@/ui/auth/loginGoogleBtn";
 import ByGithubBtn from "@/ui/auth/loginGithubBtn";
 import BrandHeader from "@/ui/brand/BrandHeader";
+import type { AuthProviders } from "@/lib/authentication/providers";
 
 export type AuthMode = "login" | "register";
 
@@ -141,19 +142,30 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
   );
 }
 
-function RightHandBox({ mode }: { mode: AuthMode }) {
+function RightHandBox({
+  mode,
+  providers,
+}: {
+  mode: AuthMode;
+  providers: AuthProviders;
+}) {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const hasSocialProvider = providers.google || providers.github;
 
   return (
     <>
-      <div className="flex flex-col space-y-3">
-        <ByGoogleBtn mode={mode} />
-        <ByGithubBtn mode={mode} />
-      </div>
+      {hasSocialProvider && (
+        <>
+          <div className="flex flex-col space-y-3">
+            {providers.google && <ByGoogleBtn mode={mode} />}
+            {providers.github && <ByGithubBtn mode={mode} />}
+          </div>
 
-      <div className="my-6">
-        <div className="h-px bg-neutral-800" />
-      </div>
+          <div className="my-6">
+            <div className="h-px bg-neutral-800" />
+          </div>
+        </>
+      )}
 
       {mode === "login" && showForgotPassword ? (
         <ForgotPasswordForm onBack={() => setShowForgotPassword(false)} />
@@ -169,7 +181,13 @@ function RightHandBox({ mode }: { mode: AuthMode }) {
   );
 }
 
-export default function AuthBox({ mode }: { mode: AuthMode }) {
+export default function AuthBox({
+  mode,
+  providers,
+}: {
+  mode: AuthMode;
+  providers: AuthProviders;
+}) {
   const router = useRouter();
 
   async function handleAuthSuccess() {
@@ -208,7 +226,7 @@ export default function AuthBox({ mode }: { mode: AuthMode }) {
       <div className="hidden md:block w-px bg-neutral-700" />
 
       <div className="flex-1 flex flex-col pl-8 justify-center">
-        <RightHandBox mode={mode} />
+        <RightHandBox mode={mode} providers={providers} />
       </div>
     </div>
   );

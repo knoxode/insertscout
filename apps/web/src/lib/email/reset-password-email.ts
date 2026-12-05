@@ -1,7 +1,7 @@
-import { Resend } from "resend";
 import { EmailTemplate } from "@/lib/email/template";
+import { sendEmail } from "@/lib/email/send";
 
-type SendVerificationEmailArgs = {
+type SendPasswordResetEmailArgs = {
   to: string;
   url: string;
   firstName?: string | null;
@@ -11,18 +11,9 @@ export async function sendPasswordResetEmail({
   to,
   url,
   firstName,
-}: SendVerificationEmailArgs) {
-  const apiKey = process.env.RESEND_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("Email not configured");
-  }
-
-  const resend = new Resend(apiKey);
-
-  const { data, error } = await resend.emails.send({
-    from: "InsertScout <noreply@tha.haus>",
-    to: [to],
+}: SendPasswordResetEmailArgs) {
+  return sendEmail({
+    to,
     subject: "Password Reset Request",
     react: EmailTemplate({
       firstName: firstName?.trim()?.split(/\s+/)[0] ?? "there",
@@ -30,11 +21,6 @@ export async function sendPasswordResetEmail({
       ctaHref: url,
       ctaLabel: "Reset Password",
     }),
+    devMessage: `Password reset URL: ${url}`,
   });
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
 }

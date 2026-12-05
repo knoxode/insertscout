@@ -8,6 +8,25 @@ import { createAuthMiddleware } from "better-auth/api";
 import { checkOnboarding } from "@insertscout/db/operations/onboarding";
 
 export function getAuth() {
+  const socialProviders: {
+    github?: { clientId: string; clientSecret: string };
+    google?: { clientId: string; clientSecret: string };
+  } = {};
+
+  if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
+    socialProviders.github = {
+      clientId: process.env.GITHUB_CLIENT_ID,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET,
+    };
+  }
+
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    socialProviders.google = {
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    };
+  }
+
   return betterAuth({
     baseURL: process.env.BETTER_AUTH_URL,
     database: drizzleAdapter(db, {
@@ -87,16 +106,7 @@ export function getAuth() {
         console.log("onboardCheck:", onboardCheck);
       }),
     },
-    socialProviders: {
-      github: {
-        clientId: process.env.GITHUB_CLIENT_ID!,
-        clientSecret: process.env.GITHUB_CLIENT_SECRET!,
-      },
-      google: {
-        clientId: process.env.GOOGLE_CLIENT_ID!,
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-      },
-    },
+    socialProviders,
     plugins: [nextCookies()],
   });
 }

@@ -95,25 +95,33 @@ export async function runLegacyPipeline({
     });
 
     if (completionData.status === "ANALYSIS_COMPLETE") {
-      const response = await fetch(
-        "http://web:3000/api/email/project-completed",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${process.env.WORKER_WEBHOOK_TOKEN}`,
+      try {
+        const response = await fetch(
+          "http://web:3000/api/email/project-completed",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${process.env.WORKER_WEBHOOK_TOKEN}`,
+            },
+            body: JSON.stringify({
+              projectId: completionData.projectId,
+              userId: completionData.userId,
+              message: "Your analysis is complete",
+            }),
           },
-          body: JSON.stringify({
-            projectId: completionData.projectId,
-            userId: completionData.userId,
-            message: "Your analysis is complete",
-          }),
-        },
-      );
+        );
 
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(`Email webhook failed: ${response.status} ${text}`);
+        if (!response.ok) {
+          const text = await response.text();
+          console.warn("[runJob] email webhook failed", {
+            status: response.status,
+            body: text,
+          });
+        }
+      } catch (emailError) {
+        // Email is a notification, not part of the analysis result.
+        console.warn("[runJob] email webhook unavailable", emailError);
       }
     }
   } catch (err) {

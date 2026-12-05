@@ -1,5 +1,5 @@
-import { Resend } from "resend";
 import { EmailTemplate } from "@/lib/email/template";
+import { sendEmail } from "@/lib/email/send";
 
 type SendVerificationEmailArgs = {
   to: string;
@@ -12,17 +12,8 @@ export async function sendVerificationEmail({
   url,
   firstName,
 }: SendVerificationEmailArgs) {
-  const apiKey = process.env.RESEND_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("Email not configured");
-  }
-
-  const resend = new Resend(apiKey);
-
-  const { data, error } = await resend.emails.send({
-    from: "InsertScout <noreply@tha.haus>",
-    to: [to],
+  return sendEmail({
+    to,
     subject: "Verify your email address",
     react: EmailTemplate({
       firstName: firstName?.trim()?.split(/\s+/)[0] ?? "there",
@@ -30,11 +21,6 @@ export async function sendVerificationEmail({
       ctaHref: url,
       ctaLabel: "Verify email address",
     }),
+    devMessage: `Verification URL: ${url}`,
   });
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
 }

@@ -24,6 +24,7 @@
             nodejs_24
             bun
             pnpm
+            openssl
             samtools
             bamtools
             htslib

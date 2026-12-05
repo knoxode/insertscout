@@ -1,36 +1,114 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# InsertScout
 
-## Getting Started
+InsertScout identifies where a T-DNA construct was inserted in a plant genome
+from sequencing reads, with a web UI for uploads, analysis tracking, and
+genome-browser visualisation.
 
-First, run the development server:
+## Architecture
+
+| Path | Purpose |
+|---|---|
+| `apps/web` | Next.js UI, auth, HTTP API |
+| `apps/worker` | BullMQ worker and bioinformatics pipelines |
+| `packages/core` | Application use cases and read models |
+| `packages/db` | Drizzle schema, queries, and operations |
+| `packages/storage` | Local/S3-compatible file storage |
+| `packages/queue` | BullMQ queues and Redis connection |
+| `tests` | Integration test data and helpers |
+
+The project uses **Bun** for package management and local dev scripts, with
+**Node.js 24** as the production runtime for the web app and worker.
+
+## Prerequisites
+
+- Nix with flakes and direnv (recommended), or Node 24 + Bun 1.4 + Docker
+- Docker with the Compose plugin
+- `openssl`
+
+## Development quickstart
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+direnv allow          # or: nix develop
+
+# Starts Postgres + Redis, creates .env, generates secrets, runs migrations
+./scripts/bootstrap-dev.sh
+
+# Terminal 1
+bun run dev
+
+# Terminal 2
+bun run dev:worker
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Registering in development
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Leave `RESEND_API_KEY` blank. When you register, the verification link is
+printed in the terminal running `bun run dev`:
 
-## Learn More
+```
+[dev email]
+To: you@example.com
+Subject: Verify your email address
+Verification URL: http://localhost:3000/api/auth/verify-email?...
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open that URL, then log in. The same applies to password-reset links.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Social login
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+GitHub and Google buttons appear only when their client ID and secret are set
+in `.env`. Use these local callback URLs when creating development OAuth apps:
 
-## Deploy on Vercel
+- GitHub: `http://localhost:3000/api/auth/callback/github`
+- Google: `http://localhost:3000/api/auth/callback/google`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Leave them blank to use email/password only.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Useful commands
+
+```bash
+bun run dev                 # web dev server
+bun run dev:worker          # worker dev server
+bun run dev:services        # start Postgres + Redis
+bun run dev:services:down   # stop Postgres + Redis
+bun run dev:services:logs   # follow service logs
+
+bun run build               # build packages, web, and worker
+bun run db:push             # apply current schema to the dev database
+bun run db:push:test        # apply current schema to the test database
+bun run db:generate         # generate a new Drizzle migration
+```
+
+The repository's Drizzle migration history is currently missing its initial SQL
+file, so the development bootstrap uses `db:push` instead of `db:migrate`. The
+migration baseline will be restored in the repo-cleanup slice.
+
+The development database is `insertscout`; the automated-test database is
+`insertscout_test`. Both live in the Postgres container from
+`docker-compose.dev.yml`.
+
+## Environment
+
+Copy `.env.example` to `.env`, or let `bootstrap-dev.sh` do it. The important
+variables are:
+
+- `DATABASE_URL` and `DATABASE_URL_TEST`
+- `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET`
+- `PUBLIC_API_BASE`
+- `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`
+- `STORAGE_LOC`
+- `RESEND_API_KEY` (optional in development)
+- `WORKER_WEBHOOK_TOKEN`
+- `GITHUB_*` / `GOOGLE_*` (optional)
+
+## Docker images
+
+```bash
+docker build -f apps/web/Dockerfile -t insertscout-web .
+docker build -f apps/worker/Dockerfile -t insertscout-worker .
+```
+
+The web image runs on `node:24-slim`. The worker image also installs
+`samtools`, `minimap2`, `tabix`, `bamtools`, and `gff3sort`.
