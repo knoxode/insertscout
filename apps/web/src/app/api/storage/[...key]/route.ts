@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import fs from "node:fs";
 import { Readable } from "node:stream";
 import { stat } from "node:fs/promises";
-import { requestLogger } from "@/lib/logger";
+import { getRequestId, requestLogger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 function reasonToStatus(reason: string): number {
@@ -25,7 +25,7 @@ export async function GET(
 ): Promise<Response> {
   const { key } = await params;
 
-  const requestId = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+  const requestId = getRequestId(req.headers);
   const storedPath = key.join("/").replace(/^\/+/, "");
   const log = requestLogger(requestId, { route: "storage" });
 

@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { findSampleUploadOwnedByUser } from "@insertscout/db/queries/primitives";
 import { serializeError } from "@insertscout/logger";
-import { requestLogger } from "@/lib/logger";
+import { getRequestId, requestLogger } from "@/lib/logger";
 
 export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const requestId = crypto.randomUUID();
+  const requestId = getRequestId(req.headers);
 
   const [{ getAuth }, { requestSampleDeletion }] = await Promise.all([
     import("@/lib/authentication/auth"),
