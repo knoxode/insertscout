@@ -22,6 +22,7 @@
           buildInputs = [];
           packages = with pkgs; [
             nodejs_24
+            bun
             pnpm
             samtools
             bamtools

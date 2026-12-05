@@ -2,21 +2,29 @@
   "name": "insertscout",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319",
+  "packageManager": "bun@1.4.4",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
+  "trustedDependencies": [
+    "core-js",
+    "esbuild",
+    "gosling.js",
+    "msgpackr-extract",
+    "msw"
+  ],
   "scripts": {
-    "dev": "pnpm --filter @insertscout/web dev",
-    "build": "pnpm -r build",
-    "start": "pnpm --filter @insertscout/web start",
-    "dev:web": "pnpm --filter @insertscout/web dev",
-    "dev:worker": "pnpm --filter @insertscout/worker dev",
-    "build:web": "pnpm --filter @insertscout/web build",
-    "build:worker": "pnpm --filter @insertscout/worker build",
-    "lint": "pnpm -r lint",
-    "test": "pnpm -r test"
+    "dev": "bun run --filter @insertscout/web dev",
+    "build": "bun run build:packages && bun run --filter @insertscout/web build && bun run --filter @insertscout/worker build",
+    "build:packages": "bun run --filter @insertscout/db build && bun run --filter @insertscout/storage build && bun run --filter @insertscout/queue build && bun run --filter @insertscout/core build",
+    "start": "bun run --filter @insertscout/web start",
+    "dev:web": "bun run --filter @insertscout/web dev",
+    "dev:worker": "bun run --filter @insertscout/worker dev",
+    "build:web": "bun run --filter @insertscout/web build",
+    "build:worker": "bun run --filter @insertscout/worker build",
+    "lint": "bun run --filter '*' lint",
+    "test": "bun run --filter '*' test"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.2.2",

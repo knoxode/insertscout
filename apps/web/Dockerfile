@@ -1,47 +1,50 @@
 ARG NODE_VERSION=24.13.0-slim
+ARG BUN_VERSION=1.4.4
 
-FROM node:${NODE_VERSION} AS base
+# -----------------------------
+# Base (Bun for dependency + build work)
+# -----------------------------
+FROM oven/bun:${BUN_VERSION} AS build-base
 WORKDIR /repo
-
-ENV PNPM_HOME=/pnpm
-ENV PATH=$PNPM_HOME:$PATH
-
-RUN corepack enable
 
 # -----------------------------
 # Dependencies
 # -----------------------------
-FROM base AS deps
+FROM build-base AS deps
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json bun.lock ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/core/package.json packages/core/package.json
 COPY packages/db/package.json packages/db/package.json
 COPY packages/storage/package.json packages/storage/package.json
 COPY packages/queue/package.json packages/queue/package.json
 
-RUN --mount=type=cache,target=/pnpm/store \
-    pnpm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
 
 # -----------------------------
 # Build
 # -----------------------------
-FROM base AS builder
+FROM build-base AS builder
 ARG SKIP_DB_INIT
 ENV SKIP_DB_INIT=$SKIP_DB_INIT
 
 COPY --from=deps /repo/ ./
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json tsconfig.base.json ./
+COPY package.json bun.lock tsconfig.json tsconfig.base.json ./
 COPY apps/web apps/web
 COPY packages/core packages/core
 COPY packages/db packages/db
 COPY packages/storage packages/storage
 COPY packages/queue packages/queue
 
-RUN pnpm --filter @insertscout/web... build
+RUN bun run --filter @insertscout/db build \
+ && bun run --filter @insertscout/storage build \
+ && bun run --filter @insertscout/queue build \
+ && bun run --filter @insertscout/core build \
+ && bun run --filter @insertscout/web build
 
 # -----------------------------
-# Runtime
+# Runtime (Node)
 # -----------------------------
 FROM node:${NODE_VERSION} AS runner
 WORKDIR /app
@@ -61,7 +64,6 @@ RUN chmod +x /app/apps/web/checkvars.sh
 
 USER nextjs
 EXPOSE 3000
-
 
 ENTRYPOINT ["/app/apps/web/checkvars.sh"]
 CMD ["node", "/app/apps/web/server.js"]
