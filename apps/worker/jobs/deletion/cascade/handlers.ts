@@ -9,7 +9,7 @@ import {
 
 import {
   deleteArtifactById,
-  deleteSampleUpload,
+  finalizeSampleDeletion,
   softDeleteJob,
   softDeleteJobRun,
   softDeleteProject,
@@ -80,7 +80,7 @@ export const cascadeHandlers: Record<CascadeNode, Handler> = {
     },
 
     async delete(sampleId) {
-      await deleteSampleUpload(sampleId);
+      await finalizeSampleDeletion(sampleId);
     },
   },
 

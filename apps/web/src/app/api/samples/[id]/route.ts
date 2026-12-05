@@ -7,7 +7,7 @@ export async function DELETE(
 ) {
   const [{ getAuth }, { requestSampleDeletion }] = await Promise.all([
     import("@/lib/authentication/auth"),
-    import("@insertscout/db/operations/deletion")
+    import("@insertscout/core/sample/requestDeletion"),
   ]);
   const auth = getAuth();
 

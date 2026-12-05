@@ -3,7 +3,9 @@ import { db } from "../../db";
 import { eq, isNull, and } from "drizzle-orm";
 import { SampleTransitionError } from "../samples/types";
 
-export async function deleteSampleUpload(sampleId: string): Promise<string> {
+export async function deleteSampleUpload(
+  sampleId: string
+): Promise<string | null> {
   const now = new Date();
   console.log(JSON.stringify({
     level: "info",
@@ -16,6 +18,7 @@ export async function deleteSampleUpload(sampleId: string): Promise<string> {
     .update(sampleUploads)
     .set({
       deletionRequestedAt: now,
+      status: "DELETING",
     })
     .where(
       and(
@@ -26,52 +29,7 @@ export async function deleteSampleUpload(sampleId: string): Promise<string> {
     )
     .returning({ id: sampleUploads.id });
 
-  if (!result) {
-    throw new SampleTransitionError(`[DB: deleteSampleUpload] SampleTransitionError for sample: ${sampleId}`);
-  }
-
-  return result.id;
-}
-
-export async function requestSampleDeletion(sampleId: string) {
-  const startTime = Date.now();
-
-
-  const sample = deleteSampleUpload(sampleId);
-
-
-  if (!sample) {
-    console.log(JSON.stringify({
-      level: "info",
-      event: "sample.deletion.noop",
-      sampleId,
-      reason: "already_deleted_or_already_requested",
-      durationMs: Date.now() - startTime,
-      timestamp: new Date().toISOString(),
-    }));
-
-    return;
-  }
-
-  console.log(JSON.stringify({
-    level: "info",
-    event: "sample.deletion.transitioned",
-    sampleId,
-    durationMs: Date.now() - startTime,
-    timestamp: new Date().toISOString(),
-  }));
-
-  // enqueue ONLY if we won the transition
-  const sampleDeletionJob = await deleteSampleUpload(sampleId);
-
-  console.log(JSON.stringify({
-    level: "info",
-    event: "sample.deletion.enqueued",
-    sampleId,
-    jobId: `delete-sample-${sampleId}`,
-    durationMs: Date.now() - startTime,
-    timestamp: new Date().toISOString(),
-  }));
+  return result?.id ?? null;
 }
 
 export async function finalizeSampleDeletion(sampleId: string) {
