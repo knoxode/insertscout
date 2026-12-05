@@ -66,6 +66,33 @@ in `.env`. Use these local callback URLs when creating development OAuth apps:
 
 Leave them blank to use email/password only.
 
+## Demo data
+
+For local UI and workflow testing, seed a deterministic synthetic dataset:
+
+```bash
+bun run db:seed:dev-data
+```
+
+This creates:
+
+- a small synthetic genome and GFF3 annotation,
+- a synthetic T-DNA plasmid using real left/right border sequences,
+- draft, running, and completed demo projects,
+- synthetic FASTQ samples and completed job artifacts.
+
+The seed is idempotent and writes generated files under `STORAGE_LOC`
+(`storage/` by default), which is gitignored. It does not add binaries or
+database dumps to git.
+
+Synthetic data is for exercising the app, not for validating biology. Real
+reference genomes and reads should be downloaded on demand into gitignored
+paths; a checksum-verified fetch script is planned.
+
+The synthetic annotation starts as `PENDING`. The worker indexes it with
+`gff3sort` and GenomeTools (`gt`), which are included in both the Nix dev
+shell and the Docker worker image.
+
 ## Useful commands
 
 ```bash
@@ -79,6 +106,8 @@ bun run build               # build packages, web, and worker
 bun run db:push             # apply current schema to the dev database
 bun run db:push:test        # apply current schema to the test database
 bun run db:generate         # generate a new Drizzle migration
+bun run db:seed:dev         # create the development user
+bun run db:seed:dev-data    # create synthetic demo references and projects
 ```
 
 The repository's Drizzle migration history is currently missing its initial SQL
