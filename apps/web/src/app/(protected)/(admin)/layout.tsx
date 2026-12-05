@@ -6,5 +6,5 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   await requireAdmin();
-  return <>{children}</>;
+  return <div className="font-sans">{children}</div>;
 }

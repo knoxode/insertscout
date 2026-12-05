@@ -20,10 +20,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body
-        className={`${robotoSans.variable} antialiased`}
-      >
+    <html lang="en" className={`dark ${robotoSans.variable}`}>
+      <body className={`${robotoSans.className} antialiased`}>
         {children}
         <div className="fixed bottom-4 right-4 z-50 pointer-events-none">
           <div className="relative inline-block">

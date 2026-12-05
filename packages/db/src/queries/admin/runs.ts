@@ -2,6 +2,7 @@ import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import {
   artifacts,
+  combinedFastaCache,
   jobRuns,
   jobRunStatus,
   jobs,
@@ -169,4 +170,55 @@ export async function getAdminJobRunDetail(runId: string) {
     .orderBy(desc(artifacts.createdAt));
 
   return { ...run, artifacts: runArtifacts };
+}
+
+export async function getFailedJobsForCombinedReference(
+  combinedReferenceId: string,
+) {
+  const reference = await db.query.combinedFastaCache.findFirst({
+    where: eq(combinedFastaCache.id, combinedReferenceId),
+  });
+
+  if (!reference) return [];
+
+  const rows = await db
+    .selectDistinct({ jobId: jobs.id })
+    .from(jobs)
+    .innerJoin(jobRuns, eq(jobRuns.jobId, jobs.id))
+    .where(
+      and(
+        eq(jobs.genomeAssemblyId, reference.genomeAssemblyId),
+        eq(jobs.tdnaAssemblyId, reference.plasmidAssemblyId),
+        eq(jobRuns.status, "FAILED"),
+        or(eq(jobs.status, "RETRYING"), eq(jobs.status, "FAILED")),
+      ),
+    );
+
+  return rows.map((row) => row.jobId);
+}
+
+export async function getCombinedReferenceForRun(runId: string) {
+  const [row] = await db
+    .select({
+      id: combinedFastaCache.id,
+      status: combinedFastaCache.status,
+      fastaPath: combinedFastaCache.fastaPath,
+      fastaIndexPath: combinedFastaCache.fastaIndexPath,
+      createdAt: combinedFastaCache.createdAt,
+      genomeAssemblyId: combinedFastaCache.genomeAssemblyId,
+      plasmidAssemblyId: combinedFastaCache.plasmidAssemblyId,
+    })
+    .from(jobRuns)
+    .innerJoin(jobs, eq(jobRuns.jobId, jobs.id))
+    .innerJoin(
+      combinedFastaCache,
+      and(
+        eq(combinedFastaCache.genomeAssemblyId, jobs.genomeAssemblyId),
+        eq(combinedFastaCache.plasmidAssemblyId, jobs.tdnaAssemblyId),
+      ),
+    )
+    .where(eq(jobRuns.id, runId))
+    .limit(1);
+
+  return row ?? null;
 }

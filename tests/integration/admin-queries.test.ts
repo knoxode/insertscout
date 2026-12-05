@@ -6,6 +6,7 @@ process.env.DATABASE_URL = process.env.DATABASE_URL_TEST;
 const { db } = await import("../../packages/db/src/db");
 const {
   artifacts,
+  combinedFastaCache,
   genomeAssemblies,
   jobRuns,
   jobs,
@@ -19,9 +20,16 @@ const {
   getAdminOverview,
   getAdminUsers,
 } = await import("../../packages/db/src/queries/admin");
+const { resetCombinedReference } = await import(
+  "../../packages/db/src/operations/combinedReference"
+);
+const { retryJobDB } = await import(
+  "../../packages/db/src/operations/jobs"
+);
 
 const suffix = crypto.randomUUID();
 const email = `admin-test-${suffix}@example.com`;
+const retryEmail = `retry-test-${suffix}@example.com`;
 const ids = {
   user: crypto.randomUUID(),
   project: crypto.randomUUID(),
@@ -31,15 +39,37 @@ const ids = {
   run: crypto.randomUUID(),
   artifact: crypto.randomUUID(),
 };
+const retryIds = {
+  user: crypto.randomUUID(),
+  project: crypto.randomUUID(),
+  sample: crypto.randomUUID(),
+  genome: crypto.randomUUID(),
+  tdna: crypto.randomUUID(),
+  job: crypto.randomUUID(),
+  combinedRef: crypto.randomUUID(),
+};
 
 async function cleanup() {
+  await db
+    .delete(combinedFastaCache)
+    .where(eq(combinedFastaCache.id, retryIds.combinedRef));
   await db.delete(artifacts).where(eq(artifacts.id, ids.artifact));
   await db.delete(jobRuns).where(eq(jobRuns.id, ids.run));
   await db.delete(jobs).where(eq(jobs.id, ids.job));
+  await db.delete(jobs).where(eq(jobs.id, retryIds.job));
   await db.delete(sampleUploads).where(eq(sampleUploads.id, ids.sample));
+  await db.delete(sampleUploads).where(eq(sampleUploads.id, retryIds.sample));
   await db.delete(projects).where(eq(projects.id, ids.project));
+  await db.delete(projects).where(eq(projects.id, retryIds.project));
   await db.delete(genomeAssemblies).where(eq(genomeAssemblies.id, ids.genome));
+  await db
+    .delete(genomeAssemblies)
+    .where(eq(genomeAssemblies.id, retryIds.genome));
+  await db
+    .delete(genomeAssemblies)
+    .where(eq(genomeAssemblies.id, retryIds.tdna));
   await db.delete(user).where(eq(user.id, ids.user));
+  await db.delete(user).where(eq(user.id, retryIds.user));
 }
 
 beforeAll(async () => {
@@ -110,6 +140,82 @@ beforeAll(async () => {
     path: "test/alignment.bam",
     sizeBytes: 456,
   });
+
+  await db.insert(user).values({
+    id: retryIds.user,
+    name: "Retry Test User",
+    email: retryEmail,
+    role: "user",
+    emailVerified: true,
+    onboardingCompleted: true,
+  });
+
+  await db.insert(genomeAssemblies).values({
+    id: retryIds.genome,
+    name: "Retry Test Genome",
+    version: "1",
+    kind: "GENOME",
+    provenance: "USER",
+    scope: "PRIVATE",
+    ownerUserId: retryIds.user,
+    fastaPath: "test/retry-genome.fa",
+    checksum: `retry-genome-${suffix}`,
+  });
+
+  await db.insert(genomeAssemblies).values({
+    id: retryIds.tdna,
+    name: "Retry Test TDNA",
+    version: "1",
+    kind: "TDNA",
+    provenance: "USER",
+    scope: "PRIVATE",
+    ownerUserId: retryIds.user,
+    fastaPath: "test/retry-tdna.fa",
+    checksum: `retry-tdna-${suffix}`,
+  });
+
+  await db.insert(projects).values({
+    id: retryIds.project,
+    userId: retryIds.user,
+    name: "Retry Test Project",
+    status: "ANALYSIS_FAILED",
+    failedAt: new Date(),
+  });
+
+  await db.insert(sampleUploads).values({
+    id: retryIds.sample,
+    userId: retryIds.user,
+    projectId: retryIds.project,
+    originalFilename: "retry-test.fastq.gz",
+    storedPath: "test/retry-test.fastq.gz",
+    fileSizeBytes: 123,
+    checksum: `retry-sample-${suffix}`,
+    status: "READY",
+    retentionExpiresAt: new Date(Date.now() + 86_400_000),
+  });
+
+  await db.insert(jobs).values({
+    id: retryIds.job,
+    sampleUploadId: retryIds.sample,
+    projectId: retryIds.project,
+    status: "RETRYING",
+    genomeAssemblyId: retryIds.genome,
+    tdnaAssemblyId: retryIds.tdna,
+  });
+
+  await db.insert(combinedFastaCache).values({
+    id: retryIds.combinedRef,
+    genomeAssemblyId: retryIds.genome,
+    plasmidAssemblyId: retryIds.tdna,
+    checksum: retryIds.combinedRef,
+    fastaPath: "test/combined.fa",
+    fastaIndexPath: "test/combined.fa.fai",
+    cassetteLength: 100,
+    originalPlasmidLength: 1_000,
+    backboneStart: 100,
+    plasmidRotationOffset: 0,
+    status: "FAILED",
+  });
 });
 
 afterAll(async () => {
@@ -153,5 +259,24 @@ describe("admin queries", () => {
     expect(detail?.workerId).toBe("admin-test-worker");
     expect(detail?.artifacts).toHaveLength(1);
     expect(detail?.artifacts[0]?.type).toBe("BAM");
+  });
+
+  it("resets a failed combined reference and retries a job", async () => {
+    const deleted = await resetCombinedReference(retryIds.combinedRef);
+    expect(deleted?.id).toBe(retryIds.combinedRef);
+
+    const job = await retryJobDB(retryIds.job);
+    expect(job.id).toBe(retryIds.job);
+
+    const jobRow = await db.query.jobs.findFirst({
+      where: eq(jobs.id, retryIds.job),
+    });
+    expect(jobRow?.status).toBe("PENDING");
+
+    const project = await db.query.projects.findFirst({
+      where: eq(projects.id, retryIds.project),
+    });
+    expect(project?.status).toBe("ANALYSIS_RUNNING");
+    expect(project?.failedAt).toBeNull();
   });
 });
