@@ -127,7 +127,7 @@ services:
         target: /data
     networks:
       - locatdna_internal
-      - traefik_traefik_proxy
+      - proxy
     depends_on:
       - db
       - redis
@@ -188,6 +188,5 @@ networks:
     driver: overlay
     attachable: true
 
-  traefik_traefik_proxy:
+  proxy:
     external: true
-    name: proxy
