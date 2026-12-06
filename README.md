@@ -182,5 +182,19 @@ docker run --rm --network insertscout_locatdna_internal \
   ghcr.io/knoxode/insertscout-migrate:main
 ```
 
+### Automated deploy from CI
+
+The `deploy` job in `.github/workflows/ci.yml` runs after the Docker images are
+published on `main`. It calls a Portainer stack webhook with `?pull=true`, so
+Portainer pulls the new `:main` images and redeploys the stack.
+
+1. In Portainer, open the `insertscout` stack → **Webhooks** → create a webhook.
+2. Add the URL as the GitHub Actions secret `PORTAINER_WEBHOOK_URL`.
+3. The webhook must be reachable from GitHub-hosted runners. If Portainer is
+   only reachable internally, expose just the webhook path through Traefik or
+   run the deploy job on a self-hosted runner.
+
+If the secret is not configured, the deploy job skips without failing.
+
 The web image runs on `node:24-slim`. The worker image also installs
 `samtools`, `minimap2`, `tabix`, `bamtools`, and `gff3sort`.
