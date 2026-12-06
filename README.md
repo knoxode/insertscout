@@ -168,9 +168,11 @@ docker build -f apps/web/Dockerfile --target migrate -t insertscout-migrate .
 
 ## Production deployment
 
-`docker-compose.prod.yml` is the live `insertscout` stack. It is managed by
-Portainer; edit or redeploy it through Portainer so it stays under Portainer
-control. The old `locatdna-dev-db` stack has been retired.
+`docker-compose.prod.yml` is the live `insertscout` stack. It is a Portainer
+Git-based stack tracking this file on `main`; the repository compose file is
+the source of truth. Portainer polls every five minutes and the CI deploy job
+also calls the stack webhook for an immediate update. The old
+`locatdna-dev-db` stack has been retired.
 
 The `migrate` service is defined with 0 replicas so a one-shot task cannot make
 the Portainer deployment look failed. Scale it to 1 when you want to run it, or
