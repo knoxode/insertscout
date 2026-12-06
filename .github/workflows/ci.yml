@@ -248,10 +248,10 @@ jobs:
               -d "$(jq -n --arg id "$INFISICAL_DEPLOY_CLIENT_ID" --arg secret "$INFISICAL_DEPLOY_CLIENT_SECRET" '{clientId:$id,clientSecret:$secret}')" \
               | jq -r '.accessToken // empty')
             if [ -n "$token" ]; then
-              url=$(curl -sS -G "https://app.infisical.com/api/v4/secrets/PORTAINER_WEBHOOK_URL" \
+              url=$(curl -sS -G "https://app.infisical.com/api/v4/secrets/INSERTSCOUT" \
                 --data-urlencode "projectId=$INFISICAL_PROJECT_ID" \
                 --data-urlencode "environment=prod" \
-                --data-urlencode "secretPath=/stacks/insertscout" \
+                --data-urlencode "secretPath=/deploy" \
                 -H "Authorization: Bearer $token" \
                 | jq -r '.secret.secretValue // empty')
             fi
