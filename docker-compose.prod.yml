@@ -90,13 +90,13 @@ services:
       - db
 
     deploy:
+      # On-demand one-shot. Scale to 1 to run a migration, then back to 0.
+      # The recommended path is the pre-deploy `docker run` below because
+      # Swarm does not order this service after the database.
+      replicas: 0
       placement:
         constraints:
           - node.role == worker
-
-      # One-shot. Swarm does not honor depends_on, so this may start
-      # alongside web/worker. For strict ordering run this image once before
-      # updating the stack, or let it retry until the DB is reachable.
       restart_policy:
         condition: on-failure
         delay: 5s

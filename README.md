@@ -168,23 +168,19 @@ docker build -f apps/web/Dockerfile --target migrate -t insertscout-migrate .
 
 ## Production deployment
 
-`docker-compose.prod.yml` is the live `insertscout` stack. It includes a
-one-shot `migrate` service built from the `migrate` stage of the web
-Dockerfile. The old `locatdna-dev-db` stack has been retired.
+`docker-compose.prod.yml` is the live `insertscout` stack. It is managed by
+Portainer; edit or redeploy it through Portainer so it stays under Portainer
+control. The old `locatdna-dev-db` stack has been retired.
 
-Docker Swarm ignores `depends_on`, so for strict ordering run the migration to
-completion before updating the application services:
+The `migrate` service is defined with 0 replicas so a one-shot task cannot make
+the Portainer deployment look failed. Scale it to 1 when you want to run it, or
+use the pre-deploy command; Docker Swarm does not order it after the database:
 
 ```bash
 docker run --rm --network insertscout_locatdna_internal \
   -e DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}" \
   ghcr.io/knoxode/insertscout-migrate:main
-
-docker stack deploy -c docker-compose.prod.yml insertscout
 ```
-
-The migration service remains in the stack as a one-shot runner and retries if
-the database is not yet reachable.
 
 The web image runs on `node:24-slim`. The worker image also installs
 `samtools`, `minimap2`, `tabix`, `bamtools`, and `gff3sort`.
