@@ -200,7 +200,12 @@ jobs:
         uses: docker/metadata-action@96383f45573cb7f253c731d3b3ab81c87ef81934 # v5.0.0
         with:
           images: ghcr.io/${{ github.repository }}-${{ matrix.name }}
-          tags: type=ref,event=branch
+          # `spike-bun` stays mutable for compatibility. `sha-<short>` is the
+          # immutable reference to pin in the deploy compose; it changes with
+          # every commit, so it needs no `?pull=true` and cannot be overwritten.
+          tags: |
+            type=ref,event=branch
+            type=sha,format=short,prefix=sha-
 
       - name: Build and push Docker image
         id: build-and-push
