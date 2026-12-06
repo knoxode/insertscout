@@ -232,12 +232,45 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/spike/bun'
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Portainer stack redeploy
+      - name: Resolve Portainer webhook from Infisical
+        id: resolve
         env:
-          PORTAINER_WEBHOOK_URL: ${{ secrets.PORTAINER_WEBHOOK_URL }}
+          INFISICAL_PROJECT_ID: 691c5103-99d8-4f36-80d0-26dd63e9eef1
+          INFISICAL_DEPLOY_CLIENT_ID: ${{ secrets.INFISICAL_DEPLOY_CLIENT_ID }}
+          INFISICAL_DEPLOY_CLIENT_SECRET: ${{ secrets.INFISICAL_DEPLOY_CLIENT_SECRET }}
         run: |
-          if [ -z "${PORTAINER_WEBHOOK_URL:-}" ]; then
-            echo "PORTAINER_WEBHOOK_URL is not set; skipping deploy."
-            exit 0
+          set -euo pipefail
+
+          url=""
+          if [ -n "${INFISICAL_DEPLOY_CLIENT_ID:-}" ] && [ -n "${INFISICAL_DEPLOY_CLIENT_SECRET:-}" ]; then
+            token=$(curl -sS -X POST https://app.infisical.com/api/v1/auth/universal-auth/login \
+              -H 'Content-Type: application/json' \
+              -d "$(jq -n --arg id "$INFISICAL_DEPLOY_CLIENT_ID" --arg secret "$INFISICAL_DEPLOY_CLIENT_SECRET" '{clientId:$id,clientSecret:$secret}')" \
+              | jq -r '.accessToken // empty')
+            if [ -n "$token" ]; then
+              url=$(curl -sS -G "https://app.infisical.com/api/v4/secrets/PORTAINER_WEBHOOK_URL" \
+                --data-urlencode "projectId=$INFISICAL_PROJECT_ID" \
+                --data-urlencode "environment=prod" \
+                --data-urlencode "secretPath=/stacks/insertscout" \
+                -H "Authorization: Bearer $token" \
+                | jq -r '.secret.secretValue // empty')
+            fi
           fi
-          curl -fsS -X POST "${PORTAINER_WEBHOOK_URL}?pull=true"
+
+          if [ -n "$url" ]; then
+            echo "Resolved webhook from Infisical for insertscout"
+          fi
+
+          if [ -z "$url" ]; then
+            echo "::error::No webhook URL available for insertscout in Infisical"
+            exit 1
+          fi
+
+          printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger Portainer stack redeploy
+        if: steps.resolve.outputs.url != ''
+        env:
+          URL: ${{ steps.resolve.outputs.url }}
+        run: |
+          curl -fsS -X POST "${URL}?pull=true"
