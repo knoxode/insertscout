@@ -143,6 +143,7 @@ services:
         - "traefik.http.routers.insertscout.tls=true"
         - "traefik.http.services.insertscout.loadbalancer.server.port=3000"
         - "traefik.http.routers.insertscout.tls.certresolver=le"
+        - "traefik.docker.network=proxy"
       restart_policy:
         condition: any
         delay: 5s
@@ -189,3 +190,4 @@ networks:
 
   traefik_traefik_proxy:
     external: true
+    name: proxy
