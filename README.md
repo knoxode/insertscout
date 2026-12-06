@@ -169,7 +169,7 @@ docker build -f apps/web/Dockerfile --target migrate -t insertscout-migrate .
 ## Production deployment
 
 `docker-compose.prod.yml` is the live `insertscout` stack. It is a Portainer
-Git-based stack tracking this file on `main`; the repository compose file is
+Git-based stack tracking this file on `spike/bun`; the repository compose file is
 the source of truth. Portainer polls every five minutes and the CI deploy job
 also calls the stack webhook for an immediate update. The old
 `locatdna-dev-db` stack has been retired.
@@ -181,14 +181,14 @@ use the pre-deploy command; Docker Swarm does not order it after the database:
 ```bash
 docker run --rm --network insertscout_locatdna_internal \
   -e DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}" \
-  ghcr.io/knoxode/insertscout-migrate:main
+  ghcr.io/knoxode/insertscout-migrate:spike-bun
 ```
 
 ### Automated deploy from CI
 
 The `deploy` job in `.github/workflows/ci.yml` runs after the Docker images are
-published on `main`. It calls a Portainer stack webhook with `?pull=true`, so
-Portainer pulls the new `:main` images and redeploys the stack.
+published on `spike/bun`. It calls a Portainer stack webhook with `?pull=true`, so
+Portainer pulls the new `:spike-bun` images and redeploys the stack.
 
 1. In Portainer, open the `insertscout` stack → **Webhooks** → create a webhook.
 2. Add the URL as the GitHub Actions secret `PORTAINER_WEBHOOK_URL`.
