@@ -76,7 +76,7 @@ services:
         max_attempts: 5
 
   migrate:
-    image: ghcr.io/knoxode/insertscout-migrate:spike-bun
+    image: ghcr.io/knoxode/insertscout-migrate:main
     hostname: locatdna-dev-migrate
 
     environment:
@@ -102,7 +102,7 @@ services:
         max_attempts: 5
 
   web:
-    image: ghcr.io/knoxode/insertscout-web:spike-bun
+    image: ghcr.io/knoxode/insertscout-web:main
     hostname: locatdna-dev-web
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
@@ -149,7 +149,7 @@ services:
         max_attempts: 5
 
   worker:
-    image: ghcr.io/knoxode/insertscout-worker:spike-bun
+    image: ghcr.io/knoxode/insertscout-worker:main
     hostname: locatdna-dev-worker
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}

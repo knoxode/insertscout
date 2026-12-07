@@ -169,10 +169,10 @@ docker build -f apps/web/Dockerfile --target migrate -t insertscout-migrate .
 ## Production deployment
 
 `docker-compose.prod.yml` is the live `insertscout` stack. It is a Portainer
-Git-based stack tracking this file on `spike/bun`; the repository compose file is
-the source of truth. Portainer polls every five minutes and the CI deploy job
-also calls the stack webhook for an immediate update. The old
-`locatdna-dev-db` stack has been retired.
+Git-based stack tracking this file on `main`; the repository compose file is
+the source of truth. The stack has no polling interval; the CI deploy job calls
+the stack webhook for an immediate update. The old `locatdna-dev-db` stack has
+been retired.
 
 The `migrate` service is defined with 0 replicas so a one-shot task cannot make
 the Portainer deployment look failed. Scale it to 1 when you want to run it, or
@@ -181,22 +181,22 @@ use the pre-deploy command; Docker Swarm does not order it after the database:
 ```bash
 docker run --rm --network insertscout_locatdna_internal \
   -e DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}" \
-  ghcr.io/knoxode/insertscout-migrate:spike-bun
+  ghcr.io/knoxode/insertscout-migrate:main
 ```
 
 ### Automated deploy from CI
 
 The `deploy` job in `.github/workflows/ci.yml` runs after the Docker images are
-published on `spike/bun`. It resolves the `insertscout` webhook from Infisical
+published on `main`. It resolves the `insertscout` webhook from Infisical
 at `/deploy` under the `INSERTSCOUT` key using the `ci-deploy` identity, then
-calls it with `?pull=true` so Portainer pulls the new `:spike-bun` images and
+calls it with `?pull=true` so Portainer pulls the new `:main` images and
 redeploys the stack.
 
 The webhook is reachable from GitHub-hosted runners through the restricted
 `hooks.tha.haus` route. No GitHub Actions webhook secret is used.
 
-If the Infisical credentials are not configured, the deploy job skips without
-failing.
+If the Infisical credentials are not configured, the deploy job fails rather
+than silently leaving the stack on an old image.
 
 The web image runs on `node:24-slim`. The worker image also installs
 `samtools`, `minimap2`, `tabix`, `bamtools`, and `gff3sort`.

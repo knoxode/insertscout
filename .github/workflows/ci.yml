@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, spike/bun]
+    branches: [main]
   pull_request:
-    branches: [main, spike/bun]
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -179,7 +179,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install cosign
-        if: github.event_name == 'push' && github.ref == 'refs/heads/spike/bun'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: sigstore/cosign-installer@59acb6260d9c0ba8f4a2f9d9b48431a222b68e20 # v3.5.0
         with:
           cosign-release: v2.2.4
@@ -188,7 +188,7 @@ jobs:
         uses: docker/setup-buildx-action@f95db51fddba0c2d1ec667646a06c2ce06100226 # v3.0.0
 
       - name: Log into registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/spike/bun'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@343f7c4344506bcbf9b4de18042ae17996df046d # v3.0.0
         with:
           registry: ghcr.io
@@ -200,7 +200,7 @@ jobs:
         uses: docker/metadata-action@96383f45573cb7f253c731d3b3ab81c87ef81934 # v5.0.0
         with:
           images: ghcr.io/${{ github.repository }}-${{ matrix.name }}
-          # `spike-bun` stays mutable for compatibility. `sha-<short>` is the
+          # `main` stays mutable for compatibility. `sha-<short>` is the
           # immutable reference to pin in the deploy compose; it changes with
           # every commit, so it needs no `?pull=true` and cannot be overwritten.
           tags: |
@@ -216,7 +216,7 @@ jobs:
           target: ${{ matrix.target }}
           platforms: linux/amd64
           provenance: false
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/spike/bun' }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.name }}
@@ -225,7 +225,7 @@ jobs:
             SKIP_DB_INIT=1
 
       - name: Sign the published Docker image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/spike/bun'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
           DIGEST: ${{ steps.build-and-push.outputs.digest }}
@@ -234,7 +234,7 @@ jobs:
   deploy:
     name: Deploy / Portainer
     needs: docker
-    if: github.event_name == 'push' && github.ref == 'refs/heads/spike/bun'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Resolve Portainer webhook from Infisical
