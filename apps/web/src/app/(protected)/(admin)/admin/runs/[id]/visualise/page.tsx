@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Eyebrow } from "@/components/ui/panel";
 import { requireAdmin } from "@/lib/admin/auth";
 import { buildJBrowseConfigFromData } from "@/lib/services/jbrowseConfig";
 import JBrowseCard from "@/ui/user/projects/visualise/JbrowseCard";
@@ -73,9 +74,7 @@ export default async function AdminVisualiseRunPage({ params }: Props) {
       </Link>
 
       <header className="space-y-2">
-        <p className="text-xs uppercase tracking-widest text-neutral-500">
-          Admin visualisation
-        </p>
+        <Eyebrow>Admin visualisation</Eyebrow>
         <h1 className="text-3xl font-semibold tracking-tight">
           {run.sampleName}
         </h1>

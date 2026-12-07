@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Alert, Eyebrow, eyebrowClass } from "@/components/ui/panel";
 import {
   getAdminJobRunDetail,
   getCombinedReferenceForRun,
@@ -111,13 +112,16 @@ export default async function AdminRunDetailPage({
       </Link>
 
       {query.retried ? (
-        <div className="rounded-lg border border-emerald-800 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-300">
+        <Alert
+          variant="success"
+          className="border-emerald-800 bg-emerald-950/40 px-4 py-3 text-emerald-300"
+        >
           Retry enqueued for {query.retried} run(s). The worker will pick it up
           shortly.{" "}
           <Link href="/admin/runs" className="underline">
             Back to all runs
           </Link>
-        </div>
+        </Alert>
       ) : null}
 
       <header className="space-y-2">
@@ -125,9 +129,7 @@ export default async function AdminRunDetailPage({
           <span className={statusPillClass(run.status)}>
             {run.status}
           </span>
-          <p className="text-xs uppercase tracking-widest text-neutral-500">
-            Run {run.id}
-          </p>
+          <Eyebrow>Run {run.id}</Eyebrow>
           <Link
             href={`/admin/logs?q=${encodeURIComponent(run.jobId)}&range=7d`}
             className="rounded-md border border-neutral-700 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-500 hover:text-white"
@@ -320,7 +322,7 @@ export default async function AdminRunDetailPage({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase tracking-widest text-neutral-500">
+                <thead className={eyebrowClass}>
                   <tr>
                     <th className="py-2 pr-4">Type</th>
                     <th className="py-2 pr-4">Path</th>

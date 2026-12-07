@@ -1,10 +1,9 @@
 import {
-  Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Eyebrow, PageCard } from "@/components/ui/panel";
 import { formatDate } from "@/lib/timeHelpers/time-helpers";
 import {
   projectStatusClass,
@@ -23,7 +22,7 @@ type Props = {
 
 export default function ProjectHeader({ project }: Props) {
   return (
-    <Card className="overflow-hidden border-border/80 bg-card/40 backdrop-blur-[2px]">
+    <PageCard>
       <CardHeader className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between px-6 py-5">
         {/* Left */}
         <div className="max-w-3xl space-y-3">
@@ -43,9 +42,9 @@ export default function ProjectHeader({ project }: Props) {
         {/* Right */}
         <div className="flex flex-col gap-4 text-sm md:text-right">
           <div>
-            <div className="mb-1 text-xs uppercase tracking-wide text-neutral-400">
+            <Eyebrow className="mb-1 tracking-wide text-neutral-400">
               Project state
-            </div>
+            </Eyebrow>
             <div
               className={`font-mono uppercase ${projectStatusClass(
                 project.status
@@ -56,15 +55,15 @@ export default function ProjectHeader({ project }: Props) {
           </div>
 
           <div>
-            <div className="mb-1 text-xs uppercase tracking-wide text-neutral-400">
+            <Eyebrow className="mb-1 tracking-wide text-neutral-400">
               Project ID
-            </div>
+            </Eyebrow>
             <div className="font-mono break-all text-neutral-300">
               {project.id}
             </div>
           </div>
         </div>
       </CardHeader>
-    </Card>
+    </PageCard>
   );
 }

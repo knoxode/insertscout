@@ -1,3 +1,4 @@
+import { Panel, eyebrowClass } from "@/components/ui/panel";
 import type { LogEntry } from "@/lib/logs";
 import { logLevelClass } from "@/lib/presentation/status";
 import { formatDateTime } from "@/lib/timeHelpers/time-helpers";
@@ -5,16 +6,16 @@ import { formatDateTime } from "@/lib/timeHelpers/time-helpers";
 export function LogTable({ entries }: { entries: LogEntry[] }) {
   if (entries.length === 0) {
     return (
-      <div className="rounded-xl border border-neutral-800 bg-neutral-900/40 px-6 py-12 text-center text-sm text-neutral-400">
+      <Panel className="px-6 py-12 text-center text-sm text-neutral-400">
         No log entries matched these filters.
-      </div>
+      </Panel>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-neutral-800 bg-neutral-900/40">
+    <Panel className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase tracking-widest text-neutral-500">
+        <thead className={eyebrowClass}>
           <tr>
             <th className="px-4 py-3">Time</th>
             <th className="px-4 py-3">Level</th>
@@ -58,6 +59,6 @@ export function LogTable({ entries }: { entries: LogEntry[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </Panel>
   );
 }

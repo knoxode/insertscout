@@ -173,7 +173,7 @@ export default function JBrowseCard({
         )}
 
         {allLoci && allLoci.length > 0 ? (
-          <p className="text-bs text-slate-400">
+          <p className="text-sm text-slate-400">
             Paste these coordinates into the search bar below to examine the
             detected insertions.
           </p>

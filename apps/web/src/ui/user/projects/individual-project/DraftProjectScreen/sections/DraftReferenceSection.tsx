@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { updateProjectConfigurationAction } from "@/lib/services/updateProjectCfg";
+import {
+  Field,
+  fieldControlClass,
+} from "@/components/ui/panel";
 import type { ProjectConfiguration } from "@insertscout/core/project/types";
-
-const selectClass =
-  "w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50";
 
 type Props = {
   projectId: string;
@@ -77,7 +78,7 @@ export default function DraftReferenceSection({
             onChange={(e) =>
               updateField("genomeAssemblyId", e.target.value || null)
             }
-            className={selectClass}
+            className={fieldControlClass}
           >
             <option value="">Select assembly</option>
             {options.genomeAssemblies.map((a) => (
@@ -97,7 +98,7 @@ export default function DraftReferenceSection({
             onChange={(e) =>
               updateField("annotationId", e.target.value || null)
             }
-            className={selectClass}
+            className={fieldControlClass}
           >
             <option value="">
               {config.genomeAssemblyId
@@ -115,7 +116,11 @@ export default function DraftReferenceSection({
         </Field>
 
         {/* T-DNA */}
-        <Field label="Ti Plasmid (optional)" htmlFor="reference-tdna">
+        <Field
+          label="Ti Plasmid (optional)"
+          htmlFor="reference-tdna"
+          hint="Providing a Ti Plasmid reference improves insertion site inference (an attempt to assemble Ti Plasmid aligning reads to infer insertion site internal structure is made in this case) and confidence of detected events."
+        >
           <select
             id="reference-tdna"
             value={config.tdnaAssemblyId ?? ""}
@@ -123,7 +128,7 @@ export default function DraftReferenceSection({
             onChange={(e) =>
               updateField("tdnaAssemblyId", e.target.value || null)
             }
-            className={selectClass}
+            className={fieldControlClass}
           >
             <option value="">Select Ti Plasmid</option>
             {options.tdnaAssemblies.map((a) => (
@@ -132,12 +137,6 @@ export default function DraftReferenceSection({
               </option>
             ))}
           </select>
-          <p className="text-sm text-neutral-500">
-            Providing a Ti Plasmid reference improves insertion site inference
-            (an attempt to assemble Ti Plasmid aligning reads to infer insertion site internal structure
-            is made in this case)
-            and confidence of detected events.
-          </p>
         </Field>
       </div>
 
@@ -147,29 +146,5 @@ export default function DraftReferenceSection({
         </p>
       )}
     </section>
-  );
-}
-
-/* ---------- Small Field Wrapper ---------- */
-
-function Field({
-  label,
-  htmlFor,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <label
-        htmlFor={htmlFor}
-        className="block text-sm font-medium text-neutral-200"
-      >
-        {label}
-      </label>
-      {children}
-    </div>
   );
 }

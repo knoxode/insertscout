@@ -1,13 +1,14 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
+import { Eyebrow, PageCard } from "@/components/ui/panel";
 
 export default function PageBanner({ firstName }: { firstName: string }) {
   return (
-    <Card className="overflow-hidden border-border/80 bg-card/40 backdrop-blur-[2px]">
+    <PageCard>
       <CardContent className="flex items-start justify-between gap-6 px-6 py-5">
         <div className="space-y-2">
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+          <Eyebrow className="tracking-[0.2em] text-muted-foreground">
             Dashboard
-          </p>
+          </Eyebrow>
           <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             Welcome {firstName}
           </h1>
@@ -17,6 +18,6 @@ export default function PageBanner({ firstName }: { firstName: string }) {
           </p>
         </div>
       </CardContent>
-    </Card>
+    </PageCard>
   );
 }

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import {
-  Card,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Eyebrow, PageCard } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
 type PageHeaderProps = {
@@ -32,11 +32,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <header className={cn("space-y-2", className)}>
-      {eyebrow ? (
-        <p className="text-xs uppercase tracking-widest text-neutral-500">
-          {eyebrow}
-        </p>
-      ) : null}
+      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
@@ -46,11 +42,7 @@ export function PageHeader({
         </div>
         {metaValue !== undefined ? (
           <div className="space-y-1 text-right">
-            {metaLabel ? (
-              <p className="text-xs uppercase tracking-widest text-neutral-500">
-                {metaLabel}
-              </p>
-            ) : null}
+            {metaLabel ? <Eyebrow>{metaLabel}</Eyebrow> : null}
             <p className={cn("text-3xl font-semibold", metaClassName)}>
               {metaValue}
             </p>
@@ -74,18 +66,11 @@ export function PageHeaderCard({
   className,
 }: PageHeaderProps) {
   return (
-    <Card
-      className={cn(
-        "overflow-hidden border-border/80 bg-card/60 backdrop-blur-[2px]",
-        className,
-      )}
-    >
+    <PageCard tone="header" className={className}>
       <CardHeader className="flex flex-row items-start justify-between gap-6 border-border/60 px-6 py-5">
         <div className="space-y-2">
           {eyebrow ? (
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              {eyebrow}
-            </p>
+            <Eyebrow className="text-muted-foreground">{eyebrow}</Eyebrow>
           ) : null}
           <CardTitle className="text-4xl font-semibold tracking-tight">
             {title}
@@ -110,6 +95,6 @@ export function PageHeaderCard({
           </div>
         ) : null}
       </CardHeader>
-    </Card>
+    </PageCard>
   );
 }

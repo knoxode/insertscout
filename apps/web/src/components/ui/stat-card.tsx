@@ -5,8 +5,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { eyebrowClass } from "@/components/ui/panel";
 import { formatCount } from "@insertscout/core/format/number";
-import { cn } from "@/lib/utils";
 
 type StatCardProps = {
   label: string;
@@ -23,9 +23,7 @@ export function StatCard({ label, value, className, children }: StatCardProps) {
   return (
     <Card size="sm" className={className}>
       <CardHeader>
-        <CardTitle className="text-xs uppercase tracking-widest text-neutral-500">
-          {label}
-        </CardTitle>
+        <CardTitle className={eyebrowClass}>{label}</CardTitle>
       </CardHeader>
       <CardContent>
         <p className="text-3xl font-semibold">
