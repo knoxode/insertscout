@@ -6,9 +6,15 @@ import BrandHeader from "@/ui/brand/BrandHeader";
 export default function NavBar({
   userType = "user",
   canReviewOnboarding = false,
+  user,
 }: {
   userType?: string;
   canReviewOnboarding?: boolean;
+  user: {
+    name: string;
+    email: string;
+    image: string | null;
+  };
 }) {
   //Pull in admin sidebar if needed
   const LinksComponent = userType === "user" ? UserNavLinks : AdminNavLinks;
@@ -28,7 +34,7 @@ export default function NavBar({
       <div className="flex-auto">
         <LinksComponent canReviewOnboarding={canReviewOnboarding} />
       </div>
-      <LogOut />
+      <LogOut user={user} />
     </div>
   );
 }
