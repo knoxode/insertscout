@@ -3,7 +3,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { GenomeAssembly } from "@insertscout/db/types";
 import { Badge } from "@/components/ui/badge";
-
+import { NameVersionCell, MutedCell } from "@/components/data-table/cells";
+import { formatDate } from "@/lib/timeHelpers/time-helpers";
+import { provenanceClass } from "@/lib/presentation/status";
 
 export const genomeColumns: ColumnDef<GenomeAssembly>[] = [
   {
@@ -11,20 +13,9 @@ export const genomeColumns: ColumnDef<GenomeAssembly>[] = [
     accessorKey: "name",
     cell: ({ row }) => {
       const g = row.original;
-
-      return (
-        <div className="flex flex-col" >
-          <span className="font-medium text-white" >
-            {g.name}
-          </span>
-          < span className="text-xs text-neutral-500" >
-            v{g.version}
-          </span>
-        </div>
-      );
+      return <NameVersionCell name={g.name} version={g.version} />;
     },
   },
-
   {
     header: "Species",
     accessorKey: "species",
@@ -37,37 +28,15 @@ export const genomeColumns: ColumnDef<GenomeAssembly>[] = [
   {
     header: "Owner",
     accessorKey: "provenance",
-    cell: ({ row }) => {
-      const prov = row.original.provenance;
-
-      return (
-        <span
-          className={`
-            text-xs font-medium uppercase tracking-wide
-            ${prov === "SYSTEM"
-              ? "text-indigo-400"
-              : prov === "USER"
-                ? "text-emerald-400"
-                : "text-amber-400"
-            }
-          `}
-        >
-          {prov}
-        </span>
-      );
-    },
+    cell: ({ row }) => (
+      <span className={provenanceClass(row.original.provenance)}>
+        {row.original.provenance}
+      </span>
+    ),
   },
-
   {
     header: "Created",
     accessorKey: "createdAt",
-    cell: ({ row }) => {
-      const date = new Date(row.original.createdAt);
-      return (
-        <span className="text-sm text-neutral-400" >
-          {date.toLocaleDateString()}
-        </span>
-      );
-    },
+    cell: ({ row }) => <MutedCell>{formatDate(row.original.createdAt)}</MutedCell>,
   },
 ];

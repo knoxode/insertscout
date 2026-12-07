@@ -5,6 +5,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { formatDate } from "@/lib/timeHelpers/time-helpers";
+import {
+  projectStatusClass,
+  statusLabel,
+} from "@/lib/presentation/status";
 
 type Props = {
   project: {
@@ -15,27 +20,6 @@ type Props = {
     status: string;
   };
 };
-
-function getStatusStyles(status: string) {
-  switch (status) {
-    case "DRAFT":
-      return "text-blue-400";
-    case "ANALYSIS_RUNNING":
-      return "text-amber-400";
-    case "ANALYSIS_COMPLETE":
-      return "text-green-400";
-    case "ANALYSIS_FAILED":
-      return "text-red-400";
-    case "ARCHIVED":
-      return "text-neutral-400";
-    default:
-      return "text-white";
-  }
-}
-
-function getStatusLabel(status: string) {
-  return status === "DRAFT" ? "In Preparation" : status.replaceAll("_", " ");
-}
 
 export default function ProjectHeader({ project }: Props) {
   return (
@@ -52,8 +36,7 @@ export default function ProjectHeader({ project }: Props) {
           </CardDescription>
 
           <div className="text-sm text-neutral-500">
-            Created{" "}
-            {new Date(project.createdAt).toLocaleDateString()}
+            Created {formatDate(project.createdAt)}
           </div>
         </div>
 
@@ -64,11 +47,11 @@ export default function ProjectHeader({ project }: Props) {
               Project state
             </div>
             <div
-              className={`font-mono uppercase ${getStatusStyles(
+              className={`font-mono uppercase ${projectStatusClass(
                 project.status
               )}`}
             >
-              {getStatusLabel(project.status)}
+              {statusLabel(project.status)}
             </div>
           </div>
 

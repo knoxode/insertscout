@@ -3,6 +3,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { GenomeAnnotationRow } from "@insertscout/db/queries/views";
 import { Badge } from "@/components/ui/badge";
+import { NameVersionCell, MutedCell } from "@/components/data-table/cells";
+import { formatDate } from "@/lib/timeHelpers/time-helpers";
+import { provenanceClass } from "@/lib/presentation/status";
 
 export const annotationColumns: ColumnDef<GenomeAnnotationRow>[] = [
   {
@@ -10,84 +13,35 @@ export const annotationColumns: ColumnDef<GenomeAnnotationRow>[] = [
     accessorKey: "name",
     cell: ({ row }) => {
       const a = row.original;
-
-      return (
-        <div className="flex flex-col">
-          <span className="font-medium text-white">
-            {a.name}
-          </span>
-          {a.version && (
-            <span className="text-xs text-neutral-500">
-              v{a.version}
-            </span>
-          )}
-        </div>
-      );
+      return <NameVersionCell name={a.name} version={a.version} />;
     },
   },
-
   {
     header: "Associated Assembly",
     cell: ({ row }) => {
       const a = row.original;
-
-      return (
-        <div className="flex flex-col">
-          <span className="font-medium text-white">
-            {a.name ?? "Unknown"}
-          </span>
-          {a.version && (
-            <span className="text-xs text-neutral-500">
-              v{a.version}
-            </span>
-          )}
-        </div>
-      );
+      return <NameVersionCell name={a.name ?? "Unknown"} version={a.version} />;
     },
   },
   {
     header: "Format",
     accessorKey: "format",
     cell: ({ row }) => (
-      <Badge variant="default">
-        {row.original.format}
-      </Badge>
+      <Badge variant="default">{row.original.format}</Badge>
     ),
   },
   {
     header: "Origin",
     accessorKey: "provenance",
-    cell: ({ row }) => {
-      const p = row.original.provenance;
-
-      return (
-        <span
-          className={`
-            text-xs font-medium uppercase tracking-wide
-            ${p === "SYSTEM"
-              ? "text-indigo-400"
-              : p === "USER"
-                ? "text-emerald-400"
-                : "text-amber-400"
-            }
-          `}
-        >
-          {p}
-        </span>
-      );
-    },
+    cell: ({ row }) => (
+      <span className={provenanceClass(row.original.provenance)}>
+        {row.original.provenance}
+      </span>
+    ),
   },
-
   {
     header: "Created",
     accessorKey: "createdAt",
-    cell: ({ row }) => {
-      const date = new Date(row.original.createdAt);
-      return (
-        <span className="text-sm text-neutral-400">
-          {date.toLocaleDateString()}
-        </span>
-      );
-    },
+    cell: ({ row }) => <MutedCell>{formatDate(row.original.createdAt)}</MutedCell>,
   },
 ];

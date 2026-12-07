@@ -3,10 +3,11 @@
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/DataTable";
-import { jobBadgeClass } from "@/lib/overview-helpers/helpers";
+import { statusPillClass } from "@/lib/presentation/status";
 import {
+  durationSecondsBetween,
   formatDateTime,
-  humanizeDuration,
+  formatDuration,
 } from "@/lib/timeHelpers/time-helpers";
 import type { AdminRunRow } from "@insertscout/db/queries/admin";
 
@@ -15,7 +16,7 @@ const columns: ColumnDef<AdminRunRow>[] = [
     accessorKey: "status",
     header: "Status",
     cell: ({ row }) => (
-      <span className={jobBadgeClass(row.original.status)}>
+      <span className={statusPillClass(row.original.status)}>
         {row.original.status}
       </span>
     ),
@@ -73,14 +74,10 @@ const columns: ColumnDef<AdminRunRow>[] = [
     header: "Duration",
     cell: ({ row }) => {
       const { startedAt, finishedAt } = row.original;
-      const seconds = finishedAt
-        ? Math.max(
-            0,
-            Math.round((finishedAt.getTime() - startedAt.getTime()) / 1000),
-          )
-        : null;
 
-      return <span>{humanizeDuration(seconds)}</span>;
+      return (
+        <span>{formatDuration(durationSecondsBetween(startedAt, finishedAt))}</span>
+      );
     },
   },
   {

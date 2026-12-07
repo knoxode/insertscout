@@ -3,6 +3,7 @@ import ProjectsTableClient from "@/ui/user/projects/overview-page/project-table"
 import RecentJobsTable from "@/ui/user/projects/overview-page/recent-activity";
 import { redirect } from "next/navigation";
 import PageBanner from "./page-banner";
+import { firstName as firstNameOf } from "@insertscout/core/format/person";
 
 export default async function ProjectsPage(props: {
   user: string;
@@ -48,7 +49,7 @@ export default async function ProjectsPage(props: {
     search,
     includeDeleted: false,
   });
-  const firstName = user.name.split(" ")[0] ?? "there";
+  const firstName = firstNameOf(user.name);
 
   const hasRecentActivity = jobs.length > 0;
 

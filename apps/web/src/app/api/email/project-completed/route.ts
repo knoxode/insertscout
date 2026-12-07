@@ -3,6 +3,7 @@ import { EmailTemplate } from "@/lib/email/template";
 import { getCurrentUserCore } from "@insertscout/core/users/getCurrent";
 import { findProjectOwnedByUser } from "@insertscout/db/queries/primitives";
 import { Resend } from "resend";
+import { firstName as firstNameOf } from "@insertscout/core/format/person";
 
 type RequestBody = {
   projectId: string;
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
     to: [user.email],
     subject: `Analysis complete: ${project.name ?? "your project"}`,
     react: EmailTemplate({
-      firstName: user.name.split(" ")[0] ?? "there",
+      firstName: firstNameOf(user.name),
       message,
     }),
   });

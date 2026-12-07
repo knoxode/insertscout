@@ -2,12 +2,7 @@ import { genomeColumns } from "./columns";
 import { DataTable } from "@/components/ui/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
 import { redirect } from "next/navigation";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { PageHeaderCard } from "@/components/ui/page-header";
 
 export default async function ReferenceGenomesPage(props: {
   searchParams: Promise<{
@@ -46,29 +41,13 @@ export default async function ReferenceGenomesPage(props: {
 
   return (
     <div className="p-8 space-y-8 font-sans">
-      <Card className="overflow-hidden border-border/80 bg-card/60 backdrop-blur-[2px]">
-        <CardHeader className="flex flex-row items-start justify-between gap-6 border-border/60 px-6 py-5">
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              Reference Library
-            </p>
-            <CardTitle className="text-4xl font-semibold tracking-tight">
-              Genome Assemblies
-            </CardTitle>
-            <CardDescription className="max-w-2xl text-lg">
-              Manage genome assemblies available for alignment and analysis.
-              Includes global references and your private assemblies.
-            </CardDescription>
-          </div>
-
-          <div className="space-y-3 text-right">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              Total Assemblies
-            </p>
-            <p className="text-3xl font-semibold">{availableGenomes}</p>
-          </div>
-        </CardHeader>
-      </Card>
+      <PageHeaderCard
+        eyebrow="Reference Library"
+        title="Genome Assemblies"
+        description="Manage genome assemblies available for alignment and analysis. Includes global references and your private assemblies."
+        metaLabel="Total Assemblies"
+        metaValue={availableGenomes}
+      />
 
       <DataTable
         title="Available Assemblies"

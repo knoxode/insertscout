@@ -4,6 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { sendVerificationEmail } from "../email/verification-email";
 import { db } from "@insertscout/db";
 import { sendPasswordResetEmail } from "../email/reset-password-email";
+import { firstName as firstNameOf } from "@insertscout/core/format/person";
 
 export function getAuth() {
   const socialProviders: {
@@ -53,7 +54,7 @@ export function getAuth() {
         void sendPasswordResetEmail({
           to: user.email!,
           url,
-          firstName: user.name.split(" ")[0]!,
+          firstName: firstNameOf(user.name),
         });
       },
     },
@@ -65,7 +66,7 @@ export function getAuth() {
         void sendVerificationEmail({
           to: user.email!,
           url,
-          firstName: user.name.split(" ")[0]!,
+          firstName: firstNameOf(user.name),
         });
       },
     },

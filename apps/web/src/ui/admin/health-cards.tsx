@@ -4,6 +4,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { formatLatency } from "@insertscout/core/format/number";
 import type { SystemHealth } from "@/lib/admin/health";
 
 type Props = {
@@ -84,7 +85,7 @@ function HealthCard({
       </CardHeader>
       <CardContent className="space-y-1 text-sm text-neutral-400">
         <p className="break-all">{detail}</p>
-        {latencyMs != null ? <p>{latencyMs} ms</p> : null}
+        {latencyMs != null ? <p>{formatLatency(latencyMs)}</p> : null}
       </CardContent>
     </Card>
   );

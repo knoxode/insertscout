@@ -1,4 +1,4 @@
-import getHumanReadableFileSize from "../helpers/fileSize";
+import { formatBytes } from "../format/bytes";
 import { createHash } from "crypto";
 import { gunzipSync } from "node:zlib";
 import type { FileUploadValidationOptions, ValidatedUploadFile } from "./types";
@@ -314,7 +314,7 @@ export async function validateFileUploadBase(
 
     if (f.size > config.maxFileSizeBytes) {
       throw new FileUploadValidationError(
-        `File "${f.name}" exceeds maximum size of ${getHumanReadableFileSize(f.size, 2)} MB.`
+        `File "${f.name}" exceeds the maximum size of ${formatBytes(config.maxFileSizeBytes)}.`
       );
     }
 
