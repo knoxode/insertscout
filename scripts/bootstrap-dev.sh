@@ -50,6 +50,8 @@ set_env REDIS_PORT "$REDIS_PORT_NATIVE"
 set_env REDIS_PASSWORD devredis
 set_env STORAGE_LOC "$ROOT/storage"
 set_env LOG_FILE "$ROOT/.logs/dev.ndjson"
+set_env DEV_USER_ROLES "user,admin,developer"
+set_env DEV_USER_ROLE "admin"
 
 replace_placeholder() {
   local key="$1" value="$2"
