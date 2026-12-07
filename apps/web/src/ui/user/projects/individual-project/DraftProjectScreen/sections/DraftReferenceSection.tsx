@@ -4,6 +4,9 @@ import { useState, useTransition } from "react";
 import { updateProjectConfigurationAction } from "@/lib/services/updateProjectCfg";
 import type { ProjectConfiguration } from "@insertscout/core/project/types";
 
+const selectClass =
+  "w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50";
+
 type Props = {
   projectId: string;
   configuration: ProjectConfiguration;
@@ -54,26 +57,27 @@ export default function DraftReferenceSection({
   );
 
   return (
-    <section className="card space-y-8">
+    <section className="space-y-8">
       <header>
-        <h2 className="card-header text-3xl font-semibold">
+        <h2 className="text-2xl font-semibold text-neutral-100">
           Reference Selection
         </h2>
-        <p className="text-bs text-neutral-400 mt-1">
+        <p className="mt-1 text-sm text-neutral-400">
           Select genome assembly, annotation, and T-DNA reference.
         </p>
       </header>
 
       <div className="grid gap-6 max-w-xl">
         {/* Genome Assembly */}
-        <Field label="Genome Assembly">
+        <Field label="Genome Assembly" htmlFor="reference-genome-assembly">
           <select
+            id="reference-genome-assembly"
             value={config.genomeAssemblyId ?? ""}
             disabled={isPending}
             onChange={(e) =>
               updateField("genomeAssemblyId", e.target.value || null)
             }
-            className="dropdown-select"
+            className={selectClass}
           >
             <option value="">Select assembly</option>
             {options.genomeAssemblies.map((a) => (
@@ -85,14 +89,15 @@ export default function DraftReferenceSection({
         </Field>
 
         {/* Annotation */}
-        <Field label="Annotation">
+        <Field label="Annotation" htmlFor="reference-annotation">
           <select
+            id="reference-annotation"
             value={config.annotationId ?? ""}
             disabled={isPending || !config.genomeAssemblyId}
             onChange={(e) =>
               updateField("annotationId", e.target.value || null)
             }
-            className="dropdown-select"
+            className={selectClass}
           >
             <option value="">
               {config.genomeAssemblyId
@@ -110,14 +115,15 @@ export default function DraftReferenceSection({
         </Field>
 
         {/* T-DNA */}
-        <Field label="Ti Plasmid (optional)">
+        <Field label="Ti Plasmid (optional)" htmlFor="reference-tdna">
           <select
+            id="reference-tdna"
             value={config.tdnaAssemblyId ?? ""}
             disabled={isPending}
             onChange={(e) =>
               updateField("tdnaAssemblyId", e.target.value || null)
             }
-            className="dropdown-select"
+            className={selectClass}
           >
             <option value="">Select Ti Plasmid</option>
             {options.tdnaAssemblies.map((a) => (
@@ -126,7 +132,7 @@ export default function DraftReferenceSection({
               </option>
             ))}
           </select>
-          <p className="text-bs text-neutral-500">
+          <p className="text-sm text-neutral-500">
             Providing a Ti Plasmid reference improves insertion site inference
             (an attempt to assemble Ti Plasmid aligning reads to infer insertion site internal structure
             is made in this case)
@@ -148,14 +154,19 @@ export default function DraftReferenceSection({
 
 function Field({
   label,
+  htmlFor,
   children,
 }: {
   label: string;
+  htmlFor: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="space-y-2">
-      <label className="dropdown-title">
+      <label
+        htmlFor={htmlFor}
+        className="block text-sm font-medium text-neutral-200"
+      >
         {label}
       </label>
       {children}
