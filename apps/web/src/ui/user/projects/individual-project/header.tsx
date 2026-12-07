@@ -1,10 +1,9 @@
 import {
-  Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageCard } from "@/components/ui/panel";
 import { formatDate } from "@/lib/timeHelpers/time-helpers";
 import {
   projectStatusClass,
@@ -23,7 +22,7 @@ type Props = {
 
 export default function ProjectHeader({ project }: Props) {
   return (
-    <Card className="overflow-hidden border-border/80 bg-card/40 backdrop-blur-[2px]">
+    <PageCard>
       <CardHeader className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between px-6 py-5">
         {/* Left */}
         <div className="max-w-3xl space-y-3">
@@ -65,6 +64,6 @@ export default function ProjectHeader({ project }: Props) {
           </div>
         </div>
       </CardHeader>
-    </Card>
+    </PageCard>
   );
 }

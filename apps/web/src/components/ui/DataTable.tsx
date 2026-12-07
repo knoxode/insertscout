@@ -12,13 +12,13 @@ import {
 } from "@tanstack/react-table";
 
 import {
-  Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageCard } from "@/components/ui/panel";
 import {
   Table,
   TableBody,
@@ -110,7 +110,7 @@ export function DataTable<TData>({
   }, [totalRows, pageCount, pagination.pageSize]);
 
   return (
-    <Card className="overflow-hidden font-sans bg-card/30! backdrop-blur-[2px] border-border/80">
+    <PageCard tone="subtle" className="font-sans bg-card/30!">
       {showHeader && (
         <CardHeader className="flex items-start justify-between gap-4 border-b px-6 py-4">
           <div className="flex flex-col gap-1">
@@ -236,6 +236,6 @@ export function DataTable<TData>({
           Showing {startRow}–{endRow} of {totalRows}
         </div>
       </CardFooter>
-    </Card>
+    </PageCard>
   );
 }

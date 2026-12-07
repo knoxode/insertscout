@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageCard } from "@/components/ui/panel";
 import { Input } from "@/components/ui/input";
 
 type UploadType = "GENOME_FASTA" | "GENOME_ANNOTATION" | "TDNA_FASTA" | "SAMPLE";
@@ -200,7 +201,7 @@ export function ReferenceUploadCard({
   };
 
   return (
-    <Card className="overflow-hidden border-border/80 bg-card/70 backdrop-blur-[2px]">
+    <PageCard tone="raised">
       <CardHeader className="space-y-3 border-b border-border/60 px-6 py-5">
         <div className="flex items-center gap-3">
           <ArrowUpTrayIcon className="h-5 w-5 text-muted-foreground" />
@@ -281,6 +282,6 @@ export function ReferenceUploadCard({
 
         {error && <p className="text-sm text-destructive">{error}</p>}
       </CardContent>
-    </Card>
+    </PageCard>
   );
 }
