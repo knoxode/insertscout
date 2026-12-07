@@ -26,7 +26,7 @@ export function DetectionRationale({
   const summary = summariseDetection(insertions, detection);
 
   return (
-    <div className="space-y-2">
+    <div className="max-w-xl space-y-2 whitespace-normal break-words">
       <span
         className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${VERDICT_STYLES[summary.verdict]}`}
       >
@@ -40,8 +40,8 @@ export function DetectionRationale({
 
         <div className="mt-2 space-y-2 rounded-md border border-border/60 bg-black/20 p-3 text-xs">
           <ul className="list-disc space-y-1 pl-4 text-neutral-300">
-            {summary.bullets.map((bullet, index) => (
-              <li key={index}>{bullet}</li>
+            {summary.bullets.map((bullet) => (
+              <li key={bullet}>{bullet}</li>
             ))}
           </ul>
 
