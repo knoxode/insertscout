@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { Readable } from "node:stream";
 import { and, eq, isNull } from "drizzle-orm";
 
@@ -21,6 +25,7 @@ import {
   buildDemoGenome,
   buildDemoPlasmid,
   buildFasta,
+  type DemoGenome,
 } from "./lib/syntheticDemoData";
 
 const DEMO_PREFIX = "[demo]";
@@ -56,6 +61,101 @@ async function storeBuffer(
       sizeBytes: buffer.length,
     },
   });
+}
+
+function runTool(command: string, args: string[], cwd: string) {
+  try {
+    execFileSync(command, args, {
+      cwd,
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 16 * 1024 * 1024,
+    });
+  } catch (error) {
+    throw new Error(
+      `Demo seed needs ${command} (htslib/samtools) on PATH: ${String(error)}`,
+    );
+  }
+}
+
+function buildDemoAlignment(genome: DemoGenome) {
+  const dir = mkdtempSync(path.join(tmpdir(), "insertscout-demo-bam-"));
+
+  try {
+    const samPath = path.join(dir, "demo.sam");
+    const bamPath = path.join(dir, "demo.bam");
+    const readLength = 20;
+    const sequence = "ACGT".repeat(readLength / 4);
+    const quality = "I".repeat(readLength);
+    const header = [
+      "@HD\tVN:1.6\tSO:coordinate",
+      ...genome.records.map(
+        (record) => `@SQ\tSN:${record.name}\tLN:${record.sequence.length}`,
+      ),
+    ];
+    const read = (
+      name: string,
+      position: number,
+      reverse: boolean,
+    ) =>
+      [
+        name,
+        reverse ? 16 : 0,
+        "chr1",
+        position,
+        60,
+        `${readLength}M`,
+        "*",
+        0,
+        0,
+        sequence,
+        quality,
+      ].join("\t");
+    const reads = [
+      read("demo-read-1", genome.insertionSite + 1, false),
+      read("demo-read-2", genome.insertionSite + 6, false),
+      read("demo-read-3", 16_501, true),
+      read("demo-read-4", 16_506, true),
+    ].sort((a, b) => {
+      const aPos = Number(a.split("\t")[3]);
+      const bPos = Number(b.split("\t")[3]);
+      return aPos - bPos;
+    });
+
+    writeFileSync(samPath, `${header.join("\n")}\n${reads.join("\n")}\n`);
+    runTool("samtools", ["view", "-b", "-o", bamPath, samPath], dir);
+    runTool("samtools", ["index", bamPath], dir);
+
+    return {
+      bam: readFileSync(bamPath),
+      bai: readFileSync(`${bamPath}.bai`),
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function buildDemoAnnotationIndex(gff3: string) {
+  const dir = mkdtempSync(path.join(tmpdir(), "insertscout-demo-gff-"));
+
+  try {
+    const gffPath = path.join(dir, "synthetic-genome.gff3");
+    const gzPath = `${gffPath}.gz`;
+    writeFileSync(gffPath, gff3);
+    // `bgzip -c` writes to stdout; capture it without a shell.
+    const gz = execFileSync("bgzip", ["-c", gffPath], {
+      cwd: dir,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    writeFileSync(gzPath, gz);
+    runTool("tabix", ["-p", "gff", gzPath], dir);
+
+    return {
+      gzip: gz,
+      tbi: readFileSync(`${gzPath}.tbi`),
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 async function ensureAssembly(
@@ -132,11 +232,9 @@ async function ensureAnnotation(
       scope: input.scope,
     };
 
-    if (existing.indexStatus === "FAILED") {
-      update.indexStatus = "PENDING";
-      update.indexPath = null;
-      update.indexError = null;
-    }
+    if (input.indexStatus) update.indexStatus = input.indexStatus;
+    if (input.indexPath !== undefined) update.indexPath = input.indexPath;
+    if (input.indexStatus === "COMPLETED") update.indexError = null;
 
     await db
       .update(genomeAnnotations)
@@ -399,6 +497,8 @@ async function main() {
     { name: plasmid.name, sequence: plasmid.sequence },
   ]);
   const annotationGff3 = buildDemoAnnotation(genome);
+  const demoAlignment = buildDemoAlignment(genome);
+  const annotationIndex = buildDemoAnnotationIndex(annotationGff3);
 
   const genomeFile = await storeBuffer(
     Buffer.from(genomeFasta.fasta),
@@ -447,6 +547,20 @@ async function main() {
       userId: devUser.id,
     },
   );
+  await storeBuffer(annotationIndex.gzip, "synthetic-genome.gff3.gz", {
+    uploadType: "annotation",
+    entityId: "demo-annotation-v1",
+    userId: devUser.id,
+  });
+  const annotationTbi = await storeBuffer(
+    annotationIndex.tbi,
+    "synthetic-genome.gff3.gz.tbi",
+    {
+      uploadType: "annotation",
+      entityId: "demo-annotation-v1",
+      userId: devUser.id,
+    },
+  );
 
   const genomeAssembly = await ensureAssembly({
     name: "Synthetic Arabidopsis (demo)",
@@ -484,7 +598,8 @@ async function main() {
     provenance: "SYSTEM",
     scope: "PRIVATE",
     ownerUserId: devUser.id,
-    indexStatus: "PENDING",
+    indexStatus: "COMPLETED",
+    indexPath: annotationTbi.storedPath,
   });
 
   const now = new Date();
@@ -615,7 +730,7 @@ async function main() {
     completedProject.id,
     completedRun.runId,
     "alignment.sorted.bam",
-    Buffer.from("DEMO BAM placeholder\n"),
+    demoAlignment.bam,
     "BAM",
   );
   await ensureArtifact(
@@ -623,7 +738,7 @@ async function main() {
     completedProject.id,
     completedRun.runId,
     "alignment.sorted.bam.bai",
-    Buffer.from("DEMO BAI placeholder\n"),
+    demoAlignment.bai,
     "BAI",
   );
   await ensureArtifact(
