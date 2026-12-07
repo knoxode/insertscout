@@ -29,7 +29,7 @@ export default async function RootLayout({
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
-      <div className="fixed inset-0 -z-10">
+      <div className="fixed inset-0 z-0">
         {/* Constellation (bottom layer) */}
         <ConstellationBackground
           nodeColor="rgba(217, 119, 6, 0.9)"
