@@ -1,6 +1,9 @@
 "use client";
 
-import type { InsertionLocus } from "@insertscout/core/analysis/insertion";
+import {
+  resolveInsertionConfidence,
+  type InsertionLocus,
+} from "@insertscout/core/analysis/insertion";
 import {
   INFERENCE_SUMMARY,
   summariseDetection,
@@ -82,7 +85,7 @@ export function DetectionRationale({
                     </span>{" "}
                     — {locus.support} read{locus.support === 1 ? "" : "s"},{" "}
                     {locus.kind === "backbone" ? "backbone" : "cassette"},{" "}
-                    {locus.confidence === "low"
+                    {resolveInsertionConfidence(locus) === "low"
                       ? "low-confidence"
                       : "high-confidence"}
                     {locus.rescued ? ", recovered from a soft clip" : ""}
@@ -93,6 +96,7 @@ export function DetectionRationale({
           ) : null}
 
           <div className="space-y-1.5 border-t border-border/40 pt-2 text-neutral-400">
+            <p className="font-medium text-neutral-200">How calls are made</p>
             {inferenceSentences.map((sentence) => (
               <p key={sentence}>{sentence}</p>
             ))}

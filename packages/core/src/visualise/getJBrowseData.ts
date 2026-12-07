@@ -1,7 +1,10 @@
 import { resolveFastaUrls } from "./getFasta";
 import { getJBrowseDBData } from "@insertscout/db/queries/domain";
 import { storageProvider } from "@insertscout/storage";
-import type { InsertionLocus } from "../analysis/insertion";
+import {
+  resolveInsertionConfidence,
+  type InsertionLocus,
+} from "../analysis/insertion";
 import { parseInsertionLoci } from "../analysis/runArtifacts";
 import fs from "fs/promises"
 
@@ -77,7 +80,7 @@ export default async function getJBrowseData(
     lociData.find(
       (l) =>
         (l.kind ?? "cassette") === "cassette" &&
-        (l.confidence ?? "high") === "high",
+        resolveInsertionConfidence(l) === "high",
     ) ??
     lociData.find((l) => (l.kind ?? "cassette") === "cassette") ??
     lociData[0];

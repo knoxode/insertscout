@@ -1,4 +1,10 @@
-import type { InsertionLocus } from "./insertion"
+import {
+  MIN_SUPPORTING_READS,
+  resolveInsertionConfidence,
+  type InsertionLocus,
+} from "./insertion"
+
+export { MIN_SUPPORTING_READS } from "./insertion"
 
 /**
  * Read-composition diagnostics written to the run manifest by the worker.
@@ -32,8 +38,6 @@ export type DetectionSummary = {
   rescuedLocusCount: number
 }
 
-export const MIN_SUPPORTING_READS = 2
-
 /**
  * Plain-language explanation of why a sample did or did not produce an
  * insertion call. Kept in core so the user screen, admin view and tests all
@@ -47,10 +51,10 @@ export function summariseDetection(
     (locus) => (locus.kind ?? "cassette") !== "backbone",
   )
   const highConfidenceCassette = cassette.filter(
-    (locus) => (locus.confidence ?? "high") === "high",
+    (locus) => resolveInsertionConfidence(locus) === "high",
   )
   const lowConfidenceCassette = cassette.filter(
-    (locus) => locus.confidence === "low",
+    (locus) => resolveInsertionConfidence(locus) === "low",
   )
   const backbone = insertions.filter((locus) => locus.kind === "backbone")
   const rescuedLoci = insertions.filter((locus) => locus.rescued === true)

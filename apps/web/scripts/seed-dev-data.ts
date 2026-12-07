@@ -597,6 +597,7 @@ async function main() {
       positions: [genome.insertionSite, genome.insertionSite + 1],
       supportingReads: ["junction_left_1", "junction_right_2"],
       support: 2,
+      confidence: "high",
     },
     {
       chr: "chr1",
@@ -605,6 +606,7 @@ async function main() {
       positions: [16_500],
       supportingReads: ["chr1_42"],
       support: 1,
+      confidence: "low",
     },
   ];
 

@@ -1,6 +1,23 @@
 export type InsertionLocusKind = "cassette" | "backbone";
 export type InsertionLocusConfidence = "high" | "low";
 
+/** Minimum supporting reads for a high-confidence locus. */
+export const MIN_SUPPORTING_READS = 2;
+
+/**
+ * Older artifacts may omit `confidence`. Derive it from the support count
+ * instead of assuming high, so a single-read call cannot be presented as a
+ * confident insertion.
+ */
+export function resolveInsertionConfidence(
+  locus: Pick<InsertionLocus, "confidence" | "support">,
+): InsertionLocusConfidence {
+  return (
+    locus.confidence ??
+    (locus.support >= MIN_SUPPORTING_READS ? "high" : "low")
+  );
+}
+
 export type InsertionLocus = {
   chr: string;
   strand: "+" | "-";
@@ -17,7 +34,7 @@ export type InsertionLocus = {
   /**
    * "high" requires at least the configured minimum number of supporting
    * reads. Single-read calls are kept but marked "low". Older runs may omit
-   * this field; treat it as "high".
+   * this field; derive it from support with `resolveInsertionConfidence`.
    */
   confidence?: InsertionLocusConfidence;
   /**
