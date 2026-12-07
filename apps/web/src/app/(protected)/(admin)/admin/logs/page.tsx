@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import {
   LOG_LEVELS,
   LOG_RANGES,
+  LOG_SERVICE_LABEL,
   LOG_SERVICES,
   normalizeQuery,
   queryLogs,
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 const SOURCE_LABEL: Record<string, string> = {
   loki: "Loki",
-  file: "Local file",
+  file: "Local files",
   none: "Not configured",
 };
 
@@ -54,7 +55,7 @@ export default async function AdminLogsPage(props: {
           >
             {LOG_SERVICES.map((service) => (
               <option key={service} value={service}>
-                {service === "all" ? "All services" : service}
+                {LOG_SERVICE_LABEL[service] ?? service}
               </option>
             ))}
           </select>

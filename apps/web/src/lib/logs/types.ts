@@ -39,7 +39,15 @@ export const LOG_LEVELS = [
   "error",
 ] as const;
 
-export const LOG_SERVICES = ["all", "web", "worker"] as const;
+export const LOG_SERVICES = ["all", "web", "worker", "db", "redis"] as const;
+
+export const LOG_SERVICE_LABEL: Record<string, string> = {
+  all: "All services",
+  web: "Web",
+  worker: "Worker",
+  db: "Postgres",
+  redis: "Redis",
+};
 
 const RANGE_MS: Record<LogRange, number> = {
   "1h": 60 * 60 * 1000,

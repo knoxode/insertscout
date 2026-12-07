@@ -22,8 +22,7 @@ const LEVEL_NAMES: Record<number, string> = {
 /**
  * Parses one pino JSON line (or plain text) into a normalised log entry.
  */
-export function parseJsonLine(
-  line: string,
+export function parseJsonLine(  line: string,
   fallback: { time: string; service?: string },
 ): LogEntry {
   let parsed: Record<string, unknown> = {};
@@ -78,8 +77,120 @@ function stringValue(value: unknown): string | undefined {
 function normalizeService(value?: string): string {
   if (!value) return "unknown";
 
-  const match = /^(.*)_(web|worker)$/.exec(value);
+  const match = /^(.*)_(web|worker|db|redis)$/.exec(value);
   return match?.[2] ?? value;
+}
+
+const POSTGRES_LINE =
+  /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}\.\d{3}) [^ ]+ \[\d+\] ([A-Z]+):\s*(.*)$/;
+
+const REDIS_LINE =
+  /^\d+:[A-Z] (\d{2}) ([A-Z][a-z]{2}) (\d{4}) (\d{2}:\d{2}:\d{2}\.\d{3}) ([.\-*#]) (.*)$/;
+
+const MONTHS: Record<string, string> = {
+  Jan: "01",
+  Feb: "02",
+  Mar: "03",
+  Apr: "04",
+  May: "05",
+  Jun: "06",
+  Jul: "07",
+  Aug: "08",
+  Sep: "09",
+  Oct: "10",
+  Nov: "11",
+  Dec: "12",
+};
+
+/** Parses a native Postgres server log line. */
+export function parsePostgresLine(
+  line: string,
+  fallbackTime: string,
+): LogEntry {
+  const match = POSTGRES_LINE.exec(line);
+
+  if (!match) {
+    return plainEntry(line, "db", "info", fallbackTime);
+  }
+
+  const [, date, time, pgLevel, message] = match;
+
+  return {
+    id: `${fallbackTime}-${hash(line)}`,
+    time: `${date}T${time}Z`,
+    level: mapPostgresLevel(pgLevel),
+    service: "db",
+    message: message ?? "",
+    fields: {},
+  };
+}
+
+/** Parses a native Redis server log line. */
+export function parseRedisLine(line: string, fallbackTime: string): LogEntry {
+  const match = REDIS_LINE.exec(line);
+
+  if (!match) {
+    return plainEntry(line, "redis", "info", fallbackTime);
+  }
+
+  const [, day, month, year, time, levelChar, message] = match;
+  const monthNumber = MONTHS[month ?? ""] ?? "01";
+
+  return {
+    id: `${fallbackTime}-${hash(line)}`,
+    time: `${year}-${monthNumber}-${day}T${time}Z`,
+    level: mapRedisLevel(levelChar),
+    service: "redis",
+    message: message ?? "",
+    fields: {},
+  };
+}
+
+function plainEntry(
+  line: string,
+  service: string,
+  level: string,
+  time: string,
+): LogEntry {
+  return {
+    id: `${time}-${hash(line)}`,
+    time,
+    level,
+    service,
+    message: line,
+    fields: {},
+  };
+}
+
+function mapPostgresLevel(level?: string): string {
+  switch (level) {
+    case "FATAL":
+    case "PANIC":
+    case "ERROR":
+      return "error";
+    case "WARNING":
+      return "warn";
+    case "DEBUG1":
+    case "DEBUG2":
+    case "DEBUG3":
+    case "DEBUG4":
+    case "DEBUG5":
+      return "debug";
+    default:
+      return "info";
+  }
+}
+
+function mapRedisLevel(level?: string): string {
+  switch (level) {
+    case "#":
+      return "warn";
+    case "-":
+    case ".":
+      return "debug";
+    default:
+      return "info";
+  }
 }
 
 function omitKeys(

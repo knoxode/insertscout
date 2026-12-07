@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { parseJsonLine } from "../../apps/web/src/lib/logs/parse";
+import {
+  parseJsonLine,
+  parsePostgresLine,
+  parseRedisLine,
+} from "../../apps/web/src/lib/logs/parse";
 import { buildLogQL } from "../../apps/web/src/lib/logs/loki";
 import { normalizeQuery } from "../../apps/web/src/lib/logs/types";
 
@@ -52,6 +56,52 @@ describe("parseJsonLine", () => {
   });
 });
 
+describe("parsePostgresLine", () => {
+  it("extracts the timestamp, level and message", () => {
+    const entry = parsePostgresLine(
+      "2026-12-07 15:43:46.009 GMT [619034] LOG:  database system is ready to accept connections",
+      "2026-12-07T00:00:00.000Z",
+    );
+
+    expect(entry.service).toBe("db");
+    expect(entry.level).toBe("info");
+    expect(entry.time).toBe("2026-12-07T15:43:46.009Z");
+    expect(entry.message).toContain("database system is ready");
+  });
+
+  it("maps fatal lines to error", () => {
+    const entry = parsePostgresLine(
+      '2026-12-07 15:44:16.146 GMT [619454] FATAL:  role "nobody" does not exist',
+      "2026-12-07T00:00:00.000Z",
+    );
+
+    expect(entry.level).toBe("error");
+  });
+});
+
+describe("parseRedisLine", () => {
+  it("extracts the timestamp, level and message", () => {
+    const entry = parseRedisLine(
+      "619063:M 07 Dec 2026 15:43:46.206 * Ready to accept connections tcp",
+      "2026-12-07T00:00:00.000Z",
+    );
+
+    expect(entry.service).toBe("redis");
+    expect(entry.level).toBe("info");
+    expect(entry.time).toBe("2026-12-07T15:43:46.206Z");
+    expect(entry.message).toBe("Ready to accept connections tcp");
+  });
+
+  it("maps warning lines to warn", () => {
+    const entry = parseRedisLine(
+      "619063:M 07 Dec 2026 15:43:46.206 # WARNING overcommit_memory is set to 0",
+      "2026-12-07T00:00:00.000Z",
+    );
+
+    expect(entry.level).toBe("warn");
+  });
+});
+
 describe("buildLogQL", () => {
   const base = {
     service: "all",
@@ -70,6 +120,15 @@ describe("buildLogQL", () => {
       buildLogQL({ ...base, service: "worker", level: "error" }),
     ).toBe(
       '{stack="insertscout", service="insertscout_worker"} | json | level="error"',
+    );
+  });
+
+  it("selects database and redis services", () => {
+    expect(buildLogQL({ ...base, service: "db" })).toBe(
+      '{stack="insertscout", service="insertscout_db"} | json',
+    );
+    expect(buildLogQL({ ...base, service: "redis" })).toBe(
+      '{stack="insertscout", service="insertscout_redis"} | json',
     );
   });
 

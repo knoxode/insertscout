@@ -7,11 +7,14 @@ admin UI reads the same logs back at `/admin/logs` (admin role only).
 
 | Environment | Source | How |
 |---|---|---|
-| Production | Loki | Docker container logs are shipped by Grafana Alloy; the web container queries Loki on the observability overlay |
-| Local development | JSONL file | Set `LOG_FILE` and both dev processes append to it |
+| Production | Loki | Docker container logs for **web, worker, db and redis** are shipped by Grafana Alloy; the web container queries Loki on the observability overlay |
+| Local development | Local files | App JSONL plus the native Postgres/Redis logs written by `scripts/dev-services.sh` |
 
 The page does not add a second log store. In production the homelab Loki stack
 (`stacks/observability` in `homelab-ag`) remains the single source of truth.
+The service filter offers all, web, worker, Postgres and Redis. In Loki the
+database streams are `insertscout_db` and `insertscout_redis`; selecting
+"All services" uses the whole `stack="insertscout"` selector.
 
 ### Production
 
@@ -46,8 +49,13 @@ LOG_FILE=.logs/dev.ndjson
 ```
 
 Then start web and worker as usual. Both append to the same file, so
-<http://localhost:3000/admin/logs> shows both services. The console stays
-human-readable; the file receives JSON.
+<http://localhost:3000/admin/logs> shows both services. The page also reads the
+native Postgres and Redis logs from `.dev/postgres.log` and `.dev/redis.log`;
+run `./scripts/dev-services.sh start` to create them. All three sources are
+merged and filtered together.
+
+The native services run with UTC timestamps so the parsed log times line up
+with the application logs.
 
 The file is truncated manually (there is no rotation); delete it whenever it
 gets large:

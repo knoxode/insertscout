@@ -2,7 +2,13 @@ import { queryLoki } from "./loki";
 import { queryLocalFile } from "./local";
 import type { LogQuery, LogResult } from "./types";
 
-export { LOG_LEVELS, LOG_RANGES, LOG_SERVICES, normalizeQuery } from "./types";
+export {
+  LOG_LEVELS,
+  LOG_RANGES,
+  LOG_SERVICE_LABEL,
+  LOG_SERVICES,
+  normalizeQuery,
+} from "./types";
 export type { LogEntry, LogQuery, LogResult, LogSource } from "./types";
 
 /**
