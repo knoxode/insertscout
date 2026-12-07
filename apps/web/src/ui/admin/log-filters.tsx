@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { panelClass } from "@/components/ui/panel";
+import { cn } from "@/lib/utils";
 import {
   LOG_LEVELS,
   LOG_RANGES,
@@ -93,7 +95,7 @@ export function LogFilters({ query }: { query: LogQuery }) {
     <form
       action="/admin/logs"
       method="get"
-      className="flex flex-wrap items-end gap-3 rounded-xl border border-neutral-800 bg-neutral-900/40 p-4"
+      className={cn(panelClass(), "flex flex-wrap items-end gap-3 p-4")}
     >
       <label className="flex flex-col gap-1 text-xs text-neutral-400">
         Service
