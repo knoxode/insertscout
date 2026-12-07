@@ -24,6 +24,10 @@ export function DetectionRationale({
   detection?: DetectionDiagnostics | null | undefined;
 }) {
   const summary = summariseDetection(insertions, detection);
+  const inferenceSentences = INFERENCE_SUMMARY.split(". ").map(
+    (sentence, index, all) =>
+      index < all.length - 1 ? `${sentence}.` : sentence,
+  );
 
   return (
     <div className="max-w-xl space-y-2 whitespace-normal break-words">
@@ -38,8 +42,8 @@ export function DetectionRationale({
           Why this call?
         </summary>
 
-        <div className="mt-2 space-y-2 rounded-md border border-border/60 bg-black/20 p-3 text-xs">
-          <ul className="list-disc space-y-1 pl-4 text-neutral-300">
+        <div className="mt-2 space-y-3 rounded-md border border-border/60 bg-black/20 p-3 text-xs leading-relaxed">
+          <ul className="list-disc space-y-1.5 pl-4 text-neutral-300">
             {summary.bullets.map((bullet) => (
               <li key={bullet}>{bullet}</li>
             ))}
@@ -68,9 +72,11 @@ export function DetectionRationale({
             </div>
           ) : null}
 
-          <p className="border-t border-border/40 pt-2 text-neutral-400">
-            {INFERENCE_SUMMARY}
-          </p>
+          <div className="space-y-1.5 border-t border-border/40 pt-2 text-neutral-400">
+            {inferenceSentences.map((sentence) => (
+              <p key={sentence}>{sentence}</p>
+            ))}
+          </div>
         </div>
       </details>
     </div>
