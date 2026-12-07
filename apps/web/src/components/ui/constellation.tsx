@@ -208,22 +208,10 @@ export function ConstellationBackground({
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 
       {/* Subtle radial gradient overlay */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-40"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 60%)",
-        }}
-      />
+      <div className="constellation-glow pointer-events-none absolute inset-0 opacity-40" />
 
       {/* Vignette */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse at center, transparent 0%, transparent 50%, rgba(10,10,10,0.8) 100%)",
-        }}
-      />
+      <div className="constellation-vignette pointer-events-none absolute inset-0" />
 
       {/* Content layer */}
       {children && <div className="relative z-10 h-full w-full">{children}</div>}

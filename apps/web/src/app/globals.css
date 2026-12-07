@@ -128,3 +128,22 @@
   }
 }
 
+@layer utilities {
+  .constellation-glow {
+    background-image: radial-gradient(
+      ellipse at 50% 50%,
+      rgba(56, 189, 248, 0.08) 0%,
+      transparent 60%
+    );
+  }
+
+  .constellation-vignette {
+    background-image: radial-gradient(
+      ellipse at center,
+      transparent 0%,
+      transparent 50%,
+      rgba(10, 10, 10, 0.8) 100%
+    );
+  }
+}
+
