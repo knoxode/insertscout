@@ -41,6 +41,15 @@ describe("parseJsonLine", () => {
     expect(entry.message).toBe("not json");
     expect(entry.service).toBe("worker");
   });
+
+  it("normalises Loki stream service labels", () => {
+    const entry = parseJsonLine("{}", {
+      time: "2026-01-01T00:00:00.000Z",
+      service: "insertscout_worker",
+    });
+
+    expect(entry.service).toBe("worker");
+  });
 });
 
 describe("buildLogQL", () => {

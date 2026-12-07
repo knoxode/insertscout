@@ -47,10 +47,10 @@ export function parseJsonLine(
         ? parsed.level
         : "unknown";
 
-  const service =
+  const service = normalizeService(
     (typeof parsed.service === "string" ? parsed.service : undefined) ??
-    fallback.service ??
-    "unknown";
+      fallback.service,
+  );
 
   const message =
     stringValue(parsed.msg) ??
@@ -70,6 +70,16 @@ export function parseJsonLine(
 
 function stringValue(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+/**
+ * Loki stream labels look like `insertscout_web`; the UI filter uses `web`.
+ */
+function normalizeService(value?: string): string {
+  if (!value) return "unknown";
+
+  const match = /^(.*)_(web|worker)$/.exec(value);
+  return match?.[2] ?? value;
 }
 
 function omitKeys(
