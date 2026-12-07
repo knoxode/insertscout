@@ -194,6 +194,10 @@ case "${1:-start}" in
     echo "  REDIS_HOST=$REDIS_DB_HOST REDIS_PORT=$REDIS_PORT"
     ;;
   stop)
+    if port_in_use 3000; then
+      echo "warning: a dev server is listening on :3000." >&2
+      echo "         Stopping Postgres will break its open connections; restart the app after services start." >&2
+    fi
     stop_redis
     stop_postgres
     ;;

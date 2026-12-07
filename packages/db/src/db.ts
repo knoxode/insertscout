@@ -55,6 +55,13 @@ function createDb(): Db {
 
   const pool = new Pool({ connectionString });
 
+  // Idle clients emit 'error' when Postgres restarts or is shut down. Without a
+  // listener Node treats that as an uncaughtException and exits the process.
+  // Keep the server alive; the pool opens fresh connections on the next query.
+  pool.on("error", (error) => {
+    console.error("Postgres pool error:", error.message);
+  });
+
   return drizzle(pool, {
     schema: {
       ...schema,
