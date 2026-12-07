@@ -31,6 +31,14 @@ human visual check before merge.
 5. Do not merge on green CI alone. `needs-approval` still applies to production
    changes.
 
+## Change size and batching
+
+Group related fixes that touch the same screen, feature or subsystem into one
+branch and one PR. Add commits to the open branch instead of opening another PR
+for each small fix. Split only when changes are independently
+revertible/reviewable or need separate visual review. This keeps the CI/build
+matrix to one run.
+
 ## Production is gated
 
 `main` is the deploy branch. A merge to `main` publishes `:main` images and
