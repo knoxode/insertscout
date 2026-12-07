@@ -43,6 +43,20 @@ bun run dev:worker
 
 Open <http://localhost:3000>.
 
+### Visual review
+
+For layout, styling or navigation changes, use the review preview instead of a
+bare dev server:
+
+```bash
+./scripts/dev-preview.sh
+```
+
+It refuses a non-local database/Redis, runs the bootstrap, seeds the synthetic
+demo data, and starts both the web and worker processes. Log in at
+<http://localhost:3000/auth/login> with `dev@insertscout.local` /
+`dev-password`.
+
 ### Registering in development
 
 Leave `RESEND_API_KEY` blank. When you register, the verification link is
