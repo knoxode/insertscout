@@ -2,7 +2,10 @@ import { findJobsWithSamples } from "@insertscout/db/queries/domain";
 import { findProjectOwnedByUser, findCombinedReference, findGenomeAssemblyById, findArtifactsByRunIds, findJobRunsByJobIds } from "@insertscout/db/queries/primitives";
 import { storageProvider } from "@insertscout/storage";
 import { selectLatestSuccessfulRuns } from "@insertscout/core/jobs/selectLatestSuccessfulRuns";
-import type { InsertionLocus } from "../analysis/insertion";
+import {
+  resolveInsertionConfidence,
+  type InsertionLocus,
+} from "../analysis/insertion";
 import type { DetectionDiagnostics } from "../analysis/detectionSummary";
 import {
   parseInsertionLoci,
@@ -326,7 +329,7 @@ export async function getCompletedProjectAggregate(
       const insertionCount = insertions.filter(
         (locus) =>
           (locus.kind ?? "cassette") !== "backbone" &&
-          (locus.confidence ?? "high") === "high",
+          resolveInsertionConfidence(locus) === "high",
       ).length;
       const manifest = mapArtifactRowToDTO(manifestRow);
 

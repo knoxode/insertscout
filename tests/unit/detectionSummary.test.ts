@@ -103,6 +103,31 @@ describe("summariseDetection", () => {
     expect(summary.bullets.join(" ")).toContain("not counted");
   });
 
+  it("derives low confidence for an older single-read locus without a confidence field", () => {
+    const legacyLocus = {
+      chr: "chr1",
+      strand: "+",
+      position: 1000,
+      positions: [1000],
+      supportingReads: ["r1"],
+      support: 1,
+      kind: "cassette",
+    } satisfies InsertionLocus;
+
+    const summary = summariseDetection([legacyLocus], {
+      readsWithAlignments: 10,
+      plasmidMappedReads: 10,
+      genomeMappedReads: 1,
+      primaryChimericReads: 0,
+      chimericReads: 1,
+      rescuedReads: 0,
+    });
+
+    expect(summary.verdict).toBe("candidates-only");
+    expect(summary.highConfidenceCassetteCount).toBe(0);
+    expect(summary.lowConfidenceCassetteCount).toBe(1);
+  });
+
   it("reports backbone junctions separately from cassette insertions", () => {
     const summary = summariseDetection(
       [locus({ kind: "backbone", support: 5 })],
