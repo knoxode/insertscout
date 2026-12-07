@@ -41,6 +41,14 @@ without explicit approval from the developer you are working with.** Build the
 feature on a branch, verify it locally, and leave the PR ready for review. A
 green PR is not approval to deploy.
 
+## Watch merges and deploys
+
+After arming auto-merge or merging to `main`, watch the PR through merge and
+the resulting main CI/deploy run. Verify stack 52 with
+`hl verify insertscout`; the `homelab-insertscout-sync` timer on `ag` is the
+safety net for the Swarm worker image cache. Do not start overlapping insertscout
+work until the deploy is clear.
+
 ## Develop locally first
 
 1. `direnv allow` (or `nix develop`).
