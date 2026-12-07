@@ -2,6 +2,7 @@ import { handlers, getHandler } from "./registry";
 import type { JobName } from "@insertscout/core/jobs/types";
 import type { Job } from "bullmq";
 import { serializeError } from "@insertscout/logger";
+import { runWithLogContext } from "@insertscout/logger";
 import { logger } from "../worker/logger";
 
 function isJobName(name: string): name is JobName {
@@ -37,11 +38,15 @@ export default async function runJob({
   );
 
   try {
-    const result = await handler({
-      workerId,
-      bullJob,
-      payload: bullJob.data,
-    });
+    const result = await runWithLogContext(
+      { jobName, jobId, workerId },
+      () =>
+        handler({
+          workerId,
+          bullJob,
+          payload: bullJob.data,
+        }),
+    );
 
     log.info(
       {

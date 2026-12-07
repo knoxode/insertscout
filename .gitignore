@@ -25,6 +25,7 @@ result-*
 # logs
 npm-debug.log*
 pnpm-debug.log*
+.logs/
 
 # pnpm
 .pnpm-store/

@@ -1,12 +1,18 @@
 import pino, { type Logger, type LoggerOptions } from "pino";
+import { getLogContext } from "./context";
+import { resolveLogFile } from "./paths";
 
 export type { Logger };
-
-export type LogContext = Record<string, unknown>;
+export type { LogContext } from "./context";
+export { getLogContext, runWithLogContext } from "./context";
+export { resolveLogFile } from "./paths";
 
 const isProduction = process.env.NODE_ENV === "production";
 const level = process.env.LOG_LEVEL ?? (isProduction ? "info" : "debug");
 const service = process.env.SERVICE_NAME;
+const logFile = process.env.LOG_FILE
+  ? resolveLogFile(process.env.LOG_FILE)
+  : undefined;
 
 /**
  * Values that must never reach the log sink. Pino redacts by path, so both
@@ -15,6 +21,7 @@ const service = process.env.SERVICE_NAME;
 export const redactPaths = [
   "req.headers.authorization",
   "req.headers.cookie",
+  "req.headers['x-api-key']",
   "res.headers['set-cookie']",
   "password",
   "token",
@@ -22,6 +29,8 @@ export const redactPaths = [
   "apiKey",
   "accessToken",
   "refreshToken",
+  "email",
+  "userEmail",
   "*.password",
   "*.token",
   "*.secret",
@@ -29,9 +38,16 @@ export const redactPaths = [
   "*.accessToken",
   "*.refreshToken",
   "*.email",
+  "*.userEmail",
   "user.email",
   "session.token",
 ];
+
+const prettyOptions = {
+  colorize: true,
+  translateTime: "SYS:standard",
+  ignore: "pid,hostname",
+};
 
 const options: LoggerOptions = {
   level,
@@ -46,22 +62,38 @@ const options: LoggerOptions = {
       return { level: label };
     },
   },
+  // Ambient context (jobId, jobRunId, workerId, ...) added by the worker.
+  mixin: () => getLogContext() ?? {},
 };
 
-if (!isProduction) {
+if (logFile) {
+  // Opt-in JSONL sink for local development. Both web and worker append to the
+  // same file, which is what the /admin/logs page reads when LOKI_URL is unset.
+  //
+  // Pino does not allow a custom level formatter with multiple transport
+  // targets, so the file gets numeric levels. The log viewer maps them back.
+  delete options.formatters;
+  options.transport = {
+    targets: [
+      isProduction
+        ? { target: "pino/file", options: { destination: 1 } }
+        : { target: "pino-pretty", options: prettyOptions },
+      {
+        target: "pino/file",
+        options: { destination: logFile, mkdir: true },
+      },
+    ],
+  };
+} else if (!isProduction) {
   options.transport = {
     target: "pino-pretty",
-    options: {
-      colorize: true,
-      translateTime: "SYS:standard",
-      ignore: "pid,hostname",
-    },
+    options: prettyOptions,
   };
 }
 
 export const logger: Logger = pino(options);
 
-export function createLogger(context: LogContext): Logger {
+export function createLogger(context: Record<string, unknown>): Logger {
   return logger.child(context);
 }
 
