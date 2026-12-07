@@ -53,12 +53,13 @@ export function ConstellationBackground({
     if (!ctx) return
 
     const rect = container.getBoundingClientRect()
-    let width = rect.width
-    let height = rect.height
+    let width = rect.width || window.innerWidth
+    let height = rect.height || window.innerHeight
     canvas.width = width
     canvas.height = height
 
-    let animationId: number
+    let animationId = 0
+    let running = true
     let mouseX = -1000
     let mouseY = -1000
 
@@ -88,11 +89,19 @@ export function ConstellationBackground({
     container.addEventListener("mousemove", handleMouseMove)
     container.addEventListener("mouseleave", handleMouseLeave)
 
-    // Resize handler
+    // Resize handler. Hyprland workspace switches can fire ResizeObserver with
+    // the same size (or with 0 while the window is unmapped). Setting
+    // canvas.width/height clears the canvas, so only do it on a real change.
     const handleResize = () => {
       const rect = container.getBoundingClientRect()
-      width = rect.width
-      height = rect.height
+      const nextWidth = rect.width
+      const nextHeight = rect.height
+
+      if (nextWidth <= 0 || nextHeight <= 0) return
+      if (nextWidth === width && nextHeight === height) return
+
+      width = nextWidth
+      height = nextHeight
       canvas.width = width
       canvas.height = height
     }
@@ -102,6 +111,8 @@ export function ConstellationBackground({
 
     // Animation
     const animate = () => {
+      if (!running) return
+      animationId = requestAnimationFrame(animate)
       ctx.clearRect(0, 0, width, height)
 
       // Update and draw nodes
@@ -186,14 +197,37 @@ export function ConstellationBackground({
         ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2)
         ctx.fill()
       }
+    }
 
+    const start = () => {
+      if (running) return
+      running = true
       animationId = requestAnimationFrame(animate)
     }
+
+    const stop = () => {
+      running = false
+      cancelAnimationFrame(animationId)
+    }
+
+    const handleVisibility = () => {
+      if (document.hidden) stop()
+      else start()
+    }
+
+    // A Hyprland workspace switch can blur/occlude the window without resizing
+    // it. Pause instead of letting the animation run unseen and then catch up.
+    document.addEventListener("visibilitychange", handleVisibility)
+    window.addEventListener("blur", stop)
+    window.addEventListener("focus", start)
 
     animationId = requestAnimationFrame(animate)
 
     return () => {
-      cancelAnimationFrame(animationId)
+      stop()
+      document.removeEventListener("visibilitychange", handleVisibility)
+      window.removeEventListener("blur", stop)
+      window.removeEventListener("focus", start)
       container.removeEventListener("mousemove", handleMouseMove)
       container.removeEventListener("mouseleave", handleMouseLeave)
       ro.disconnect()
