@@ -188,9 +188,9 @@ docker run --rm --network insertscout_locatdna_internal \
 
 The `deploy` job in `.github/workflows/ci.yml` runs after the Docker images are
 published on `spike/bun`. It resolves the `insertscout` webhook from Infisical
-at `/deploy` under the `INSERTSCOUT` key using the `ci-deploy` identity, then
-calls it with `?pull=true` so Portainer pulls the new `:spike-bun` images and
-redeploys the stack.
+at `/deploy` under the `INSERTSCOUT` key using the `backup` identity (the
+former `ci-deploy` identity was merged into it), then calls it with `?pull=true`
+so Portainer pulls the new `:spike-bun` images and redeploys the stack.
 
 The webhook is reachable from GitHub-hosted runners through the restricted
 `hooks.tha.haus` route. No GitHub Actions webhook secret is used.
