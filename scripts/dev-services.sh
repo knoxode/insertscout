@@ -84,13 +84,20 @@ start_postgres() {
       --no-locale --encoding=UTF8 >/dev/null
   fi
 
-  # Keep the cluster loopback-only and on the configured port.
+  # Keep the cluster loopback-only, on the configured port, in UTC. Replace
+  # the previous block so repeated starts do not grow postgresql.conf.
+  if grep -q "# InsertScout dev settings" "$PGDATA/postgresql.conf"; then
+    sed -i '/# InsertScout dev settings/,$d' "$PGDATA/postgresql.conf"
+  fi
+
   cat >>"$PGDATA/postgresql.conf" <<EOF
 
 # InsertScout dev settings
 listen_addresses = '$PG_DB_HOST'
 port = $PGPORT
 unix_socket_directories = '$PGSOCK'
+timezone = 'UTC'
+log_timezone = 'UTC'
 EOF
 
   echo "postgres: starting on $PG_DB_HOST:$PGPORT"
@@ -134,7 +141,7 @@ start_redis() {
   mkdir -p "$REDIS_DIR"
 
   echo "redis: starting on $REDIS_DB_HOST:$REDIS_PORT"
-  redis-server \
+  TZ=UTC redis-server \
     --bind "$REDIS_DB_HOST" \
     --port "$REDIS_PORT" \
     --dir "$REDIS_DIR" \
