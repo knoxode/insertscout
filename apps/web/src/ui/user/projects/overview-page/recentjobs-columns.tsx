@@ -2,12 +2,12 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { RecentJobRow } from "@insertscout/core/types";
-import { jobBadgeClass } from "@/lib/overview-helpers/helpers";
+import { statusPillClass } from "@/lib/presentation/status";
 
 import {
   formatDateTime,
   formatShortDate,
-  humanizeDuration,
+  formatDuration,
 } from "@/lib/timeHelpers/time-helpers";
 
 export const recentJobsColumns: ColumnDef<RecentJobRow>[] = [
@@ -38,7 +38,7 @@ export const recentJobsColumns: ColumnDef<RecentJobRow>[] = [
       const status = row.original.runStatus;
 
       return (
-        <span className={jobBadgeClass(status)}>
+        <span className={statusPillClass(status)}>
           {status ?? "No runs"}
         </span>
       );
@@ -88,7 +88,7 @@ export const recentJobsColumns: ColumnDef<RecentJobRow>[] = [
     header: "Duration",
     cell: ({ row }) => (
       <div className="text-neutral-100 font-medium">
-        {humanizeDuration(row.original.runDurationSeconds)}
+        {formatDuration(row.original.runDurationSeconds)}
       </div>
     ),
   },

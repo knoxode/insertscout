@@ -119,6 +119,8 @@ services:
       STORAGE_LOC: ${STORAGE_LAYER_LOC}
       WORKER_WEBHOOK_TOKEN: ${WORKER_WEBHOOK_TOKEN}
       RESEND_API_KEY: ${RESEND_API_KEY}
+      SERVICE_NAME: web
+      LOKI_URL: http://observability_loki:3100
 
     volumes:
       - type: bind
@@ -127,6 +129,7 @@ services:
     networks:
       - locatdna_internal
       - proxy
+      - observability
     depends_on:
       - db
       - redis
@@ -162,6 +165,8 @@ services:
       WORKER_CONCURRENCY: 1
       PIPELINE_THREADS: 2
       WORKER_WEBHOOK_TOKEN: ${WORKER_WEBHOOK_TOKEN}
+      SERVICE_NAME: worker
+      WORKER_ID: worker-1
 
     volumes:
       - type: bind
@@ -189,3 +194,7 @@ networks:
 
   proxy:
     external: true
+
+  observability:
+    external: true
+    name: observability_observability

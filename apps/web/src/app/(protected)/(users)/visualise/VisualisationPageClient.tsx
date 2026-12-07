@@ -5,11 +5,8 @@ import VisualisationWorkspace from "./VisualisationWorkspace";
 import type { CompletedProjectDTO } from "@insertscout/core/project/getCompletedProjectAggregate";
 
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+  PageHeaderCard,
+} from "@/components/ui/page-header";
 
 type Props = {
   projects: CompletedProjectDTO[];
@@ -48,35 +45,14 @@ export default function VisualisationPageClient({
 
   return (
     <div className="p-8 space-y-8 font-sans">
-      <Card className="overflow-hidden border-border/80 bg-card/60 backdrop-blur-[2px]">
-        <CardHeader className="flex flex-row items-start justify-between gap-6 border-border/60 px-6 py-5">
-          {/* Left */}
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              Visualisation
-            </p>
-
-            <CardTitle className="text-4xl font-semibold tracking-tight">
-              Explore Alignment Results
-            </CardTitle>
-
-            <CardDescription className="max-w-2xl text-lg">
-              Interactively explore genomic alignments and annotations for your selected project.
-            </CardDescription>
-          </div>
-
-          {/* Right */}
-          <div className="space-y-3 text-right">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              Active Assembly
-            </p>
-
-            <p className="text-3xl font-semibold uppercase">
-              {activeAssembly ?? "None selected"}
-            </p>
-          </div>
-        </CardHeader>
-      </Card>
+      <PageHeaderCard
+        eyebrow="Visualisation"
+        title="Explore Alignment Results"
+        description="Interactively explore genomic alignments and annotations for your selected project."
+        metaLabel="Active Assembly"
+        metaValue={activeAssembly ?? "None selected"}
+        metaClassName="uppercase"
+      />
 
       <VisualisationWorkspace
         projects={projects}

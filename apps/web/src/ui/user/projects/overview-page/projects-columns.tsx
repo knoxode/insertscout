@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import type { ProjectSummary } from "@insertscout/core/types";
-import { jobBadgeClass } from "@/lib/overview-helpers/helpers";
+import { statusPillClass } from "@/lib/presentation/status";
 import { formatShortDate } from "@/lib/timeHelpers/time-helpers";
 import { ConfirmDeleteButton } from "../../delete-button";
 
@@ -42,7 +42,7 @@ export const projectColumns: ColumnDef<ProjectSummary>[] = [
       const status = row.original.latestJobStatus;
 
       return (
-        <span className={jobBadgeClass(status)}>
+        <span className={statusPillClass(status)}>
           {status ?? "—"}
         </span>
       );

@@ -3,7 +3,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { GenomeAssembly as TdnaAssembly } from "@insertscout/db/types";
 import { Badge } from "@/components/ui/badge";
-
+import { NameVersionCell, MutedCell } from "@/components/data-table/cells";
+import { formatDate } from "@/lib/timeHelpers/time-helpers";
+import { provenanceClass } from "@/lib/presentation/status";
 
 export const tdnaColumns: ColumnDef<TdnaAssembly>[] = [
   {
@@ -11,20 +13,9 @@ export const tdnaColumns: ColumnDef<TdnaAssembly>[] = [
     accessorKey: "name",
     cell: ({ row }) => {
       const g = row.original;
-
-      return (
-        <div className="flex flex-col">
-          <span className="font-medium text-white">
-            {g.name}
-          </span>
-          <span className="text-xs text-neutral-500">
-            v{g.version}
-          </span>
-        </div>
-      );
+      return <NameVersionCell name={g.name} version={g.version} />;
     },
   },
-
   {
     header: "Species",
     accessorKey: "species",
@@ -35,47 +26,26 @@ export const tdnaColumns: ColumnDef<TdnaAssembly>[] = [
         <span className="text-neutral-500 italic">—</span>
       ),
   },
-
   {
     header: "Scope",
     accessorKey: "scope",
     cell: ({ row }) => (
       <Badge
-        variant={
-          row.original.scope === "GLOBAL"
-            ? "default"
-            : "secondary"
-        }
+        variant={row.original.scope === "GLOBAL" ? "default" : "secondary"}
       >
         {row.original.scope}
       </Badge>
     ),
   },
-
   {
     header: "Provenance",
     accessorKey: "provenance",
-    cell: ({ row }) => {
-      const p = row.original.provenance;
-
-      return (
-        <span
-          className={`
-            text-xs font-medium uppercase tracking-wide
-            ${p === "SYSTEM"
-              ? "text-indigo-400"
-              : p === "USER"
-                ? "text-emerald-400"
-                : "text-amber-400"
-            }
-          `}
-        >
-          {p}
-        </span>
-      );
-    },
+    cell: ({ row }) => (
+      <span className={provenanceClass(row.original.provenance)}>
+        {row.original.provenance}
+      </span>
+    ),
   },
-
   {
     header: "Locked",
     accessorKey: "isLocked",
@@ -84,17 +54,9 @@ export const tdnaColumns: ColumnDef<TdnaAssembly>[] = [
         <span title="Locked construct">🔒</span>
       ) : null,
   },
-
   {
     header: "Created",
     accessorKey: "createdAt",
-    cell: ({ row }) => {
-      const date = new Date(row.original.createdAt);
-      return (
-        <span className="text-sm text-neutral-400">
-          {date.toLocaleDateString()}
-        </span>
-      );
-    },
+    cell: ({ row }) => <MutedCell>{formatDate(row.original.createdAt)}</MutedCell>,
   },
 ];

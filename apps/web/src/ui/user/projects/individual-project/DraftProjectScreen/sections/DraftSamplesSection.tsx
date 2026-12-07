@@ -5,7 +5,12 @@ import { DataTable } from "@/components/ui/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
 import { ConfirmDeleteButton } from "@/ui/user/delete-button";
 import { Badge } from "@/components/ui/badge";
-import getHumanReadableFileSize from "@/lib/filesizehelpers";
+import { formatBytes } from "@insertscout/core/format/bytes";
+import { formatDateTime } from "@/lib/timeHelpers/time-helpers";
+import {
+  statusBadgeVariant,
+  statusLabel,
+} from "@/lib/presentation/status";
 
 type Sample = {
   id: string;
@@ -22,16 +27,11 @@ type Props = {
 };
 
 function StatusBadge({ status }: { status: string }) {
-  const variant =
-    status === "READY"
-      ? "default"
-      : status === "UPLOADING"
-        ? "secondary"
-        : status === "FAILED"
-          ? "destructive"
-          : "outline";
-
-  return <Badge variant={variant}>{status}</Badge>;
+  return (
+    <Badge variant={statusBadgeVariant(status)}>
+      {statusLabel(status)}
+    </Badge>
+  );
 }
 
 export default function DraftSamplesSection({
@@ -54,15 +54,12 @@ export default function DraftSamplesSection({
     {
       accessorKey: "fileSizeBytes",
       header: "Size",
-      cell: ({ row }) => `${getHumanReadableFileSize(row.original.fileSizeBytes, 2)} MB`
+      cell: ({ row }) => formatBytes(row.original.fileSizeBytes)
     },
     {
       accessorKey: "createdAt",
       header: "Uploaded",
-      cell: ({ row }) =>
-        new Date(
-          row.original.createdAt
-        ).toLocaleString(),
+      cell: ({ row }) => formatDateTime(row.original.createdAt),
     },
 
     {
@@ -79,7 +76,7 @@ export default function DraftSamplesSection({
                 <>
                   This will permanently delete{" "}
                   <span className="text-neutral-100 font-medium">
-                    {sample.id}
+                    {sample.originalFilename}
                   </span>
                   . This action cannot be undone.
                 </>

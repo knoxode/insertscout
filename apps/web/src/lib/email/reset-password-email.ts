@@ -1,5 +1,6 @@
 import { EmailTemplate } from "@/lib/email/template";
 import { sendEmail } from "@/lib/email/send";
+import { firstName as firstNameOf } from "@insertscout/core/format/person";
 
 type SendPasswordResetEmailArgs = {
   to: string;
@@ -16,7 +17,7 @@ export async function sendPasswordResetEmail({
     to,
     subject: "Password Reset Request",
     react: EmailTemplate({
-      firstName: firstName?.trim()?.split(/\s+/)[0] ?? "there",
+      firstName: firstNameOf(firstName),
       message: "Click the button below to reset your password.",
       ctaHref: url,
       ctaLabel: "Reset Password",

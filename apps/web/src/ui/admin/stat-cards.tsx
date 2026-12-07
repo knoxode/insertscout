@@ -4,6 +4,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { StatCard } from "@/components/ui/stat-card";
 
 type Counts = {
   users: number;
@@ -37,18 +38,7 @@ export function StatCards({ counts, jobsByStatus, runsByStatus }: Props) {
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {cards.map((card) => (
-          <Card key={card.label} size="sm">
-            <CardHeader>
-              <CardTitle className="text-xs uppercase tracking-widest text-neutral-500">
-                {card.label}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-semibold">
-                {card.value.toLocaleString()}
-              </p>
-            </CardContent>
-          </Card>
+          <StatCard key={card.label} label={card.label} value={card.value} />
         ))}
       </div>
 

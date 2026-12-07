@@ -3,6 +3,10 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/DataTable";
 import { Badge } from "@/components/ui/badge";
+import {
+  roleBadgeVariant,
+  roleLabel,
+} from "@/lib/presentation/status";
 import { formatDateTime } from "@/lib/timeHelpers/time-helpers";
 import type { AdminUserRow } from "@insertscout/db/queries/admin";
 
@@ -32,17 +36,8 @@ const columns: ColumnDef<AdminUserRow>[] = [
       return (
         <div className="flex flex-wrap gap-1">
           {roles.map((role) => (
-            <Badge
-              key={role}
-              variant={
-                role === "admin"
-                  ? "default"
-                  : role === "developer"
-                    ? "secondary"
-                    : "outline"
-              }
-            >
-              {role}
+            <Badge key={role} variant={roleBadgeVariant(role)}>
+              {roleLabel(role)}
             </Badge>
           ))}
         </div>

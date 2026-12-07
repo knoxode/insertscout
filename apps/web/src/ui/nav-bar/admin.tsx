@@ -12,6 +12,7 @@ import {
   QueueListIcon,
   UsersIcon,
   BookOpenIcon,
+  DocumentTextIcon,
 } from "@heroicons/react/24/outline";
 
 const sections = [
@@ -21,6 +22,7 @@ const sections = [
       { name: "Dashboard", href: "/admin/dashboard", icon: HomeModernIcon },
       { name: "Users", href: "/admin/users", icon: UsersIcon },
       { name: "Job Runs", href: "/admin/runs", icon: QueueListIcon },
+      { name: "Logs", href: "/admin/logs", icon: DocumentTextIcon },
       {
         name: "Send Email Test",
         href: "/admin/send-email-test",

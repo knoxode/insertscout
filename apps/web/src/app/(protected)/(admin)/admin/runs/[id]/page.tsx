@@ -15,10 +15,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { jobBadgeClass } from "@/lib/overview-helpers/helpers";
+import { statusPillClass } from "@/lib/presentation/status";
+import { formatBytes } from "@insertscout/core/format/bytes";
 import {
+  durationSecondsBetween,
   formatDateTime,
-  humanizeDuration,
+  formatDuration,
 } from "@/lib/timeHelpers/time-helpers";
 import { storageProvider } from "@insertscout/storage";
 import type { InsertionLocus } from "@insertscout/core/analysis/insertion";
@@ -94,12 +96,10 @@ export default async function AdminRunDetailPage({
       ? await loadDetection(run.artifacts)
       : { insertions: [], detection: null };
 
-  const durationSeconds = run.finishedAt
-    ? Math.max(
-        0,
-        Math.round((run.finishedAt.getTime() - run.startedAt.getTime()) / 1000),
-      )
-    : null;
+  const durationSeconds = durationSecondsBetween(
+    run.startedAt,
+    run.finishedAt,
+  );
 
   return (
     <div className="space-y-6 p-8">
@@ -122,10 +122,18 @@ export default async function AdminRunDetailPage({
 
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
-          <span className={jobBadgeClass(run.status)}>{run.status}</span>
+          <span className={statusPillClass(run.status)}>
+            {run.status}
+          </span>
           <p className="text-xs uppercase tracking-widest text-neutral-500">
             Run {run.id}
           </p>
+          <Link
+            href={`/admin/logs?q=${encodeURIComponent(run.jobId)}&range=7d`}
+            className="rounded-md border border-neutral-700 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-500 hover:text-white"
+          >
+            View logs
+          </Link>
           {run.status === "COMPLETED" ? (
             <Link
               href={`/admin/runs/${run.id}/visualise`}
@@ -166,7 +174,7 @@ export default async function AdminRunDetailPage({
             <Row label="Worker" value={run.workerId} mono />
             <Row label="Started" value={formatDateTime(run.startedAt)} />
             <Row label="Finished" value={formatDateTime(run.finishedAt)} />
-            <Row label="Duration" value={humanizeDuration(durationSeconds)} />
+            <Row label="Duration" value={formatDuration(durationSeconds)} />
             <Row label="Heartbeat" value={formatDateTime(run.heartbeatAt)} />
             <Row
               label="Exit code"
@@ -331,9 +339,7 @@ export default async function AdminRunDetailPage({
                         {artifact.path}
                       </td>
                       <td className="py-2 pr-4">
-                        {artifact.sizeBytes == null
-                          ? "—"
-                          : `${artifact.sizeBytes} B`}
+                        {formatBytes(artifact.sizeBytes)}
                       </td>
                       <td className="py-2">
                         {formatDateTime(artifact.createdAt)}

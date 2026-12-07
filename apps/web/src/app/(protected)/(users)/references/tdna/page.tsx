@@ -2,14 +2,7 @@ import { redirect } from "next/navigation";
 import { tdnaColumns } from "./columns";
 import { DataTable } from "@/components/ui/DataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
-
-import { Table, TableHead } from "@/components/table";
+import { PageHeaderCard } from "@/components/ui/page-header";
 
 export default async function ReferenceGenomesPage(props: {
   searchParams: Promise<{
@@ -44,34 +37,13 @@ export default async function ReferenceGenomesPage(props: {
 
   return (
     <div className="p-8 space-y-8 font-sans">
-      <Card className="overflow-hidden border-border/80 bg-card/60 backdrop-blur-[2px]">
-        <CardHeader className="flex flex-row items-start justify-between gap-6 border-border/60 px-6 py-5">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">
-                Reference Library
-              </p>
-              <CardTitle className="text-4xl font-semibold tracking-tight">
-                T-DNA Constructs
-              </CardTitle>
-            </div>
-
-            <CardDescription className="max-w-2xl text-lg">
-              Manage reference T-DNA constructs used for insertion mapping and
-              alignment workflows.
-            </CardDescription>
-          </div>
-
-          <div className="space-y-3 text-right">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              Total Constructs
-            </p>
-            <p className="text-3xl font-semibold">
-              {availableAssemblies}
-            </p>
-          </div>
-        </CardHeader>
-      </Card>
+      <PageHeaderCard
+        eyebrow="Reference Library"
+        title="T-DNA Constructs"
+        description="Manage reference T-DNA constructs used for insertion mapping and alignment workflows."
+        metaLabel="Total Constructs"
+        metaValue={availableAssemblies}
+      />
       <DataTable
         title="Available Constructs"
         columns={tdnaColumns}

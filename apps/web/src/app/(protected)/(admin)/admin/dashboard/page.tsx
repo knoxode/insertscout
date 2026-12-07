@@ -6,6 +6,7 @@ import { getSystemHealth } from "@/lib/admin/health";
 import { AdminRunsTable } from "@/ui/admin/admin-runs-table";
 import { HealthCards } from "@/ui/admin/health-cards";
 import { StatCards } from "@/ui/admin/stat-cards";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -18,17 +19,11 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-8 p-8">
-      <header className="space-y-2">
-        <p className="text-xs uppercase tracking-widest text-neutral-500">
-          Admin
-        </p>
-        <h1 className="text-4xl font-semibold tracking-tight">
-          System overview
-        </h1>
-        <p className="max-w-3xl text-neutral-400">
-          Dependency health, platform counts, and recent runs across all users.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Admin"
+        title="System overview"
+        description="Dependency health, platform counts, and recent runs across all users."
+      />
 
       <HealthCards health={health} />
 
