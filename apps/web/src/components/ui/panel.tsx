@@ -101,6 +101,7 @@ export function PanelHeader({
 const CARD_TONES = {
   default: "bg-card/40",
   subtle: "bg-card/30",
+  header: "bg-card/60",
   raised: "bg-card/70",
 } as const;
 

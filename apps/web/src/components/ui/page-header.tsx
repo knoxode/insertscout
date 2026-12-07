@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import {
-  Card,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Eyebrow } from "@/components/ui/panel";
+import { Eyebrow, PageCard } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
 type PageHeaderProps = {
@@ -67,12 +66,7 @@ export function PageHeaderCard({
   className,
 }: PageHeaderProps) {
   return (
-    <Card
-      className={cn(
-        "overflow-hidden border-border/80 bg-card/60 backdrop-blur-[2px]",
-        className,
-      )}
-    >
+    <PageCard tone="header" className={className}>
       <CardHeader className="flex flex-row items-start justify-between gap-6 border-border/60 px-6 py-5">
         <div className="space-y-2">
           {eyebrow ? (
@@ -101,6 +95,6 @@ export function PageHeaderCard({
           </div>
         ) : null}
       </CardHeader>
-    </Card>
+    </PageCard>
   );
 }
