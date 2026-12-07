@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin/auth";
 import { PageHeader } from "@/components/ui/page-header";
+import { Alert } from "@/components/ui/panel";
 import {
   normalizeQuery,
   queryLogs,
@@ -38,9 +39,12 @@ export default async function AdminLogsPage(props: {
       <LogFilters query={query} />
 
       {result.notice ? (
-        <div className="rounded-lg border border-amber-800 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+        <Alert
+          variant="warning"
+          className="border-amber-800 bg-amber-950/30 px-4 py-3 text-amber-200"
+        >
           {result.notice}
-        </div>
+        </Alert>
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">

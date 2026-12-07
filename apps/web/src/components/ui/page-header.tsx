@@ -5,6 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Eyebrow } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
 type PageHeaderProps = {
@@ -32,11 +33,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <header className={cn("space-y-2", className)}>
-      {eyebrow ? (
-        <p className="text-xs uppercase tracking-widest text-neutral-500">
-          {eyebrow}
-        </p>
-      ) : null}
+      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
@@ -83,9 +80,7 @@ export function PageHeaderCard({
       <CardHeader className="flex flex-row items-start justify-between gap-6 border-border/60 px-6 py-5">
         <div className="space-y-2">
           {eyebrow ? (
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              {eyebrow}
-            </p>
+            <Eyebrow className="text-muted-foreground">{eyebrow}</Eyebrow>
           ) : null}
           <CardTitle className="text-4xl font-semibold tracking-tight">
             {title}

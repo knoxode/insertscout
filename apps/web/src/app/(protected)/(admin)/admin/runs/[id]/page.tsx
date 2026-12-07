@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Alert } from "@/components/ui/panel";
 import {
   getAdminJobRunDetail,
   getCombinedReferenceForRun,
@@ -111,13 +112,16 @@ export default async function AdminRunDetailPage({
       </Link>
 
       {query.retried ? (
-        <div className="rounded-lg border border-emerald-800 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-300">
+        <Alert
+          variant="success"
+          className="border-emerald-800 bg-emerald-950/40 px-4 py-3 text-emerald-300"
+        >
           Retry enqueued for {query.retried} run(s). The worker will pick it up
           shortly.{" "}
           <Link href="/admin/runs" className="underline">
             Back to all runs
           </Link>
-        </div>
+        </Alert>
       ) : null}
 
       <header className="space-y-2">

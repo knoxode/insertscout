@@ -57,6 +57,21 @@ const PANEL_HEADER_TEXT: Record<
   },
 };
 
+export function Eyebrow({
+  className,
+  ...props
+}: React.ComponentProps<"p">) {
+  return (
+    <p
+      className={cn(
+        "text-xs uppercase tracking-widest text-neutral-500",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 type PanelHeaderProps = {
   title: React.ReactNode;
   description?: React.ReactNode;

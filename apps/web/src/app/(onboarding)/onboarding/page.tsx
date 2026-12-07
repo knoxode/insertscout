@@ -3,6 +3,7 @@
 import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/panel";
 import { ExternalLink } from "lucide-react";
 import {
   Carousel,
@@ -104,10 +105,10 @@ function OnboardingSlides() {
         </div>
 
         {reviewMode ? (
-          <div className="mb-6 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
+          <Alert variant="info" className="mb-6 rounded-xl px-4 py-3">
             Review mode — you are viewing the onboarding slides again. Your
             onboarding status will not change.
-          </div>
+          </Alert>
         ) : null}
 
         <Carousel className="w-full" setApi={setApi}>
