@@ -53,6 +53,11 @@ export default async function RootLayout({
         <NavBar
           userType={isAdmin(user) ? "admin" : "user"}
           canReviewOnboarding={isDeveloper(user)}
+          user={{
+            name: user.name,
+            email: user.email,
+            image: user.image,
+          }}
         />
 
         <main
