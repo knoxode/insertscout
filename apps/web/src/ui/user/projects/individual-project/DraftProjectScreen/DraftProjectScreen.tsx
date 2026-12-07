@@ -1,6 +1,8 @@
 import DraftSamplesSection from "./sections/DraftSamplesSection";
 import DraftReferenceSection from "./sections/DraftReferenceSection";
 import DraftStartSection from "./sections/DraftStartSection";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { cn } from "@/lib/utils";
 import { formatDate, formatDateTime } from "@/lib/timeHelpers/time-helpers";
 
 import type { DraftProjectDTO } from "@insertscout/core/project/getDraftProjectAggregate";
@@ -121,14 +123,14 @@ export default function DraftProjectScreen({ data, user }: Props) {
 
 function DraftBanner() {
   return (
-    <div className="rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-5">
+    <Panel variant="warning" className="p-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="font-semibold text-yellow-400">Draft Project</div>
         <div className="text-sm text-neutral-400">
           Complete the setup steps below to start analysis.
         </div>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -145,20 +147,16 @@ function SetupChecklist({ steps }: { steps: ProgressStep[] }) {
   const completed = steps.filter((step) => step.done).length;
 
   return (
-    <section className="rounded-xl border border-neutral-800 bg-neutral-900/40 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-neutral-200">
-            Project Setup
-          </h2>
-          <p className="text-xs text-neutral-400">
-            {completed} of {steps.length} complete
-          </p>
-        </div>
-        <span className="rounded-full border border-neutral-700 px-2 py-1 text-xs text-neutral-400">
-          Draft
-        </span>
-      </div>
+    <Panel className="p-5">
+      <PanelHeader
+        title="Project Setup"
+        description={`${completed} of ${steps.length} complete`}
+        action={
+          <span className="rounded-full border border-neutral-700 px-2 py-1 text-xs text-neutral-400">
+            Draft
+          </span>
+        }
+      />
 
       <ol className="mt-4 space-y-3">
         {steps.map((step, index) => (
@@ -186,13 +184,13 @@ function SetupChecklist({ steps }: { steps: ProgressStep[] }) {
           </li>
         ))}
       </ol>
-    </section>
+    </Panel>
   );
 }
 
 function NextActionCard({ step }: { step: ProgressStep | undefined }) {
   return (
-    <section className="rounded-xl border border-orange-500/30 bg-orange-500/10 p-5">
+    <Panel variant="accent" className="p-5">
       <p className="text-xs font-semibold uppercase tracking-wide text-orange-300">
         Next action
       </p>
@@ -225,7 +223,7 @@ function NextActionCard({ step }: { step: ProgressStep | undefined }) {
           </a>
         </>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -250,10 +248,8 @@ function ProjectSnapshot({
   ];
 
   return (
-    <section className="rounded-xl border border-neutral-800 bg-neutral-900/40 p-5">
-      <h2 className="text-sm font-semibold text-neutral-200">
-        Project snapshot
-      </h2>
+    <Panel className="p-5">
+      <PanelHeader title="Project snapshot" />
       <dl className="mt-4 space-y-2 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="flex items-center justify-between gap-4">
@@ -277,7 +273,7 @@ function ProjectSnapshot({
           <p className="mt-1 text-sm text-neutral-500">No samples yet</p>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -315,26 +311,25 @@ function StepCard({
   }[status];
 
   return (
-    <section
+    <Panel
       id={id}
-      className={`scroll-mt-6 rounded-xl border bg-neutral-900/40 p-6 space-y-5 ${
-        active
-          ? "border-orange-500/40 shadow-[0_0_0_1px_rgba(249,115,22,0.15)]"
-          : "border-neutral-800"
-      }`}
+      className={cn(
+        "scroll-mt-6 p-6 space-y-5",
+        active && "border-orange-500/40 shadow-[0_0_0_1px_rgba(249,115,22,0.15)]",
+      )}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <p className="text-sm text-neutral-400 mt-1">{description}</p>
-        </div>
-
-        <span className={`text-sm font-medium ${statusColor}`}>
-          {statusLabel}
-        </span>
-      </div>
+      <PanelHeader
+        size="lg"
+        title={title}
+        description={description}
+        action={
+          <span className={`text-sm font-medium ${statusColor}`}>
+            {statusLabel}
+          </span>
+        }
+      />
 
       {children}
-    </section>
+    </Panel>
   );
 }
