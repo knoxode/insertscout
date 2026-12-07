@@ -16,6 +16,21 @@ Work is tracked in the **insertscout** project:
   sign-off before merge or deploy.
 - The cross-repo board is <https://github.com/users/knoxode/projects/1>.
 
+## Visual review gate
+
+Changes that affect layout, styling, navigation or user-visible content need a
+human visual check before merge.
+
+1. Add the `needs-visual-review` label and leave the PR open.
+2. Start the preview with `./scripts/dev-preview.sh`, then post the URL,
+   credentials and the routes/screens to check in the PR.
+3. Wait for an explicit comment from the developer: approve, request changes,
+   or deny.
+4. On approval, add `visual-approved`. On requested changes, add
+   `visual-changes-requested` and iterate.
+5. Do not merge on green CI alone. `needs-approval` still applies to production
+   changes.
+
 ## Production is gated
 
 `main` is the deploy branch. A merge to `main` publishes `:main` images and
