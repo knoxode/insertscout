@@ -211,7 +211,7 @@ export function ConstellationBackground({
       <div
         className="pointer-events-none absolute inset-0 opacity-40"
         style={{
-          background:
+          backgroundImage:
             "radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 60%)",
         }}
       />
@@ -220,7 +220,7 @@ export function ConstellationBackground({
       <div
         className="pointer-events-none absolute inset-0"
         style={{
-          background:
+          backgroundImage:
             "radial-gradient(ellipse at center, transparent 0%, transparent 50%, rgba(10,10,10,0.8) 100%)",
         }}
       />
