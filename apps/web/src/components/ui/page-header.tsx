@@ -43,11 +43,7 @@ export function PageHeader({
         </div>
         {metaValue !== undefined ? (
           <div className="space-y-1 text-right">
-            {metaLabel ? (
-              <p className="text-xs uppercase tracking-widest text-neutral-500">
-                {metaLabel}
-              </p>
-            ) : null}
+            {metaLabel ? <Eyebrow>{metaLabel}</Eyebrow> : null}
             <p className={cn("text-3xl font-semibold", metaClassName)}>
               {metaValue}
             </p>

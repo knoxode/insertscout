@@ -6,6 +6,7 @@ import type { CompletedProjectDTO } from '@insertscout/core/project/getCompleted
 import type { Config } from '@/ui/user/projects/visualise/types';
 import { buildJBrowseConfig } from '@/lib/services/buildJBrowseConfig';
 import JBrowseCard from '@/ui/user/projects/visualise/JbrowseCard';
+import { eyebrowClass } from '@/components/ui/panel';
 
 type Props = {
   projects?: CompletedProjectDTO[];
@@ -129,7 +130,7 @@ export default function VisualisationWorkspace({
         <div className="flex gap-6">
           {/* Project Select */}
           <div className="flex flex-col gap-2">
-            <label className="text-xs uppercase tracking-widest text-neutral-500">
+            <label className={eyebrowClass}>
               Project
             </label>
 
@@ -160,7 +161,7 @@ export default function VisualisationWorkspace({
 
           {/* Sample Select */}
           <div className="flex flex-col gap-2">
-            <label className="text-xs uppercase tracking-widest text-neutral-500">
+            <label className={eyebrowClass}>
               Sample
             </label>
 

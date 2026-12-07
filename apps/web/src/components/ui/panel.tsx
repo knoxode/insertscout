@@ -57,19 +57,15 @@ const PANEL_HEADER_TEXT: Record<
   },
 };
 
+/** Shared uppercase label styling for elements that cannot use `Eyebrow`. */
+export const eyebrowClass =
+  "text-xs uppercase tracking-widest text-neutral-500";
+
 export function Eyebrow({
   className,
   ...props
 }: React.ComponentProps<"p">) {
-  return (
-    <p
-      className={cn(
-        "text-xs uppercase tracking-widest text-neutral-500",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <p className={cn(eyebrowClass, className)} {...props} />;
 }
 
 type PanelHeaderProps = {

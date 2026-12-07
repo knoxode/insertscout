@@ -1,4 +1,4 @@
-import { Panel } from "@/components/ui/panel";
+import { Panel, eyebrowClass } from "@/components/ui/panel";
 import type { LogEntry } from "@/lib/logs";
 import { logLevelClass } from "@/lib/presentation/status";
 import { formatDateTime } from "@/lib/timeHelpers/time-helpers";
@@ -15,7 +15,7 @@ export function LogTable({ entries }: { entries: LogEntry[] }) {
   return (
     <Panel className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase tracking-widest text-neutral-500">
+        <thead className={eyebrowClass}>
           <tr>
             <th className="px-4 py-3">Time</th>
             <th className="px-4 py-3">Level</th>
