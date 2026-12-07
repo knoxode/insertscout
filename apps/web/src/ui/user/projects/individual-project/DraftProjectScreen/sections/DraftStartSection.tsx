@@ -18,9 +18,8 @@ async function startAnalysisAction(formData: FormData) {
 
 export default function DraftStartSection({ projectId, readiness }: Props) {
   return (
-    <section className="card space-y-6">
-      <h2 className="card-header">Start Analysis</h2>
-      <p className="text-base">
+    <section className="space-y-6">
+      <p className="text-sm text-neutral-400">
         Press the button below to add your samples to our processing queue.
       </p>
 
@@ -30,8 +29,8 @@ export default function DraftStartSection({ projectId, readiness }: Props) {
             Project cannot run
           </p>
           <ul className="list-disc pl-5 space-y-1 text-sm text-red-300">
-            {readiness.blockingReasons.map((reason, i) => (
-              <li key={i}>{reason}</li>
+            {readiness.blockingReasons.map((reason) => (
+              <li key={reason}>{reason}</li>
             ))}
           </ul>
         </div>
@@ -41,8 +40,8 @@ export default function DraftStartSection({ projectId, readiness }: Props) {
         <div className="border w-fit border-amber-600/30 bg-amber-950/40 rounded-lg p-4">
           <p className="text-sm font-medium text-amber-400 mb-2">Warnings</p>
           <ul className="list-disc pl-5 space-y-1 text-sm text-amber-300">
-            {readiness.warnings.map((warning, i) => (
-              <li key={i}>{warning}</li>
+            {readiness.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
             ))}
           </ul>
         </div>
@@ -63,7 +62,6 @@ export default function DraftStartSection({ projectId, readiness }: Props) {
             px-4 py-2 rounded-md
             bg-indigo-600 hover:bg-indigo-500
             disabled:opacity-50 disabled:cursor-not-allowed
-            card-header
             transition-colors
           "
         >
