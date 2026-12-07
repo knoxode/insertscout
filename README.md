@@ -188,7 +188,7 @@ docker run --rm --network insertscout_locatdna_internal \
 
 The `deploy` job in `.github/workflows/ci.yml` runs after the Docker images are
 published on `main`. It resolves the `insertscout` webhook from Infisical
-at `/deploy` under the `INSERTSCOUT` key using the `ci-deploy` identity, then
+at `/deploy` under the `INSERTSCOUT` key using the `backup` identity (the former `ci-deploy` identity was merged into it), then
 calls it with `?pull=true` so Portainer pulls the new `:main` images and
 redeploys the stack.
 
