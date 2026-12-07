@@ -29,13 +29,33 @@ export function DetectionRationale({
       index < all.length - 1 ? `${sentence}.` : sentence,
   );
 
+  const hasHigh = summary.highConfidenceCassetteCount > 0;
+  const hasLow = summary.lowConfidenceCassetteCount > 0;
+  const confidence = hasHigh
+    ? hasLow
+      ? `${summary.highConfidenceCassetteCount} high · ${summary.lowConfidenceCassetteCount} low`
+      : "High confidence"
+    : null;
+  const confidenceClass = hasHigh
+    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+    : "border-amber-500/40 bg-amber-500/10 text-amber-300";
+
   return (
     <div className="max-w-xl space-y-2 whitespace-normal break-words">
-      <span
-        className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${VERDICT_STYLES[summary.verdict]}`}
-      >
-        {summary.headline}
-      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span
+          className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${VERDICT_STYLES[summary.verdict]}`}
+        >
+          {summary.headline}
+        </span>
+        {confidence ? (
+          <span
+            className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${confidenceClass}`}
+          >
+            {confidence}
+          </span>
+        ) : null}
+      </div>
 
       <details className="group">
         <summary className="cursor-pointer text-xs text-blue-300 hover:underline">
