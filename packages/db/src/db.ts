@@ -8,6 +8,38 @@ export type Db = NodePgDatabase<AppSchema>;
 
 let dbInstance: Db | undefined;
 
+const LOCAL_DB_HOSTS = new Set([
+  "localhost",
+  "127.0.0.1",
+  "::1",
+  "db",
+  "postgres",
+]);
+
+/**
+ * Development must never point at production. The deploy images run with
+ * NODE_ENV=production, so this guard only applies to local tooling.
+ */
+function assertLocalDevelopmentDatabase(connectionString: string): void {
+  if (process.env.NODE_ENV === "production") return;
+  if (process.env.ALLOW_REMOTE_DEV_DB === "1") return;
+
+  let host: string;
+  try {
+    host = new URL(connectionString).hostname;
+  } catch {
+    return;
+  }
+
+  if (LOCAL_DB_HOSTS.has(host) || host.endsWith(".local")) return;
+
+  throw new Error(
+    `Refusing to connect to remote database "${host}" outside production. ` +
+      "Start local services with ./scripts/dev-services.sh, or set " +
+      "ALLOW_REMOTE_DEV_DB=1 for a throwaway remote database.",
+  );
+}
+
 function createDb(): Db {
   // build-time escape hatch
   if (process.env.SKIP_DB_INIT === "1") {
@@ -18,6 +50,8 @@ function createDb(): Db {
   if (!connectionString) {
     throw new Error("DATABASE_URL is not defined");
   }
+
+  assertLocalDevelopmentDatabase(connectionString);
 
   const pool = new Pool({ connectionString });
 

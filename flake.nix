@@ -104,6 +104,8 @@
             bun
             biome
             openssl
+            postgresql_17
+            redis
             samtools
             bamtools
             htslib
@@ -111,6 +113,12 @@
             genometools
             gff3sort
           ];
+
+          shellHook = ''
+            echo "InsertScout dev shell"
+            echo "  Local services: ./scripts/dev-services.sh start"
+            echo "  Bootstrap:      ./scripts/bootstrap-dev.sh"
+          '';
         };
       }
     );
