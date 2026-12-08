@@ -94,3 +94,79 @@ export async function PATCH(req: Request) {
     );
   }
 }
+
+export async function DELETE(req: Request) {
+  const requestId = getRequestId(req.headers);
+
+  const [{ getAuth }, { deleteAccount }] = await Promise.all([
+    import("@/lib/authentication/auth"),
+    import("@insertscout/core/account/deleteAccount"),
+  ]);
+
+  const auth = getAuth();
+  const session = await auth.api.getSession({ headers: req.headers });
+
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const log = requestLogger(requestId, {
+    route: "account.delete",
+    userId: session.user.id,
+  });
+
+  let password: unknown;
+
+  try {
+    const body = (await req.json()) as { password?: unknown };
+    password = body.password;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  if (typeof password !== "string" || password.length === 0) {
+    return NextResponse.json(
+      { error: "Your password is required" },
+      { status: 400 }
+    );
+  }
+
+  try {
+    await auth.api.signInEmail({
+      body: {
+        email: session.user.email,
+        password,
+      },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Incorrect password" },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const result = await deleteAccount(session.user.id);
+
+    log.info(
+      {
+        event: "account.delete.success",
+        filesRemoved: result.filesRemoved,
+        filesFailed: result.filesFailed,
+      },
+      "Account deleted"
+    );
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    log.error(
+      { event: "account.delete.failure", err: serializeError(error) },
+      "Account deletion failed"
+    );
+
+    return NextResponse.json(
+      { error: "Failed to delete account" },
+      { status: 500 }
+    );
+  }
+}

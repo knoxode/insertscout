@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Panel } from "@/components/ui/panel";
 import { authClient } from "@/lib/authentication/auth-client";
+import { DeleteAccountCard } from "./DeleteAccountCard";
 
 type Props = {
   user: {
@@ -275,7 +276,8 @@ export function AccountSettings({ user }: Props) {
   const emailNotificationsOn = emailPreference === "in";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-3">
       <div className="space-y-4 lg:col-span-2">
         <SectionCard
           icon={<UserCircleIcon className="size-4" />}
@@ -481,6 +483,9 @@ export function AccountSettings({ user }: Props) {
           </div>
         </SectionCard>
       </div>
+      </div>
+
+      <DeleteAccountCard email={user.email} />
     </div>
   );
 }
