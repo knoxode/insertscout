@@ -3,6 +3,9 @@
 Shared shell and control primitives live in
 `apps/web/src/components/ui/panel.tsx`.
 
+For the full inventory, bypasses and the #93 file plan, see
+[the UI foundation audit](ui-foundation-audit.md).
+
 | Primitive | Use |
 |---|---|
 | `Panel` | Neutral/warning/danger/success/accent surfaces |
