@@ -16,6 +16,17 @@ Work is tracked in the **insertscout** project:
   sign-off before merge or deploy.
 - The cross-repo board is <https://github.com/users/knoxode/projects/1>.
 
+## Work order
+
+Pick work from the board in this order:
+
+1. **Priority** first: P0 → P1 → P2.
+2. **Effort** second, smallest first: S → M → L.
+3. An explicit request from the working developer overrides this order.
+
+One branch and one PR per coherent change set; do not split work solely
+because it is small.
+
 ## Visual review gate
 
 Changes that affect layout, styling, navigation or user-visible content need a
