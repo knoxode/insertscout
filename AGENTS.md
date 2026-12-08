@@ -7,6 +7,7 @@ This file is for agents and human contributors working in the repository.
 
 - Install: `bun install`
 - Full stack: `bun run dev`; focused: `bun run dev:web` or `bun run dev:worker`
+- UI only: `bun run dev:ui` (Next only, no worker)
 - Lint/format/typecheck: `bun run lint`, `bun run format`, `bun run typecheck`
 - Unit tests: `bun run test`; one file: `bun test tests/unit/<file>.test.ts`
 - Integration tests: `bun run test:integration`
@@ -125,6 +126,11 @@ Do not start overlapping work until the deploy is clear.
    from this checkout against local services, never production.
 3. Verify pages, migrations and tests locally before proposing a production
    change. Logs are in `.dev/web.log` and `.dev/worker.log`.
+
+For a pure UI check (layout, styling, components; no uploads, jobs, Redis or
+BullMQ), start only Postgres if the route reads data:
+`./scripts/dev-services.sh start postgres`, then `bun run dev:ui`. Do not start
+the worker or the full stack for visual-only work.
 
 Services are **Nix-native Postgres and Redis** started by
 `scripts/dev-services.sh`; state lives in `.dev/`. Docker is a fallback only:

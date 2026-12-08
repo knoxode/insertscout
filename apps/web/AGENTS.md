@@ -14,3 +14,5 @@ Next.js 16 App Router UI, auth and HTTP API.
   handlers, and keep fetches in the page/server layer.
 - Changes to layout, styling, navigation or visible content need the
   `visual-check` skill and the visual review gate in the root `AGENTS.md`.
+- For a pure UI check, use `bun run dev:ui`; do not start the worker, Redis or
+  the full stack. Start Postgres only if the route reads data.
