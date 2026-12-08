@@ -221,6 +221,23 @@ describe("normalizeQuery", () => {
     expect(query.levels).toEqual([]);
   });
 
+  it("keeps a valid custom time window", () => {
+    const query = normalizeQuery({
+      from: "1767225600000",
+      to: "1767312000000",
+    });
+
+    expect(query.from).toBe(1767225600000);
+    expect(query.to).toBe(1767312000000);
+  });
+
+  it("drops an inverted or oversized custom window", () => {
+    expect(normalizeQuery({ from: "2000", to: "1000" }).from).toBeUndefined();
+    expect(
+      normalizeQuery({ from: "0", to: String(32 * 24 * 60 * 60 * 1000) }).from,
+    ).toBeUndefined();
+  });
+
   it("rejects unknown values and clamps the limit", () => {
     const query = normalizeQuery({
       service: "bogus",

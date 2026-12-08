@@ -19,6 +19,18 @@ const fieldClass =
 
 const SEARCH_DEBOUNCE_MS = 350;
 
+function toLocalInput(ms?: number): string {
+  if (!ms) return "";
+  const date = new Date(ms);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function fromLocalInput(value: string): number | undefined {
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : undefined;
+}
+
 /**
  * Checkbox dropdown for repeatable filters. The menu stays open while you
  * tick values, so a combination is one action rather than N navigations.
@@ -138,7 +150,11 @@ export function LogFilters({ query }: { query: LogQuery }) {
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
-  const [range, setRange] = useState(query.range);
+  const isCustomRange = query.from != null && query.to != null;
+  const [range, setRange] = useState(isCustomRange ? "custom" : query.range);
+  const [showCustom, setShowCustom] = useState(isCustomRange);
+  const [fromInput, setFromInput] = useState(toLocalInput(query.from));
+  const [toInput, setToInput] = useState(toLocalInput(query.to));
   const [text, setText] = useState(query.text);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -146,8 +162,10 @@ export function LogFilters({ query }: { query: LogQuery }) {
   // Keep the range and search controls in sync with the server-rendered query
   // without overwriting a choice while its navigation is still in flight.
   useEffect(() => {
-    if (!isPending) setRange(query.range);
-  }, [query.range, isPending]);
+    if (!isPending) {
+      setRange(query.from != null && query.to != null ? "custom" : query.range);
+    }
+  }, [query.range, query.from, query.to, isPending]);
 
   useEffect(() => {
     if (!isPending && document.activeElement !== searchRef.current) {
@@ -235,8 +253,20 @@ export function LogFilters({ query }: { query: LogQuery }) {
           name="range"
           value={range}
           onChange={(event) => {
-            setRange(event.target.value);
-            setParam("range", event.target.value);
+            const value = event.target.value;
+            setRange(value);
+
+            if (value === "custom") {
+              setShowCustom(true);
+              return;
+            }
+
+            setShowCustom(false);
+            const next = new URLSearchParams(searchParams.toString());
+            next.delete("from");
+            next.delete("to");
+            next.set("range", value);
+            navigate(next);
           }}
           className={fieldClass}
         >
@@ -245,8 +275,67 @@ export function LogFilters({ query }: { query: LogQuery }) {
               Last {value}
             </option>
           ))}
+          <option value="custom">Custom…</option>
         </select>
       </label>
+
+      {showCustom ? (
+        <div className="flex w-full flex-wrap items-end gap-2 border-t border-neutral-800 pt-3">
+          <label className="flex flex-col gap-1 text-xs text-neutral-400">
+            From
+            <input
+              type="datetime-local"
+              value={fromInput}
+              onChange={(event) => setFromInput(event.target.value)}
+              className={fieldClass}
+            />
+          </label>
+
+          <label className="flex flex-col gap-1 text-xs text-neutral-400">
+            To
+            <input
+              type="datetime-local"
+              value={toInput}
+              onChange={(event) => setToInput(event.target.value)}
+              className={fieldClass}
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={() => {
+              const from = fromLocalInput(fromInput);
+              const to = fromLocalInput(toInput);
+
+              if (from == null || to == null || from >= to) return;
+
+              const next = new URLSearchParams(searchParams.toString());
+              next.delete("range");
+              next.set("from", String(from));
+              next.set("to", String(to));
+              navigate(next);
+            }}
+            className="rounded-md border border-neutral-600 px-3 py-2 text-sm text-neutral-200 hover:border-neutral-400 hover:text-white"
+          >
+            Apply range
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowCustom(false);
+              setRange(query.range);
+              const next = new URLSearchParams(searchParams.toString());
+              next.delete("from");
+              next.delete("to");
+              navigate(next);
+            }}
+            className="rounded-md px-3 py-2 text-sm text-neutral-400 hover:text-white"
+          >
+            Clear
+          </button>
+        </div>
+      ) : null}
 
       <label className="flex min-w-[16rem] flex-1 flex-col gap-1 text-xs text-neutral-400">
         Search

@@ -1,5 +1,5 @@
 import {
-  rangeMs,
+  timeWindow,
   type LogQuery,
   type LogResult,
 } from "./types";
@@ -37,8 +37,9 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
 
   const stack = process.env.LOKI_STACK ?? "insertscout";
   const logql = buildLogQL(query, stack);
-  const end = BigInt(Date.now()) * 1_000_000n;
-  const start = end - BigInt(rangeMs(query.range)) * 1_000_000n;
+  const window = timeWindow(query);
+  const end = BigInt(window.end) * 1_000_000n;
+  const start = BigInt(window.start) * 1_000_000n;
 
   // Level filtering happens locally, so fetch a margin when one is selected
   // to avoid returning fewer entries than requested.

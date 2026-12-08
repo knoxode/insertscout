@@ -16,8 +16,11 @@ export type LogQuery = {
   /** Empty means "all levels". */
   levels: string[];
   text: string;
-  /** `1h`, `6h`, `24h` or `7d`. */
+  /** `1h`, `6h`, `24h` or `7d`. Ignored when `from` is set. */
   range: string;
+  /** Epoch ms. Set by a custom range or a "context around this line" link. */
+  from?: number;
+  to?: number;
   limit: number;
 };
 
@@ -61,6 +64,30 @@ export function rangeMs(range: string): number {
   return RANGE_MS[range as LogRange] ?? RANGE_MS["1h"];
 }
 
+/** Resolves the query's time window in epoch ms. */
+export function timeWindow(query: LogQuery): { start: number; end: number } {
+  const now = Date.now();
+  const end = query.to ?? now;
+  const start = query.from ?? end - rangeMs(query.range);
+
+  return { start, end };
+}
+
+/** Serialises a query into the `/admin/logs` search params. */
+export function queryToSearchParams(query: LogQuery): URLSearchParams {
+  const params = new URLSearchParams();
+
+  for (const service of query.services) params.append("service", service);
+  for (const level of query.levels) params.append("level", level);
+  if (query.range !== "1h") params.set("range", query.range);
+  if (query.from != null) params.set("from", String(query.from));
+  if (query.to != null) params.set("to", String(query.to));
+  if (query.text) params.set("q", query.text);
+  if (query.limit !== 200) params.set("limit", String(query.limit));
+
+  return params;
+}
+
 /** Reads a repeatable/comma-separated filter parameter into a list. */
 function listParam(
   params: Record<string, string | string[] | undefined>,
@@ -84,6 +111,8 @@ export function normalizeQuery(
   };
 
   const range = one("range") ?? "1h";
+  const from = toEpoch(one("from"));
+  const to = toEpoch(one("to"));
   const text = one("q") ?? "";
   const limitRaw = Number(one("limit") ?? 200);
 
@@ -95,13 +124,25 @@ export function normalizeQuery(
     (LOG_LEVELS as readonly string[]).includes(value),
   );
 
+  // A custom window must be sane and bounded; otherwise fall back to the
+  // preset range.
+  const windowValid =
+    from != null && to != null && from < to && to - from <= 31 * 24 * 60 * 60 * 1000;
+
   return {
     services,
     levels,
     range: (LOG_RANGES as readonly string[]).includes(range) ? range : "1h",
+    ...(windowValid ? { from, to } : {}),
     text: text.slice(0, 200),
     limit: Number.isFinite(limitRaw)
       ? Math.min(500, Math.max(1, Math.floor(limitRaw)))
       : 200,
   };
+}
+
+function toEpoch(value?: string): number | undefined {
+  if (!value) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
