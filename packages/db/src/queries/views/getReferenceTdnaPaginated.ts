@@ -1,6 +1,6 @@
 import { db } from "../../db";
 import { genomeAssemblies } from "../../schema";
-import { eq, or, and, count, ilike } from "drizzle-orm";
+import { eq, or, and, count, ilike, isNull } from "drizzle-orm";
 
 type PaginationOptions = {
   page?: number;
@@ -20,6 +20,7 @@ export async function getTdnaAssemblies(
 
   const baseVisibility = and(
     eq(genomeAssemblies.kind, "TDNA"),
+    isNull(genomeAssemblies.deletedAt),
     or(
       eq(genomeAssemblies.ownerUserId, userId),
       eq(genomeAssemblies.scope, "GLOBAL")

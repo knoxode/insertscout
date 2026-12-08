@@ -1,15 +1,18 @@
 import { db } from "@insertscout/db";
 import { genomeAnnotations } from "@insertscout/db/schema";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, or, isNull } from "drizzle-orm";
 
 export async function getReferenceAnnotations(userId: string) {
   return db
     .select()
     .from(genomeAnnotations)
     .where(
-      or(
-        eq(genomeAnnotations.ownerUserId, userId),
-        eq(genomeAnnotations.scope, "GLOBAL")
+      and(
+        isNull(genomeAnnotations.deletedAt),
+        or(
+          eq(genomeAnnotations.ownerUserId, userId),
+          eq(genomeAnnotations.scope, "GLOBAL")
+        )
       )
     );
 }

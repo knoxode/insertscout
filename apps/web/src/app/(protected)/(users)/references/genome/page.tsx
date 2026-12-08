@@ -1,5 +1,4 @@
-import { genomeColumns } from "./columns";
-import { DataTable } from "@/components/ui/DataTable";
+import { ReferenceDataTable } from "@/ui/references/ReferenceDataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
 import { redirect } from "next/navigation";
 import { PageHeaderCard } from "@/components/ui/page-header";
@@ -49,9 +48,10 @@ export default async function ReferenceGenomesPage(props: {
         metaValue={availableGenomes}
       />
 
-      <DataTable
+      <ReferenceDataTable
+        kind="genome"
+        userId={user.id}
         title="Available Assemblies"
-        columns={genomeColumns}
         data={rows}
       />
 

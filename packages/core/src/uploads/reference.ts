@@ -68,7 +68,7 @@ export async function uploadReference(
       throw new Error(`[CORE - uploadReference]: Storage Layer failed after successful database row was inserted. referenceUpload ID: ${insertRowDBCall.id}, fileName: ${validatedFile.originalName}`)
     }
 
-    const postStorageDBCall = updateAfterReferenceUploadStoreDB({
+    await updateAfterReferenceUploadStoreDB({
       id: insertRowDBCall.id,
       storedPath: storageAttemptResult.storedPath
     });

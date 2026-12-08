@@ -1,6 +1,6 @@
 import { db } from "../../db";
 import { combinedFastaCache, genomeAssemblies } from "../../schema";
-import { eq, and, or } from "drizzle-orm";
+import { eq, and, or, isNull } from "drizzle-orm";
 import type { StorageAPICombinedReferenceLookup } from "./types";
 
 export async function findGenomeAssemblyById(id: string) {
@@ -176,8 +176,8 @@ export async function findSimpleReferenceUserValidated(
 ) {
   const [result] = await db.select().from(genomeAssemblies).where(
     and(
-
       eq(genomeAssemblies.id, genomeAssemblyId),
+      isNull(genomeAssemblies.deletedAt),
       or(
         eq(genomeAssemblies.ownerUserId, userId),
         eq(genomeAssemblies.scope, "GLOBAL")
