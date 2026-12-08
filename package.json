@@ -22,6 +22,7 @@
     "dev:web": "./scripts/dev.sh web",
     "dev:worker": "./scripts/dev.sh worker",
     "dev:both": "./scripts/dev.sh both",
+    "dev:ui": "./scripts/check-dev-env.sh && bun --env-file=.env run --filter @insertscout/web dev",
     "dev:web:only": "./scripts/check-dev-env.sh && bun --env-file=.env run --filter @insertscout/web dev",
     "dev:worker:only": "./scripts/check-dev-env.sh && bun --env-file=.env run --filter @insertscout/worker dev",
     "dev:services": "./scripts/dev-services.sh start",
