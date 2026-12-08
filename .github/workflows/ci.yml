@@ -136,27 +136,14 @@ jobs:
   # ------------------------------------------------------------------
   # Builds (only after validation passes)
   # ------------------------------------------------------------------
-
-  build:
-    name: Build / Application
-    needs: quality
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-bun-cached
-      - name: Cache Next.js build output
-        uses: actions/cache@v6
-        with:
-          path: apps/web/.next/cache
-          key: ${{ runner.os }}-next-${{ hashFiles('apps/web/**', 'packages/**', 'bun.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-next-
-      - name: Build application
-        run: bun run build
+  #
+  # There is no separate "build the app" job: the Docker build below already
+  # runs the full workspace + Next.js build, so a standalone build doubled the
+  # compile work (and its cache) on every run.
 
   docker:
     name: Build / Docker (${{ matrix.name }})
-    needs: build
+    needs: quality
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -169,12 +156,20 @@ jobs:
           - name: web
             dockerfile: ./apps/web/Dockerfile
             target: runner
+            cache_scope: web
+            write_cache: true
           - name: worker
             dockerfile: ./apps/worker/Dockerfile
             target: runner
+            cache_scope: worker
+            write_cache: true
           - name: migrate
             dockerfile: ./apps/web/Dockerfile
             target: migrate
+            # Same Dockerfile as the web image: share its cache so the
+            # dependency and build stages are never compiled twice.
+            cache_scope: web
+            write_cache: false
     steps:
       - uses: actions/checkout@v7
 
@@ -187,8 +182,11 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      # Always log in: the registry cache below lives in ghcr.io. Fork pull
+      # requests get a read-only token, which is enough to restore the cache
+      # but never writes it. A failed login only costs the cache, not the job.
       - name: Log into registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -219,8 +217,12 @@ jobs:
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          # Registry cache instead of the 10 GB Actions cache quota: the
+          # Docker layer cache alone was pushing this repo over the limit,
+          # which evicted entries and forced full rebuilds. Only `main`
+          # refreshes it; pull requests restore it read-only.
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}
+          cache-to: ${{ matrix.write_cache && github.event_name == 'push' && github.ref == 'refs/heads/main' && format('type=registry,ref=ghcr.io/{0}-buildcache:{1},mode=max,ignore-error=true', github.repository, matrix.cache_scope) || '' }}
           build-args: |
             SKIP_DB_INIT=1
 

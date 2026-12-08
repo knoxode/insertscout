@@ -14,12 +14,12 @@
     "@insertscout/queue": "workspace:*",
     "@insertscout/storage": "workspace:*",
     "bullmq": "5.71.0",
-    "dotenv": "^17.3.1",
+    "dotenv": "^17.4.2",
     "ioredis": "5.10.1",
     "pino": "^10.4.0"
   },
   "devDependencies": {
-    "@types/node": "^25.2.3",
+    "@types/node": "^25.9.12",
     "pino-pretty": "^13.2.0",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3"

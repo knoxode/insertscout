@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),
+  // The repo has its own AGENTS.md at the root; don't let `next dev` write a
+  // generated one into apps/web.
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
   transpilePackages: [
     "@insertscout/core",
     "@insertscout/db",
