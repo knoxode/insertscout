@@ -130,23 +130,26 @@ export function roleLabel(role?: string | null): string {
   }
 }
 
-/** Pill colours for log levels (pino levels, lowercase). */
+/** Outline chip used for log levels (pino levels, lowercase). */
+const LEVEL_CHIP_BASE =
+  "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider";
+
 export function logLevelClass(level?: string | null): string {
   switch ((level ?? "").toLowerCase()) {
     case "fatal":
     case "error":
-      return `${PILL_BASE} bg-red-900 text-red-300`;
+      return `${LEVEL_CHIP_BASE} border-red-800/80 bg-red-950/40 text-red-300`;
     case "warn":
-      return `${PILL_BASE} bg-yellow-900 text-yellow-200`;
+      return `${LEVEL_CHIP_BASE} border-amber-700/70 bg-amber-950/30 text-amber-200`;
     case "info":
-      return `${PILL_BASE} bg-sky-900 text-sky-200`;
+      return `${LEVEL_CHIP_BASE} border-sky-800/70 bg-sky-950/30 text-sky-300`;
     case "debug":
     case "trace":
-      return `${PILL_BASE} bg-neutral-800 text-neutral-400`;
+      return `${LEVEL_CHIP_BASE} border-neutral-700/80 bg-neutral-900/60 text-neutral-400`;
     case "raw":
       // Plain-text line with no level of its own (native Postgres/Redis).
-      return `${PILL_BASE} border border-neutral-700 bg-transparent text-neutral-400`;
+      return `${LEVEL_CHIP_BASE} border-dashed border-neutral-700 bg-transparent text-neutral-400`;
     default:
-      return `${PILL_BASE} bg-neutral-800 text-neutral-300`;
+      return `${LEVEL_CHIP_BASE} border-neutral-700/80 bg-neutral-900/60 text-neutral-300`;
   }
 }

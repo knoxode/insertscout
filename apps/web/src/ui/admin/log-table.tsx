@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { LogAutoRefresh } from "@/ui/admin/log-auto-refresh";
 
 const chipBase =
-  "inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wider transition-colors";
+  "inline-flex items-center rounded-md border border-neutral-700/80 bg-neutral-900/60 px-2 py-0.5 text-xs font-medium uppercase tracking-wider text-neutral-300 transition-colors";
 
 /** Adds or removes a value from a filter list. */
 export function toggleFilterValue(values: string[], value: string): string[] {
@@ -117,6 +117,7 @@ export function LogTable({
                           levelActive && "ring-1 ring-white/60",
                         )}
                       >
+                        <span className="size-1.5 rounded-full bg-current" />
                         {entry.level}
                       </Link>
                     </td>
@@ -136,8 +137,8 @@ export function LogTable({
                         }
                         className={cn(
                           chipBase,
-                          "bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-                          serviceActive && "bg-neutral-700 text-white",
+                          "hover:border-neutral-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                          serviceActive && "border-neutral-400 bg-neutral-800 text-white",
                         )}
                       >
                         {entry.service}
@@ -145,7 +146,7 @@ export function LogTable({
                     </td>
 
                     <td className="px-3 py-2 text-neutral-200">
-                      <p className="whitespace-pre-wrap text-[15px] leading-relaxed break-words">
+                      <p className="whitespace-pre-wrap text-base leading-relaxed break-words">
                         {entry.message || (
                           <span className="text-neutral-500">—</span>
                         )}
