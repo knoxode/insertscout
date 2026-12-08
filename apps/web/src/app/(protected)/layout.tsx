@@ -49,7 +49,7 @@ export default async function RootLayout({
         </div>
       </div>
 
-      <div className="relative z-10 flex h-screen">
+      <div className="relative z-10 flex h-dvh flex-col md:flex-row">
         <NavBar
           userType={isAdmin(user) ? "admin" : "user"}
           canReviewOnboarding={isDeveloper(user)}
@@ -62,7 +62,7 @@ export default async function RootLayout({
 
         <main
           className="
-            flex flex-1 flex-col
+            flex min-h-0 min-w-0 flex-1 flex-col
             overflow-y-auto
             overscroll-none
             bg-transparent

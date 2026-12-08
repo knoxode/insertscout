@@ -112,7 +112,7 @@ export function DataTable<TData>({
   return (
     <PageCard tone="subtle" className="font-sans bg-card/30!">
       {showHeader && (
-        <CardHeader className="flex items-start justify-between gap-4 border-b px-6 py-4">
+        <CardHeader className="flex flex-col gap-4 border-b px-6 py-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-1">
             {title && <CardTitle className="text-lg">{title}</CardTitle>}
             {subtitle && (
@@ -120,7 +120,7 @@ export function DataTable<TData>({
             )}
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-6">
             {/* search + page size */}
             <div className="flex items-center gap-3">
               {searchable && (
