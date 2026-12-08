@@ -7,8 +7,10 @@ import { isAdmin, isDeveloper } from "@/lib/authentication/roles";
 
 export default async function RootLayout({
   children,
+  modal,
 }: {
   children: React.ReactNode;
+  modal: React.ReactNode;
 }) {
   const [{ getAuth }, { getCurrentUserCore }] = await Promise.all([
     import("@/lib/authentication/auth"),
@@ -73,6 +75,9 @@ export default async function RootLayout({
           {children}
         </main>
       </div>
+
+      {/* Intercepted routes (for example /account-settings as an overlay). */}
+      {modal}
     </div>
   );
 }
