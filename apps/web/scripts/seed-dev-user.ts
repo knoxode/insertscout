@@ -35,3 +35,29 @@ console.log(`  Email:    ${email}`);
 console.log(`  Password: ${password}`);
 console.log(`  Role:     ${role}`);
 console.log(`  Roles:    ${roles.join(", ")}`);
+
+/*
+ * A plain user account without admin/developer roles. Account settings, the
+ * user dashboard and permission boundaries should be exercised as this user,
+ * not as the privileged developer account.
+ */
+const plainEmail = process.env.DEV_USER2_EMAIL ?? "user@insertscout.local";
+const plainPassword = process.env.DEV_USER2_PASSWORD ?? "dev-password";
+const plainName = process.env.DEV_USER2_NAME ?? "Test User";
+
+const plainPasswordHash = await hashPassword(plainPassword);
+
+const plainUser = await upsertCredentialUserDB({
+  email: plainEmail,
+  name: plainName,
+  passwordHash: plainPasswordHash,
+  emailVerified: true,
+  onboardingCompleted: true,
+  role: "user",
+  roles: ["user"],
+});
+
+console.log(`Seeded plain development user ${plainUser.email}`);
+console.log(`  Email:    ${plainEmail}`);
+console.log(`  Password: ${plainPassword}`);
+console.log(`  Roles:    user`);
