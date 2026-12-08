@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { LogAutoRefresh } from "@/ui/admin/log-auto-refresh";
 
 const chipBase =
-  "inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors";
+  "inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wider transition-colors";
 
 /** Adds or removes a value from a filter list. */
 export function toggleFilterValue(values: string[], value: string): string[] {
@@ -46,8 +46,8 @@ export function LogTable({
   query: LogQuery;
 }) {
   return (
-    <Panel className="overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-neutral-800/80 px-4 py-2">
+    <Panel className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-800/80 px-4 py-2">
         <p className="text-xs text-neutral-500">
           {entries.length} {entries.length === 1 ? "entry" : "entries"} · last{" "}
           {query.range}
@@ -60,9 +60,14 @@ export function LogTable({
           No log entries matched these filters.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full text-left text-sm">
-            <thead className={cn(eyebrowClass, "border-b border-neutral-800/80")}>
+            <thead
+              className={cn(
+                eyebrowClass,
+                "sticky top-0 z-10 border-b border-neutral-800/80 bg-neutral-950/95 backdrop-blur",
+              )}
+            >
               <tr>
                 <th className="w-[7rem] px-3 py-2">Time</th>
                 <th className="w-[5.5rem] px-3 py-2">Level</th>
@@ -88,7 +93,7 @@ export function LogTable({
                       >
                         {formatTime(entry.time)}
                       </time>
-                      <span className="text-[10px] text-neutral-500">
+                      <span className="text-[11px] text-neutral-500">
                         {formatShortDate(entry.time)}
                       </span>
                     </td>
@@ -140,14 +145,14 @@ export function LogTable({
                     </td>
 
                     <td className="px-3 py-2 text-neutral-200">
-                      <p className="whitespace-pre-wrap text-[13px] leading-snug break-words">
+                      <p className="whitespace-pre-wrap text-[15px] leading-relaxed break-words">
                         {entry.message || (
                           <span className="text-neutral-500">—</span>
                         )}
                       </p>
                       {Object.keys(entry.fields).length > 0 ? (
                         <details className="mt-1">
-                          <summary className="cursor-pointer text-[11px] text-neutral-500 hover:text-neutral-300">
+                          <summary className="cursor-pointer text-xs text-neutral-500 hover:text-neutral-300">
                             fields
                           </summary>
                           <pre className="mt-2 overflow-x-auto rounded bg-black/40 p-2 text-xs text-neutral-400">
