@@ -19,22 +19,26 @@ Wait for the Next.js ready line in `.dev/web.log` before browsing.
 
 ## Drive the page
 
-Use the `next-devtools` MCP `browser_eval` tool when it is available; it sets up
-the `agent-browser` CLI for this project. Otherwise use `agent-browser`:
+Use the `next-devtools` MCP `browser_eval` tool first; it reports whether the
+CLI is ready. On NixOS, `agent-browser`'s managed Chrome is a generic Linux
+binary and will not run. Use Nixpkgs Chromium and pass its path:
+
+```sh
+nix shell nixpkgs#agent-browser nixpkgs#chromium -c bash -lc '
+  agent-browser --executable-path "$(command -v chromium)" open http://localhost:3000/<route>
+  agent-browser snapshot -i
+  agent-browser click @e5
+  agent-browser fill @e7 "value"
+  agent-browser screenshot /tmp/opencode/<route>.png
+'
+```
+
+If a local `agent-browser` wrapper is installed (for example
+`~/.local/bin/agent-browser`), the plain commands work too:
 
 ```sh
 agent-browser open http://localhost:3000/<route>
 agent-browser snapshot -i
-agent-browser click @e5
-agent-browser fill @e7 'value'
-agent-browser screenshot /tmp/opencode/<route>.png
-```
-
-If `agent-browser` is not installed:
-
-```sh
-nix shell nixpkgs#agent-browser -c agent-browser install
-nix shell nixpkgs#agent-browser -c agent-browser open http://localhost:3000/
 ```
 
 ## Check

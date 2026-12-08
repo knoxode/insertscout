@@ -30,9 +30,19 @@ the app with `bun run dev:web` before using the tools.
 
 `agent-browser` is the preferred way to verify UI work: it returns compact
 accessibility snapshots and keeps the page out of the context until needed.
-Install it with `nix shell nixpkgs#agent-browser -c agent-browser install`, or
-use the `next-devtools` `browser_eval` gateway. The `visual-check` skill has the
-loop.
+Use the `next-devtools` `browser_eval` gateway, then run the CLI.
+
+On NixOS, do **not** run `agent-browser install`: it downloads a generic
+dynamically linked Chrome that NixOS cannot execute. Use Nixpkgs Chromium:
+
+```sh
+nix shell nixpkgs#agent-browser nixpkgs#chromium -c bash -lc '
+  agent-browser --executable-path "$(command -v chromium)" open http://localhost:3000/
+'
+```
+
+A local `~/.local/bin/agent-browser` wrapper can hide that detail. The
+`visual-check` skill has the full loop.
 
 ## Adding a server
 
