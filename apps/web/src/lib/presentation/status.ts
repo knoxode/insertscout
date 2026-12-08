@@ -153,3 +153,23 @@ export function logLevelClass(level?: string | null): string {
       return `${LEVEL_CHIP_BASE} border-neutral-700/80 bg-neutral-900/60 text-neutral-300`;
   }
 }
+
+/** Left accent bar for a log row, keyed by level. */
+export function logLevelAccent(level?: string | null): string {
+  switch ((level ?? "").toLowerCase()) {
+    case "fatal":
+    case "error":
+      return "border-l-red-600/80";
+    case "warn":
+      return "border-l-amber-500/80";
+    case "info":
+      return "border-l-sky-600/70";
+    case "debug":
+    case "trace":
+      return "border-l-neutral-600/70";
+    case "raw":
+      return "border-l-neutral-700/60 border-l-dashed";
+    default:
+      return "border-l-neutral-700/60";
+  }
+}

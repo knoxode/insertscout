@@ -34,8 +34,8 @@ export function CopyButton({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-6 w-6 items-center justify-center rounded text-neutral-500 opacity-0 transition-opacity hover:bg-neutral-800 hover:text-neutral-200 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white group-hover/row:opacity-100",
-        copied && "text-emerald-400 opacity-100",
+        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-neutral-600/70 bg-neutral-900/80 text-neutral-300 shadow-sm transition-colors hover:border-neutral-400 hover:bg-neutral-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+        copied && "border-emerald-600/70 text-emerald-300",
         className,
       )}
     >

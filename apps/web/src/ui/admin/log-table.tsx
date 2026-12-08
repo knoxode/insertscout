@@ -7,7 +7,7 @@ import {
   type LogEntry,
   type LogQuery,
 } from "@/lib/logs";
-import { logLevelClass } from "@/lib/presentation/status";
+import { logLevelAccent, logLevelClass } from "@/lib/presentation/status";
 import { formatDateTime, formatShortDate, formatTime } from "@/lib/timeHelpers/time-helpers";
 import { cn } from "@/lib/utils";
 import { LogAutoRefresh } from "@/ui/admin/log-auto-refresh";
@@ -95,7 +95,7 @@ export function LogTable({
   const exportParams = queryToSearchParams(query);
 
   return (
-    <Panel className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <Panel className="flex min-h-0 flex-1 flex-col overflow-hidden bg-neutral-950/90!">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800/80 px-4 py-2">
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-xs text-neutral-500">
@@ -159,7 +159,7 @@ export function LogTable({
             <thead
               className={cn(
                 eyebrowClass,
-                "sticky top-0 z-10 border-b border-neutral-800/80 bg-neutral-950/95 backdrop-blur",
+                "sticky top-0 z-10 border-b border-neutral-700 bg-neutral-900/95 text-neutral-400 backdrop-blur",
               )}
             >
               <tr>
@@ -178,7 +178,10 @@ export function LogTable({
                 return (
                   <tr
                     key={`${entry.id}-${count}`}
-                    className="group/row border-t border-neutral-800/60 align-top hover:bg-neutral-900/40"
+                    className={cn(
+                      "group/row border-t border-neutral-800 align-top border-l-2 even:bg-white/[0.02] hover:bg-neutral-900/70",
+                      logLevelAccent(entry.level),
+                    )}
                   >
                     <td className="whitespace-nowrap px-3 py-2.5 font-mono text-sm text-neutral-400">
                       <time
@@ -252,14 +255,14 @@ export function LogTable({
                       </Link>
                     </td>
 
-                    <td className="px-3 py-2.5 text-neutral-200">
+                    <td className="px-3 py-2.5 text-neutral-100">
                       <div className="flex items-start gap-2">
                         <div className="min-w-0 flex-1">
                           <p className="whitespace-pre-wrap text-base leading-relaxed break-words">
                             {count > 1 ? (
                               <span
                                 title={`${count} identical lines between ${formatDateTime(oldest)} and ${formatDateTime(newest)}`}
-                                className="mr-2 inline-flex items-center rounded-full border border-neutral-700 px-2 py-0.5 align-middle text-xs font-semibold text-neutral-400"
+                                className="mr-2 inline-flex items-center rounded-full border border-amber-700/70 bg-amber-950/40 px-2 py-0.5 align-middle text-xs font-semibold text-amber-200"
                               >
                                 ×{count}
                               </span>
@@ -271,8 +274,8 @@ export function LogTable({
 
                           {Object.keys(entry.fields).length > 0 ? (
                             <details className="group/fields mt-1.5">
-                              <summary className="inline-flex cursor-pointer select-none items-center gap-1 rounded border border-neutral-700/80 bg-neutral-900/60 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider text-neutral-400 hover:border-neutral-500 hover:text-neutral-200">
-                                <ChevronRightIcon className="h-3 w-3 transition-transform group-open/fields:rotate-90" />
+                              <summary className="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-md border border-neutral-600/80 bg-neutral-900/80 px-2.5 py-1 text-xs font-medium uppercase tracking-wider text-neutral-300 hover:border-neutral-400 hover:text-white">
+                                <ChevronRightIcon className="h-3.5 w-3.5 transition-transform group-open/fields:rotate-90" />
                                 Fields
                                 <span className="text-neutral-500">
                                   ({Object.keys(entry.fields).length})
@@ -280,14 +283,13 @@ export function LogTable({
                               </summary>
 
                               <div className="mt-2">
-                                <div className="mb-1 flex justify-end">
+                                <div className="mb-1.5 flex justify-end">
                                   <CopyButton
-                                    className="opacity-100"
                                     value={JSON.stringify(entry.fields, null, 2)}
                                     label="Copy fields as JSON"
                                   />
                                 </div>
-                                <pre className="overflow-x-auto rounded bg-black/40 p-2 text-xs text-neutral-400">
+                                <pre className="overflow-x-auto rounded-md border border-neutral-800 bg-black/50 p-3 text-[13px] leading-relaxed text-neutral-300">
                                   {JSON.stringify(entry.fields, null, 2)}
                                 </pre>
                               </div>
