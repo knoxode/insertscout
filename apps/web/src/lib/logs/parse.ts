@@ -19,12 +19,43 @@ const LEVEL_NAMES: Record<number, string> = {
   60: "fatal",
 };
 
+type Fallback = { time: string; service?: string };
+
+/**
+ * Parses any log line into a normalised entry.
+ *
+ * Postgres and Redis log plain text, while the app writes pino JSON. Routing
+ * every source through one dispatcher keeps the table consistent: the same
+ * line gets the same level, timestamp and message whether it came from a local
+ * file or from Loki.
+ */
+export function parseLogLine(line: string, fallback: Fallback): LogEntry {
+  const trimmed = line.trim();
+
+  if (trimmed.startsWith("{")) {
+    return parseJsonLine(trimmed, fallback);
+  }
+
+  const postgres = tryParsePostgresLine(trimmed, fallback.time);
+  if (postgres) return postgres;
+
+  const redis = tryParseRedisLine(trimmed, fallback.time);
+  if (redis) return redis;
+
+  // Unknown native format: keep the text, label it as raw rather than
+  // pretending it has a pino level.
+  return plainEntry(
+    trimmed,
+    normalizeService(fallback.service),
+    "raw",
+    fallback.time,
+  );
+}
+
 /**
  * Parses one pino JSON line (or plain text) into a normalised log entry.
  */
-export function parseJsonLine(  line: string,
-  fallback: { time: string; service?: string },
-): LogEntry {
+export function parseJsonLine(line: string, fallback: Fallback): LogEntry {
   let parsed: Record<string, unknown> = {};
 
   try {
@@ -84,8 +115,17 @@ function normalizeService(value?: string): string {
 const POSTGRES_LINE =
   /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}\.\d{3}) [^ ]+ \[\d+\] ([A-Z]+):\s*(.*)$/;
 
+/** `619063:M 07 Dec 2026 15:43:46.206 * message` */
 const REDIS_LINE =
-  /^\d+:[A-Z] (\d{2}) ([A-Z][a-z]{2}) (\d{4}) (\d{2}:\d{2}:\d{2}\.\d{3}) ([.\-*#]) (.*)$/;
+  /^(\d+):([A-Za-z/]+) (\d{2}) ([A-Z][a-z]{2}) (\d{4}) (\d{2}:\d{2}:\d{2}\.\d{3}) ([.\-*#]) (.*)$/;
+
+/**
+ * `6706:signal-handler (1796695914) Received SIGTERM...`
+ *
+ * Redis prints a handful of lines before its logging crate starts; they carry
+ * a pid and role but no timestamp.
+ */
+const REDIS_PREFIX_LINE = /^\d+:([A-Za-z/][\w/-]*)(?: \(\d+\))?\s+(.*)$/;
 
 const MONTHS: Record<string, string> = {
   Jan: "01",
@@ -103,15 +143,20 @@ const MONTHS: Record<string, string> = {
 };
 
 /** Parses a native Postgres server log line. */
-export function parsePostgresLine(
+export function parsePostgresLine(line: string, fallbackTime: string): LogEntry {
+  return (
+    tryParsePostgresLine(line, fallbackTime) ??
+    plainEntry(line, "db", "raw", fallbackTime)
+  );
+}
+
+function tryParsePostgresLine(
   line: string,
   fallbackTime: string,
-): LogEntry {
+): LogEntry | null {
   const match = POSTGRES_LINE.exec(line);
 
-  if (!match) {
-    return plainEntry(line, "db", "info", fallbackTime);
-  }
+  if (!match) return null;
 
   const [, date, time, pgLevel, message] = match;
 
@@ -120,31 +165,70 @@ export function parsePostgresLine(
     time: `${date}T${time}Z`,
     level: mapPostgresLevel(pgLevel),
     service: "db",
-    message: message ?? "",
+    message: message?.trim() ?? "",
     fields: {},
   };
 }
 
 /** Parses a native Redis server log line. */
 export function parseRedisLine(line: string, fallbackTime: string): LogEntry {
-  const match = REDIS_LINE.exec(line);
+  return (
+    tryParseRedisLine(line, fallbackTime) ??
+    plainEntry(line, "redis", "raw", fallbackTime)
+  );
+}
 
-  if (!match) {
-    return plainEntry(line, "redis", "info", fallbackTime);
+function tryParseRedisLine(line: string, fallbackTime: string): LogEntry | null {
+  const standard = REDIS_LINE.exec(line);
+
+  if (standard) {
+    const [, , , day, month, year, time, levelChar, message] = standard;
+    const monthNumber = MONTHS[month ?? ""] ?? "01";
+
+    return {
+      id: `${fallbackTime}-${hash(line)}`,
+      time: `${year}-${monthNumber}-${day}T${time}Z`,
+      level: mapRedisLevel(levelChar),
+      service: "redis",
+      message: (message ?? "").trim(),
+      fields: {},
+    };
   }
 
-  const [, day, month, year, time, levelChar, message] = match;
-  const monthNumber = MONTHS[month ?? ""] ?? "01";
+  // Early boot lines (pid:role, no timestamp). Redis only emits these on
+  // stdout before the logger is up, and Docker captures them verbatim.
+  const prefixed = REDIS_PREFIX_LINE.exec(line);
 
-  return {
-    id: `${fallbackTime}-${hash(line)}`,
-    time: `${year}-${monthNumber}-${day}T${time}Z`,
-    level: mapRedisLevel(levelChar),
-    service: "redis",
-    message: message ?? "",
-    fields: {},
-  };
+  if (prefixed) {
+    const [, role, message] = prefixed;
+
+    if (!REDIS_ROLES.has((role ?? "").toLowerCase())) return null;
+
+    return {
+      id: `${fallbackTime}-${hash(line)}`,
+      time: fallbackTime,
+      level: "info",
+      service: "redis",
+      message: (message ?? "").trim(),
+      fields: { role },
+    };
+  }
+
+  return null;
 }
+
+const REDIS_ROLES = new Set([
+  "m",
+  "c",
+  "s",
+  "r",
+  "l",
+  "w",
+  "signal-handler",
+  "sentinel",
+  "cluster",
+  "child",
+]);
 
 function plainEntry(
   line: string,

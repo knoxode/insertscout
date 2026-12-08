@@ -3,7 +3,7 @@ import {
   type LogQuery,
   type LogResult,
 } from "./types";
-import { parseJsonLine } from "./parse";
+import { parseLogLine } from "./parse";
 
 type LokiStream = {
   stream?: Record<string, string>;
@@ -17,9 +17,13 @@ type LokiResponse = {
 };
 
 /**
- * Queries the homelab Loki instance. The web container joins the observability
- * overlay in production, so no authentication is needed (Loki runs with
- * `auth_enabled: false`).
+ * Queries the configured Loki instance (any deployment exposing the
+ * `/loki/api/v1` API). The web container joins the observability network in
+ * the homelab deploy, but nothing here depends on that network.
+ *
+ * Levels are filtered after parsing, not in LogQL, so Postgres/Redis plain
+ * text lines are filtered the same way as pino JSON. That keeps the page
+ * self-contained: no log-shipper parsing pipeline is required.
  */
 export async function queryLoki(query: LogQuery): Promise<LogResult> {
   const baseUrl = process.env.LOKI_URL;
@@ -36,11 +40,18 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
   const end = BigInt(Date.now()) * 1_000_000n;
   const start = end - BigInt(rangeMs(query.range)) * 1_000_000n;
 
+  // Level filtering happens locally, so fetch a margin when one is selected
+  // to avoid returning fewer entries than requested.
+  const fetchLimit =
+    query.level === "all"
+      ? query.limit
+      : Math.min(2000, Math.max(query.limit, query.limit * 5));
+
   const url = new URL("/loki/api/v1/query_range", baseUrl);
   url.searchParams.set("query", logql);
   url.searchParams.set("start", start.toString());
   url.searchParams.set("end", end.toString());
-  url.searchParams.set("limit", String(query.limit));
+  url.searchParams.set("limit", String(fetchLimit));
   url.searchParams.set("direction", "backward");
 
   let response: Response;
@@ -79,7 +90,7 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
   const entries = (payload.data?.result ?? [])
     .flatMap((stream) =>
       (stream.values ?? []).map(([timestamp, line]) =>
-        parseJsonLine(line, {
+        parseLogLine(line, {
           time: timestampToIso(timestamp),
           ...(stream.stream?.service
             ? { service: stream.stream.service }
@@ -87,6 +98,7 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
         }),
       ),
     )
+    .filter((entry) => query.level === "all" || entry.level === query.level)
     .sort((a, b) => b.time.localeCompare(a.time))
     .slice(0, query.limit);
 
@@ -95,17 +107,13 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
 
 export function buildLogQL(query: LogQuery, stack = "insertscout"): string {
   const selector = buildSelector(stack, query.service);
-  const filters: string[] = ["| json"];
-
-  if (query.level !== "all") {
-    filters.push(`| level="${escapeLogQL(query.level)}"`);
-  }
+  const filters: string[] = [];
 
   if (query.text.trim()) {
     filters.push(`|= "${escapeLogQL(query.text.trim())}"`);
   }
 
-  return `${selector} ${filters.join(" ")}`;
+  return [selector, ...filters].join(" ");
 }
 
 function buildSelector(stack: string, service: string): string {

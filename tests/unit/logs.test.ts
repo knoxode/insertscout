@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   parseJsonLine,
+  parseLogLine,
   parsePostgresLine,
   parseRedisLine,
 } from "../../apps/web/src/lib/logs/parse";
@@ -53,6 +54,55 @@ describe("parseJsonLine", () => {
     });
 
     expect(entry.service).toBe("worker");
+  });
+});
+
+describe("parseLogLine", () => {
+  const time = "2026-12-07T00:00:00.000Z";
+
+  it("dispatches JSON, Postgres and Redis lines from any source", () => {
+    const json = parseLogLine(
+      JSON.stringify({ level: 50, msg: "boom", service: "web" }),
+      { time },
+    );
+    const db = parseLogLine(
+      "2026-12-07 15:43:46.009 GMT [619034] LOG:  database system is ready",
+      { time, service: "insertscout_db" },
+    );
+    const redis = parseLogLine(
+      "619063:M 07 Dec 2026 15:43:46.206 * Ready to accept connections tcp",
+      { time, service: "insertscout_redis" },
+    );
+
+    expect(json.level).toBe("error");
+    expect(db.level).toBe("info");
+    expect(db.service).toBe("db");
+    expect(redis.service).toBe("redis");
+    expect(redis.message).toBe("Ready to accept connections tcp");
+  });
+
+  it("handles Redis boot lines with a word role and no timestamp", () => {
+    const entry = parseLogLine(
+      "6706:signal-handler (1796695914) Received SIGTERM scheduling shutdown...",
+      { time, service: "insertscout_redis" },
+    );
+
+    expect(entry.service).toBe("redis");
+    expect(entry.level).toBe("info");
+    expect(entry.time).toBe(time);
+    expect(entry.message).toContain("Received SIGTERM");
+    expect(entry.message).not.toContain("signal-handler");
+  });
+
+  it("labels unrecognised native lines as raw instead of unknown", () => {
+    const entry = parseLogLine("some bare native line", {
+      time,
+      service: "insertscout_db",
+    });
+
+    expect(entry.level).toBe("raw");
+    expect(entry.service).toBe("db");
+    expect(entry.message).toBe("some bare native line");
   });
 });
 
@@ -112,29 +162,27 @@ describe("buildLogQL", () => {
   };
 
   it("selects the whole stack by default", () => {
-    expect(buildLogQL(base)).toBe('{stack="insertscout"} | json');
+    expect(buildLogQL(base)).toBe('{stack="insertscout"}');
   });
 
-  it("selects a single service and level", () => {
+  it("keeps level filtering out of LogQL so every source works", () => {
     expect(
       buildLogQL({ ...base, service: "worker", level: "error" }),
-    ).toBe(
-      '{stack="insertscout", service="insertscout_worker"} | json | level="error"',
-    );
+    ).toBe('{stack="insertscout", service="insertscout_worker"}');
   });
 
   it("selects database and redis services", () => {
     expect(buildLogQL({ ...base, service: "db" })).toBe(
-      '{stack="insertscout", service="insertscout_db"} | json',
+      '{stack="insertscout", service="insertscout_db"}',
     );
     expect(buildLogQL({ ...base, service: "redis" })).toBe(
-      '{stack="insertscout", service="insertscout_redis"} | json',
+      '{stack="insertscout", service="insertscout_redis"}',
     );
   });
 
   it("escapes quotes and newlines in search text", () => {
     expect(buildLogQL({ ...base, text: 'a"b\nc' })).toBe(
-      '{stack="insertscout"} | json |= "a\\"b c"',
+      '{stack="insertscout"} |= "a\\"b c"',
     );
   });
 });

@@ -1,64 +1,159 @@
+import Link from "next/link";
+
 import { Panel, eyebrowClass } from "@/components/ui/panel";
-import type { LogEntry } from "@/lib/logs";
+import { LOG_LEVELS, type LogEntry, type LogQuery } from "@/lib/logs";
 import { logLevelClass } from "@/lib/presentation/status";
-import { formatDateTime } from "@/lib/timeHelpers/time-helpers";
+import { formatDateTime, formatShortDate, formatTime } from "@/lib/timeHelpers/time-helpers";
+import { cn } from "@/lib/utils";
+import { LogAutoRefresh } from "@/ui/admin/log-auto-refresh";
 
-export function LogTable({ entries }: { entries: LogEntry[] }) {
-  if (entries.length === 0) {
-    return (
-      <Panel className="px-6 py-12 text-center text-sm text-neutral-400">
-        No log entries matched these filters.
-      </Panel>
-    );
-  }
+const FILTERABLE_LEVELS = new Set<string>(
+  LOG_LEVELS.filter((level) => level !== "all"),
+);
 
+const chipBase =
+  "inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors";
+
+/**
+ * Builds a filter URL from the current query, keeping the unrelated filters
+ * intact so clicking a chip only narrows what is already on screen.
+ */
+export function filterHref(
+  query: LogQuery,
+  patch: Partial<Pick<LogQuery, "service" | "level">>,
+): string {
+  const next = { ...query, ...patch };
+  const params = new URLSearchParams();
+
+  if (next.service !== "all") params.set("service", next.service);
+  if (next.level !== "all") params.set("level", next.level);
+  if (next.range !== "1h") params.set("range", next.range);
+  if (next.text) params.set("q", next.text);
+  if (next.limit !== 200) params.set("limit", String(next.limit));
+
+  const search = params.toString();
+  return search ? `/admin/logs?${search}` : "/admin/logs";
+}
+
+export function LogTable({
+  entries,
+  query,
+}: {
+  entries: LogEntry[];
+  query: LogQuery;
+}) {
   return (
-    <Panel className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead className={eyebrowClass}>
-          <tr>
-            <th className="px-4 py-3">Time</th>
-            <th className="px-4 py-3">Level</th>
-            <th className="px-4 py-3">Service</th>
-            <th className="px-4 py-3">Message</th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((entry) => (
-            <tr
-              key={entry.id}
-              className="border-t border-neutral-800/80 align-top"
-            >
-              <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-neutral-400">
-                {formatDateTime(entry.time)}
-              </td>
-              <td className="px-4 py-3">
-                <span className={logLevelClass(entry.level)}>
-                  {entry.level}
-                </span>
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-neutral-400">
-                {entry.service}
-              </td>
-              <td className="px-4 py-3 text-neutral-200">
-                <p className="whitespace-pre-wrap break-words">
-                  {entry.message || <span className="text-neutral-500">—</span>}
-                </p>
-                {Object.keys(entry.fields).length > 0 ? (
-                  <details className="mt-2">
-                    <summary className="cursor-pointer text-xs text-neutral-500 hover:text-neutral-300">
-                      fields
-                    </summary>
-                    <pre className="mt-2 overflow-x-auto rounded bg-black/40 p-2 text-xs text-neutral-400">
-                      {JSON.stringify(entry.fields, null, 2)}
-                    </pre>
-                  </details>
-                ) : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <Panel className="overflow-hidden">
+      <div className="flex items-center justify-between gap-3 border-b border-neutral-800/80 px-4 py-2">
+        <p className="text-xs text-neutral-500">
+          {entries.length} {entries.length === 1 ? "entry" : "entries"} · last{" "}
+          {query.range}
+        </p>
+        <LogAutoRefresh />
+      </div>
+
+      {entries.length === 0 ? (
+        <p className="px-6 py-12 text-center text-sm text-neutral-400">
+          No log entries matched these filters.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className={cn(eyebrowClass, "border-b border-neutral-800/80")}>
+              <tr>
+                <th className="w-[7rem] px-3 py-2">Time</th>
+                <th className="w-[5.5rem] px-3 py-2">Level</th>
+                <th className="w-[6rem] px-3 py-2">Service</th>
+                <th className="px-3 py-2">Message</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((entry) => {
+                const levelFilterable =
+                  FILTERABLE_LEVELS.has(entry.level) &&
+                  query.level !== entry.level;
+                const serviceFilterable = query.service !== entry.service;
+
+                return (
+                  <tr
+                    key={entry.id}
+                    className="border-t border-neutral-800/60 align-top hover:bg-neutral-900/40"
+                  >
+                    <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-neutral-400">
+                      <time
+                        dateTime={entry.time}
+                        title={formatDateTime(entry.time)}
+                        className="block text-neutral-300"
+                      >
+                        {formatTime(entry.time)}
+                      </time>
+                      <span className="text-[10px] text-neutral-500">
+                        {formatShortDate(entry.time)}
+                      </span>
+                    </td>
+
+                    <td className="px-3 py-2">
+                      {levelFilterable ? (
+                        <Link
+                          href={filterHref(query, { level: entry.level })}
+                          title={`Filter by level ${entry.level}`}
+                          className={cn(
+                            logLevelClass(entry.level),
+                            "hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                          )}
+                        >
+                          {entry.level}
+                        </Link>
+                      ) : (
+                        <span className={logLevelClass(entry.level)}>
+                          {entry.level}
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="px-3 py-2">
+                      {serviceFilterable ? (
+                        <Link
+                          href={filterHref(query, { service: entry.service })}
+                          title={`Filter by ${entry.service}`}
+                          className={cn(
+                            chipBase,
+                            "bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                          )}
+                        >
+                          {entry.service}
+                        </Link>
+                      ) : (
+                        <span className={cn(chipBase, "bg-neutral-800 text-neutral-200")}>
+                          {entry.service}
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="px-3 py-2 text-neutral-200">
+                      <p className="whitespace-pre-wrap text-[13px] leading-snug break-words">
+                        {entry.message || (
+                          <span className="text-neutral-500">—</span>
+                        )}
+                      </p>
+                      {Object.keys(entry.fields).length > 0 ? (
+                        <details className="mt-1">
+                          <summary className="cursor-pointer text-[11px] text-neutral-500 hover:text-neutral-300">
+                            fields
+                          </summary>
+                          <pre className="mt-2 overflow-x-auto rounded bg-black/40 p-2 text-xs text-neutral-400">
+                            {JSON.stringify(entry.fields, null, 2)}
+                          </pre>
+                        </details>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </Panel>
   );
 }

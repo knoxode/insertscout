@@ -1,6 +1,6 @@
 import { open, stat } from "node:fs/promises";
 import { resolveLogFile } from "@insertscout/logger";
-import { parseJsonLine, parsePostgresLine, parseRedisLine } from "./parse";
+import { parseLogLine } from "./parse";
 import {
   rangeMs,
   type LogEntry,
@@ -67,7 +67,7 @@ function localSources(): LocalSource[] {
   if (logFile) {
     sources.push({
       path: resolveLogFile(logFile),
-      parse: (line, time) => parseJsonLine(line, { time }),
+      parse: (line, time) => parseLogLine(line, { time }),
     });
   }
 
@@ -78,11 +78,11 @@ function localSources(): LocalSource[] {
 
   sources.push({
     path: resolveLogFile(postgresLog),
-    parse: parsePostgresLine,
+    parse: (line, time) => parseLogLine(line, { time, service: "db" }),
   });
   sources.push({
     path: resolveLogFile(redisLog),
-    parse: parseRedisLine,
+    parse: (line, time) => parseLogLine(line, { time, service: "redis" }),
   });
 
   return sources;

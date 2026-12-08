@@ -140,6 +140,12 @@ export function logLevelClass(level?: string | null): string {
       return `${PILL_BASE} bg-yellow-900 text-yellow-200`;
     case "info":
       return `${PILL_BASE} bg-sky-900 text-sky-200`;
+    case "debug":
+    case "trace":
+      return `${PILL_BASE} bg-neutral-800 text-neutral-400`;
+    case "raw":
+      // Plain-text line with no level of its own (native Postgres/Redis).
+      return `${PILL_BASE} border border-neutral-700 bg-transparent text-neutral-400`;
     default:
       return `${PILL_BASE} bg-neutral-800 text-neutral-300`;
   }
