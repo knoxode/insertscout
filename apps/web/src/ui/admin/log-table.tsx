@@ -1,5 +1,6 @@
+import { Fragment } from "react";
 import Link from "next/link";
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ChevronRightIcon, CodeBracketIcon } from "@heroicons/react/24/outline";
 
 import { Panel, eyebrowClass } from "@/components/ui/panel";
 import {
@@ -163,6 +164,9 @@ export function LogTable({
               )}
             >
               <tr>
+                <th className="w-14 px-2 py-2 text-center">
+                  <span className="sr-only">Repeated count</span>
+                </th>
                 <th className="w-[7.5rem] px-3 py-2">Time</th>
                 <th className="w-[5.5rem] px-3 py-2">Level</th>
                 <th className="w-[6rem] px-3 py-2">Service</th>
@@ -183,6 +187,17 @@ export function LogTable({
                       logLevelAccent(entry.level),
                     )}
                   >
+                    <td className="px-2 py-2.5 text-center">
+                      {count > 1 ? (
+                        <span
+                          title={`${count} identical lines between ${formatDateTime(oldest)} and ${formatDateTime(newest)}`}
+                          className="inline-flex min-w-8 items-center justify-center rounded-full border border-amber-600/70 bg-amber-950/50 px-1.5 py-0.5 text-xs font-semibold text-amber-200"
+                        >
+                          ×{count}
+                        </span>
+                      ) : null}
+                    </td>
+
                     <td className="whitespace-nowrap px-3 py-2.5 font-mono text-sm text-neutral-400">
                       <time
                         dateTime={entry.time}
@@ -259,39 +274,46 @@ export function LogTable({
                       <div className="flex items-start gap-2">
                         <div className="min-w-0 flex-1">
                           <p className="whitespace-pre-wrap text-base leading-relaxed break-words">
-                            {count > 1 ? (
-                              <span
-                                title={`${count} identical lines between ${formatDateTime(oldest)} and ${formatDateTime(newest)}`}
-                                className="mr-2 inline-flex items-center rounded-full border border-amber-700/70 bg-amber-950/40 px-2 py-0.5 align-middle text-xs font-semibold text-amber-200"
-                              >
-                                ×{count}
-                              </span>
-                            ) : null}
                             {entry.message || (
                               <span className="text-neutral-500">—</span>
                             )}
                           </p>
 
                           {Object.keys(entry.fields).length > 0 ? (
-                            <details className="group/fields mt-1.5">
-                              <summary className="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-md border border-neutral-600/80 bg-neutral-900/80 px-2.5 py-1 text-xs font-medium uppercase tracking-wider text-neutral-300 hover:border-neutral-400 hover:text-white">
-                                <ChevronRightIcon className="h-3.5 w-3.5 transition-transform group-open/fields:rotate-90" />
+                            <details className="group/fields mt-2">
+                              <summary className="inline-flex cursor-pointer select-none items-center gap-2 rounded-full border border-sky-800/70 bg-sky-950/40 px-3.5 py-1.5 text-sm font-medium text-sky-200 shadow-sm transition-colors hover:border-sky-500/80 hover:bg-sky-900/50 hover:text-white">
+                                <ChevronRightIcon className="h-4 w-4 transition-transform group-open/fields:rotate-90" />
+                                <CodeBracketIcon className="h-4 w-4 opacity-80" />
                                 Fields
-                                <span className="text-neutral-500">
+                                <span className="text-sky-300/70">
                                   ({Object.keys(entry.fields).length})
                                 </span>
                               </summary>
 
-                              <div className="mt-2">
-                                <div className="mb-1.5 flex justify-end">
+                              <div className="mt-2 overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950/80">
+                                <div className="flex items-center justify-between border-b border-neutral-800 px-3 py-1.5">
+                                  <span className="text-[11px] uppercase tracking-widest text-neutral-500">
+                                    Structured fields
+                                  </span>
                                   <CopyButton
+                                    className="opacity-100"
                                     value={JSON.stringify(entry.fields, null, 2)}
                                     label="Copy fields as JSON"
                                   />
                                 </div>
-                                <pre className="overflow-x-auto rounded-md border border-neutral-800 bg-black/50 p-3 text-[13px] leading-relaxed text-neutral-300">
-                                  {JSON.stringify(entry.fields, null, 2)}
-                                </pre>
+
+                                <dl className="grid grid-cols-[minmax(5rem,auto)_1fr] gap-x-5 gap-y-1.5 px-3 py-3 font-mono text-[13px] leading-relaxed">
+                                  {Object.entries(entry.fields).map(([key, value]) => (
+                                    <Fragment key={key}>
+                                      <dt className="text-sky-300/80">{key}</dt>
+                                      <dd className="break-words text-neutral-200">
+                                        {typeof value === "string"
+                                          ? value
+                                          : JSON.stringify(value)}
+                                      </dd>
+                                    </Fragment>
+                                  ))}
+                                </dl>
                               </div>
                             </details>
                           ) : null}

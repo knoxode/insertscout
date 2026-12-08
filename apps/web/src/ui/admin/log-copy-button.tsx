@@ -34,15 +34,15 @@ export function CopyButton({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-neutral-600/70 bg-neutral-900/80 text-neutral-300 shadow-sm transition-colors hover:border-neutral-400 hover:bg-neutral-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-        copied && "border-emerald-600/70 text-emerald-300",
+        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-500/80 bg-neutral-800/90 text-neutral-200 shadow-md opacity-0 transition-all hover:border-neutral-300 hover:bg-neutral-700 hover:text-white focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white group-hover/row:opacity-100",
+        copied && "border-emerald-500/80 bg-emerald-950/50 text-emerald-300 opacity-100",
         className,
       )}
     >
       {copied ? (
-        <CheckIcon className="h-4 w-4" />
+        <CheckIcon className="h-[18px] w-[18px]" />
       ) : (
-        <ClipboardIcon className="h-4 w-4" />
+        <ClipboardIcon className="h-[18px] w-[18px]" />
       )}
     </button>
   );
