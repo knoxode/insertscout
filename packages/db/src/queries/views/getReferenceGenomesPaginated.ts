@@ -1,6 +1,6 @@
 import { db } from "../../db";
 import { genomeAssemblies } from "../../schema";
-import { eq, or, ne, count, ilike, and } from "drizzle-orm";
+import { eq, or, ne, count, ilike, and, isNull } from "drizzle-orm";
 
 type PaginationOptions = {
   page?: number;
@@ -18,22 +18,24 @@ export async function getReferenceGenomesPaginated(
 
   const offset = (page - 1) * pageSize;
 
+  const visibility = and(
+    isNull(genomeAssemblies.deletedAt),
+    or(
+      eq(genomeAssemblies.ownerUserId, userId),
+      ne(genomeAssemblies.scope, "PRIVATE")
+    )
+  );
+
   const whereClause = search
     ? and(
-      or(
-        eq(genomeAssemblies.ownerUserId, userId),
-        ne(genomeAssemblies.scope, "PRIVATE")
-      ),
+      visibility,
       or(
         ilike(genomeAssemblies.name, `%${search}%`),
         ilike(genomeAssemblies.species, `%${search}%`),
         ilike(genomeAssemblies.version, `%${search}%`)
       )
     )
-    : or(
-      eq(genomeAssemblies.ownerUserId, userId),
-      ne(genomeAssemblies.scope, "PRIVATE")
-    );
+    : visibility;
 
   const [rows, total] = await Promise.all([
     db

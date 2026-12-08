@@ -1,6 +1,6 @@
 import { db } from "../../db";
 import { genomeAnnotations, genomeAssemblies } from "../../schema";
-import { eq, or, ne, and, ilike, count } from "drizzle-orm";
+import { eq, or, ne, and, ilike, count, isNull } from "drizzle-orm";
 
 type PaginationOptions = {
   page?: number;
@@ -21,9 +21,13 @@ export async function getReferenceAnnotationRows(
 
   const offset = (page - 1) * pageSize;
 
-  const visibilityRule = or(
-    eq(genomeAnnotations.ownerUserId, userId),
-    ne(genomeAnnotations.scope, "PRIVATE")
+  const visibilityRule = and(
+    isNull(genomeAnnotations.deletedAt),
+    isNull(genomeAssemblies.deletedAt),
+    or(
+      eq(genomeAnnotations.ownerUserId, userId),
+      ne(genomeAnnotations.scope, "PRIVATE")
+    )
   );
 
   const searchRule = search
@@ -46,6 +50,7 @@ export async function getReferenceAnnotationRows(
         version: genomeAnnotations.version,
         format: genomeAnnotations.format,
         provenance: genomeAnnotations.provenance,
+        ownerUserId: genomeAnnotations.ownerUserId,
         createdAt: genomeAnnotations.createdAt,
 
         assemblyId: genomeAssemblies.id,

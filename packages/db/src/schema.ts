@@ -237,6 +237,7 @@ export const genomeAssemblies = pgTable(
     checksum: text("checksum").notNull(),
     isLocked: boolean("is_locked").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    deletedAt: timestamp("deleted_at"),
   },
   (table) => [
     uniqueIndex("idx_genome_assemblies_owner_name_version").on(
@@ -293,6 +294,7 @@ export const genomeAnnotations = pgTable(
     }),
 
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    deletedAt: timestamp("deleted_at"),
   },
   (table) => [
     index("idx_genome_annotations_assembly").on(table.assemblyId),
