@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Aurora background, adapted from React Bits
+ * (`reactbits.dev/backgrounds/aurora`, OGL shader). See `docs/backgrounds.md`
+ * for source, attribution and motion notes.
+ */
+
 import { useEffect, useRef } from 'react';
 import { Renderer, Program, Mesh, Color, Triangle } from 'ogl';
 
@@ -140,6 +146,8 @@ export default function Aurora(props: AuroraProps) {
     gl.canvas.style.backgroundColor = 'transparent';
 
     let program: Program | undefined;
+    let running = false;
+    let redraw: (() => void) | null = null;
 
     function resize() {
       if (!ctn) return;
@@ -149,6 +157,10 @@ export default function Aurora(props: AuroraProps) {
       if (program) {
         program.uniforms.uResolution.value = [width, height];
       }
+
+      // Resizing clears the WebGL canvas. In reduced-motion mode there is no
+      // next frame to repaint it, so render the still frame again.
+      if (!running) redraw?.();
     }
     window.addEventListener('resize', resize);
 
@@ -178,27 +190,78 @@ export default function Aurora(props: AuroraProps) {
     ctn.appendChild(gl.canvas);
 
     let animateId = 0;
-    const update = (t: number) => {
-      animateId = requestAnimationFrame(update);
+
+    const reducedMotionQuery = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    );
+    let reducedMotion = reducedMotionQuery.matches;
+
+    const renderFrame = (t: number) => {
       const { time = t * 0.01, speed = 1.0 } = propsRef.current;
-      if (program) {
-        program.uniforms.uTime.value = time * speed * 0.1;
-        program.uniforms.uAmplitude.value = propsRef.current.amplitude ?? 1.0;
-        program.uniforms.uBlend.value = propsRef.current.blend ?? blend;
-        const stops = propsRef.current.colorStops ?? colorStops;
-        program.uniforms.uColorStops.value = stops.map((hex: string) => {
-          const c = new Color(hex);
-          return [c.r, c.g, c.b];
-        });
-        renderer.render({ scene: mesh });
-      }
+      if (!program) return;
+
+      program.uniforms.uTime.value = time * speed * 0.1;
+      program.uniforms.uAmplitude.value = propsRef.current.amplitude ?? 1.0;
+      program.uniforms.uBlend.value = propsRef.current.blend ?? blend;
+      const stops = propsRef.current.colorStops ?? colorStops;
+      program.uniforms.uColorStops.value = stops.map((hex: string) => {
+        const c = new Color(hex);
+        return [c.r, c.g, c.b];
+      });
+      renderer.render({ scene: mesh });
     };
-    animateId = requestAnimationFrame(update);
+
+    redraw = () => renderFrame(0);
+
+    const update = (t: number) => {
+      if (!running) return;
+      animateId = requestAnimationFrame(update);
+      renderFrame(t);
+    };
+
+    const start = () => {
+      if (reducedMotion) {
+        renderFrame(0);
+        return;
+      }
+
+      if (running) return;
+      running = true;
+      animateId = requestAnimationFrame(update);
+    };
+
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(animateId);
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+
+    const handleReducedMotion = (event: MediaQueryListEvent) => {
+      reducedMotion = event.matches;
+
+      if (reducedMotion) {
+        stop();
+        renderFrame(0);
+        return;
+      }
+
+      start();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    reducedMotionQuery.addEventListener('change', handleReducedMotion);
 
     resize();
+    start();
 
     return () => {
-      cancelAnimationFrame(animateId);
+      stop();
+      document.removeEventListener('visibilitychange', handleVisibility);
+      reducedMotionQuery.removeEventListener('change', handleReducedMotion);
       window.removeEventListener('resize', resize);
       if (ctn && gl.canvas.parentNode === ctn) {
         ctn.removeChild(gl.canvas);
