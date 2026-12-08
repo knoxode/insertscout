@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import { annotationColumns } from "./columns";
-import { DataTable } from "@/components/ui/DataTable";
+import { ReferenceDataTable } from "@/ui/references/ReferenceDataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
 import { PageHeaderCard } from "@/components/ui/page-header";
 
@@ -50,9 +49,10 @@ export default async function ReferenceGenomesPage(props: {
         metaValue={availableAnnotations}
       />
 
-      <DataTable
+      <ReferenceDataTable
+        kind="annotation"
+        userId={user.id}
         title="Available Annotations"
-        columns={annotationColumns(user.id)}
         data={annotations}
       />
 

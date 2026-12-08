@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import { tdnaColumns } from "./columns";
-import { DataTable } from "@/components/ui/DataTable";
+import { ReferenceDataTable } from "@/ui/references/ReferenceDataTable";
 import { ReferenceUploadCard } from "@/ui/references/ReferenceUploadCard";
 import { PageHeaderCard } from "@/components/ui/page-header";
 
@@ -44,9 +43,10 @@ export default async function ReferenceGenomesPage(props: {
         metaLabel="Total Constructs"
         metaValue={availableAssemblies}
       />
-      <DataTable
+      <ReferenceDataTable
+        kind="tdna"
+        userId={user.id}
         title="Available Constructs"
-        columns={tdnaColumns(user.id)}
         data={tdna}
       />
 
