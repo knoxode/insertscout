@@ -67,8 +67,8 @@ export function PageHeaderCard({
 }: PageHeaderProps) {
   return (
     <PageCard tone="header" className={className}>
-      <CardHeader className="flex flex-row items-start justify-between gap-6 border-border/60 px-6 py-5">
-        <div className="space-y-2">
+      <CardHeader className="flex flex-col gap-4 border-border/60 px-6 py-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <div className="min-w-0 space-y-2">
           {eyebrow ? (
             <Eyebrow className="text-muted-foreground">{eyebrow}</Eyebrow>
           ) : null}
@@ -83,7 +83,7 @@ export function PageHeaderCard({
         </div>
 
         {metaValue !== undefined ? (
-          <div className="space-y-3 text-right">
+          <div className="space-y-3 text-left sm:text-right">
             {metaLabel ? (
               <p className="text-xs uppercase tracking-widest text-muted-foreground">
                 {metaLabel}
