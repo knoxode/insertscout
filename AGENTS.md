@@ -35,11 +35,15 @@ human visual check before merge.
 1. Add the `needs-visual-review` label and leave the PR open.
 2. Start the preview with `./scripts/dev-preview.sh`, then post the URL,
    credentials and the routes/screens to check in the PR.
-3. Wait for an explicit comment from the developer: approve, request changes,
+3. Before posting, capture desktop and mobile evidence with
+   `./scripts/visual-check.sh <route> --name <slug>` for each changed route.
+   Attach the screenshot paths and any console/network errors from
+   `.dev/visual/<slug>/report.json`. See `docs/visual-validation.md`.
+4. Wait for an explicit comment from the developer: approve, request changes,
    or deny.
-4. On approval, add `visual-approved`. On requested changes, add
+5. On approval, add `visual-approved`. On requested changes, add
    `visual-changes-requested` and iterate.
-5. Do not merge on green CI alone. `needs-approval` still applies to production
+6. Do not merge on green CI alone. `needs-approval` still applies to production
    changes.
 
 ## Change size and batching
@@ -110,3 +114,7 @@ same scripts work without Docker.
   production and `LOG_FILE` locally; see `docs/logging.md`.
 - Keep secrets out of logs. Add redaction paths for new sensitive fields.
 - Keep secrets out of logs. Add redaction paths for new sensitive fields.
+- Next.js-specific agent rules are generated into `apps/web/AGENTS.md` by
+  `next dev`. Read that file before changing Next code. It is version-specific
+  and rewritten by the dev server; this root file remains authoritative for
+  workflow, safety and deploy rules.
