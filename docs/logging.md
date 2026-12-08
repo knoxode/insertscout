@@ -12,6 +12,9 @@ admin UI reads the same logs back at `/admin/logs` (admin role only).
 
 The page does not add a second log store. In production the homelab Loki stack
 (`stacks/observability` in `homelab-ag`) remains the single source of truth.
+A Postgres-backed log store is a proposal tracked in #100; do not implement it
+unless an explicit decision reverses this document and the log source
+abstraction.
 The service filter offers all, web, worker, Postgres and Redis. In Loki the
 database streams are `insertscout_db` and `insertscout_redis`; selecting
 "All services" uses the whole `stack="insertscout"` selector.
