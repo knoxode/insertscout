@@ -74,8 +74,7 @@ export function annotationColumns(
                   <span className="text-neutral-100 font-medium">
                     {annotation.name}
                   </span>{" "}
-                  from your reference library. Annotations used by existing
-                  projects are hidden but kept so those projects still resolve.
+                  from your reference library. This cannot be undone.
                 </>
               }
               onConfirmAction={() =>
