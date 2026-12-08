@@ -1,6 +1,13 @@
 import { db } from "../../db";
-import { referenceUploads, sampleUploads } from "../../schema";
-import { eq } from "drizzle-orm";
+import { referenceUploads } from "../../schema";
+import { and, eq } from "drizzle-orm";
+
+/** Reference uploads start with a 30 day retention window. */
+const REFERENCE_UPLOAD_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+function nextRetentionExpiry() {
+  return new Date(Date.now() + REFERENCE_UPLOAD_RETENTION_MS);
+}
 
 export async function insertReferenceUploadDB({
   userId,
@@ -24,12 +31,70 @@ export async function insertReferenceUploadDB({
     checksum,
     fileSizeBytes: size,
     status: "UPLOADING",
-    retentionExpiresAt: new Date(
-      Date.now() + 30 * 24 * 60 * 60 * 1000
-    ),
+    retentionExpiresAt: nextRetentionExpiry(),
   }).returning({ id: referenceUploads.id });
 
   return id;
+}
+
+/**
+ * Finds the upload row that owns a `(user, type, checksum)` slot.
+ *
+ * `reference_uploads` has a unique index on that triple, so the row has to be
+ * inspected before inserting an identical file again.
+ */
+export async function findReferenceUploadByChecksumDB({
+  userId,
+  type,
+  checksum,
+}: {
+  userId: string,
+  type: typeof referenceUploads.$inferInsert["type"],
+  checksum: string,
+}) {
+  const [row] = await db
+    .select()
+    .from(referenceUploads)
+    .where(
+      and(
+        eq(referenceUploads.userId, userId),
+        eq(referenceUploads.type, type),
+        eq(referenceUploads.checksum, checksum)
+      )
+    )
+    .limit(1);
+
+  return row ?? null;
+}
+
+/**
+ * Recycles an existing upload row back to `UPLOADING` so an identical file can
+ * be stored again after a failed or deleted attempt.
+ */
+export async function recycleReferenceUploadDB({
+  id,
+  originalName,
+  size,
+}: {
+  id: string,
+  originalName: string,
+  size: number,
+}) {
+  const [row] = await db
+    .update(referenceUploads)
+    .set({
+      originalFilename: originalName,
+      fileSizeBytes: size,
+      storedPath: "",
+      status: "UPLOADING",
+      retentionExpiresAt: nextRetentionExpiry(),
+      deletionRequestedAt: null,
+      deletedAt: null,
+    })
+    .where(eq(referenceUploads.id, id))
+    .returning({ id: referenceUploads.id });
+
+  return row ?? null;
 }
 
 export async function updateAfterReferenceUploadStoreDB({

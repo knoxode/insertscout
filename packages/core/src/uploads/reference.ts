@@ -3,12 +3,19 @@ import {
   validateAnnotationUploads,
   validateTdnaUpload,
 } from "./validation";
-import { finalizeReferenceUpload, updateAfterReferenceUploadStoreDB } from "@insertscout/db/operations/uploads";
+import {
+  finalizeReferenceUpload,
+  findReferenceUploadByChecksumDB,
+  recycleReferenceUploadDB,
+  updateAfterReferenceUploadStoreDB,
+} from "@insertscout/db/operations/uploads";
 import { jobQueue } from "@insertscout/queue";
 import { storageProvider, type UploadType, type StoreFileResult } from "@insertscout/storage";
 import type { GenomeFastaMeta, GenomeAnnotationMeta, TdnaFastaMeta } from "./types";
 import type { GenomeFastaFinalizeArgs, TdnaFastaFinalizeArgs, ReferenceUploadType } from "@insertscout/db/operations/uploads";
 import { insertReferenceUploadDB } from "@insertscout/db/operations/uploads";
+import { ReferenceUploadConflictError } from "./errors";
+import { canRecycleReferenceUpload } from "./referenceUploadPolicy";
 
 const referenceTypeToStorage: Record<
   ReferenceUploadType,
@@ -18,6 +25,67 @@ const referenceTypeToStorage: Record<
   GENOME_ANNOTATION: "annotation",
   TDNA_FASTA: "tdna",
 };
+
+/**
+ * Returns an upload id that is safe to store into for this checksum.
+ *
+ * `reference_uploads` is unique on `(userId, type, checksum)`, so an identical
+ * file cannot simply be inserted again. A live upload is reported as a
+ * conflict; a failed, deleted or abandoned one is recycled in place.
+ */
+async function startReferenceUpload({
+  userId,
+  type,
+  validatedFile,
+}: {
+  userId: string;
+  type: ReferenceUploadType;
+  validatedFile: { originalName: string; checksum: string; size: number };
+}) {
+  const existing = await findReferenceUploadByChecksumDB({
+    userId,
+    type,
+    checksum: validatedFile.checksum,
+  });
+
+  if (existing && !canRecycleReferenceUpload(existing.status)) {
+    throw new ReferenceUploadConflictError(
+      existing.originalFilename || validatedFile.originalName
+    );
+  }
+
+  if (existing) {
+    const recycled = await recycleReferenceUploadDB({
+      id: existing.id,
+      originalName: validatedFile.originalName,
+      size: validatedFile.size,
+    });
+
+    if (!recycled) {
+      throw new Error(
+        `[CORE - uploadReference]: Recycling the existing reference upload failed: ${validatedFile.originalName}`
+      );
+    }
+
+    return recycled.id;
+  }
+
+  const inserted = await insertReferenceUploadDB({
+    userId,
+    type,
+    originalName: validatedFile.originalName,
+    checksum: validatedFile.checksum,
+    size: validatedFile.size,
+  });
+
+  if (!inserted) {
+    throw new Error(
+      `[CORE - uploadReference]: Inserting a new Database Row for the uploaded referencence failed: ${validatedFile.originalName}`
+    );
+  }
+
+  return inserted.id;
+}
 
 export async function uploadReference(
   userId: string,
@@ -37,24 +105,18 @@ export async function uploadReference(
   const validatedFiles = await validator(files);
 
   for (const validatedFile of validatedFiles) {
-    const insertRowDBCall = await insertReferenceUploadDB({
+    const uploadId = await startReferenceUpload({
       userId,
       type,
-      originalName: validatedFile.originalName,
-      checksum: validatedFile.checksum,
-      size: validatedFile.size
+      validatedFile,
     });
-
-    if (!insertRowDBCall) {
-      throw new Error(`[CORE - uploadReference]: Inserting a new Database Row for the uploaded referencence failed: ${validatedFile.originalName}`)
-    }
 
     const storageAttemptResult: StoreFileResult = await storageProvider.storeFile({
 
       uploadType: referenceTypeToStorage[type],
-      uploadId: insertRowDBCall.id,
+      uploadId,
       userId,
-      entityId: insertRowDBCall.id,
+      entityId: uploadId,
       originalFilename: validatedFile.originalName,
       source: {
         kind: "file",
@@ -65,11 +127,11 @@ export async function uploadReference(
     })
 
     if (!storageAttemptResult.storedPath || !storageAttemptResult.checksum) {
-      throw new Error(`[CORE - uploadReference]: Storage Layer failed after successful database row was inserted. referenceUpload ID: ${insertRowDBCall.id}, fileName: ${validatedFile.originalName}`)
+      throw new Error(`[CORE - uploadReference]: Storage Layer failed after successful database row was inserted. referenceUpload ID: ${uploadId}, fileName: ${validatedFile.originalName}`)
     }
 
     await updateAfterReferenceUploadStoreDB({
-      id: insertRowDBCall.id,
+      id: uploadId,
       storedPath: storageAttemptResult.storedPath
     });
 
@@ -77,7 +139,7 @@ export async function uploadReference(
       case "GENOME_FASTA":
         await finalizeReferenceUpload({
           type,
-          uploadId: insertRowDBCall.id,
+          uploadId,
           metadata: metadata as GenomeFastaFinalizeArgs["metadata"],
         });
         break;
@@ -91,13 +153,13 @@ export async function uploadReference(
 
         await finalizeReferenceUpload({
           type,
-          uploadId: insertRowDBCall.id,
+          uploadId,
           metadata: annMeta,
         });
         await jobQueue.add(
           "index-genome-annotation",
           {
-            annotationId: insertRowDBCall.id,
+            annotationId: uploadId,
           },
           {
             attempts: 3,
@@ -113,7 +175,7 @@ export async function uploadReference(
       case "TDNA_FASTA":
         await finalizeReferenceUpload({
           type,
-          uploadId: insertRowDBCall.id,
+          uploadId,
           metadata: metadata as TdnaFastaFinalizeArgs["metadata"],
         });
         break;

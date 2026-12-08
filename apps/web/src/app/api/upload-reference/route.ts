@@ -116,11 +116,47 @@ export async function POST(req: NextRequest) {
         );
     }
     return NextResponse.json({ success: true });
-  } catch (err: any) {
+  } catch (err) {
+    const error = err as { code?: string; message?: string; cause?: unknown };
+
+    // Duplicate uploads are a normal retry, not a server failure. The core
+    // layer raises a typed conflict; the unique index can still fire on a
+    // concurrent retry, so map that too.
+    if (error.code === "REFERENCE_ALREADY_UPLOADED" || isUniqueViolation(err)) {
+      return NextResponse.json(
+        {
+          message:
+            error.code === "REFERENCE_ALREADY_UPLOADED"
+              ? error.message
+              : "This file has already been uploaded. Delete the existing reference before uploading it again.",
+          code: "REFERENCE_ALREADY_UPLOADED",
+        },
+        { status: 409 }
+      );
+    }
+
     logger.error({ err: serializeError(err) }, "Reference upload failed");
     return NextResponse.json(
-      { message: err.message || "Upload failed" },
+      { message: error.message || "Upload failed" },
       { status: 500 }
     );
   }
+}
+
+/** Drizzle wraps pg errors, so walk the cause chain for SQLSTATE 23505. */
+function isUniqueViolation(err: unknown): boolean {
+  let current = err as
+    | { code?: string; constraint?: string; cause?: unknown }
+    | undefined;
+
+  while (current) {
+    if (current.code === "23505") {
+      // Only checksum collisions mean "identical file"; other uniqueness
+      // failures are still real errors.
+      return !current.constraint || current.constraint.includes("checksum");
+    }
+    current = current.cause as typeof current;
+  }
+
+  return false;
 }
