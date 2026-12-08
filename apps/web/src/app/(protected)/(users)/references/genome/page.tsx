@@ -51,7 +51,7 @@ export default async function ReferenceGenomesPage(props: {
 
       <DataTable
         title="Available Assemblies"
-        columns={genomeColumns}
+        columns={genomeColumns(user.id)}
         data={rows}
       />
 

@@ -46,7 +46,7 @@ export default async function ReferenceGenomesPage(props: {
       />
       <DataTable
         title="Available Constructs"
-        columns={tdnaColumns}
+        columns={tdnaColumns(user.id)}
         data={tdna}
       />
 

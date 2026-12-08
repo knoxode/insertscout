@@ -52,7 +52,7 @@ export default async function ReferenceGenomesPage(props: {
 
       <DataTable
         title="Available Annotations"
-        columns={annotationColumns}
+        columns={annotationColumns(user.id)}
         data={annotations}
       />
 
