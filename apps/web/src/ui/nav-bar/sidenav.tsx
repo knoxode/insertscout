@@ -99,13 +99,15 @@ export default function NavBar({
 
   const sidebarContent = (
     <>
-      <div className="border-b border-neutral-800 text-white px-2 py-4">
+      <div className="shrink-0 border-b border-neutral-800 text-white px-2 py-4">
         <BrandHeader size="compact" />
       </div>
-      <div className="min-h-0 flex-auto overflow-y-auto">
+      <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
         <LinksComponent canReviewOnboarding={canReviewOnboarding} />
       </div>
-      <LogOut user={user} />
+      <div className="shrink-0">
+        <LogOut user={user} />
+      </div>
     </>
   );
 
@@ -131,7 +133,7 @@ export default function NavBar({
 
       {/* Desktop sidebar */}
       <div
-        className="hidden w-72 shrink-0 flex-col sticky top-0 self-start min-h-screen bg-neutral-900/80 border-r border-neutral-800 backdrop-blur-sm font-sans md:flex"
+        className="hidden w-72 shrink-0 flex-col sticky top-0 h-dvh bg-neutral-900/80 border-r border-neutral-800 backdrop-blur-sm font-sans md:flex"
       >
         {sidebarContent}
       </div>
@@ -181,10 +183,12 @@ export default function NavBar({
                 </button>
               </div>
 
-              <div className="min-h-0 flex-auto overflow-y-auto">
+              <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain">
                 <LinksComponent canReviewOnboarding={canReviewOnboarding} />
               </div>
-              <LogOut user={user} />
+              <div className="shrink-0">
+                <LogOut user={user} />
+              </div>
             </div>
           </div>,
           document.body,
