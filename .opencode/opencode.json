@@ -4,12 +4,14 @@
     "servers": {
       "next-devtools": {
         "type": "local",
-        "enabled": true,
         "command": [
           "sh",
           "-c",
           "exec nix shell nixpkgs#nodejs_24 -c npx -y next-devtools-mcp@0.4.2"
-        ]
+        ],
+        "timeout": {
+          "startup": 60000
+        }
       }
     }
   }
