@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { DropdownMenu } from "radix-ui";
+import { ChevronDownIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { panelClass } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 import {
@@ -17,32 +19,153 @@ const fieldClass =
 
 const SEARCH_DEBOUNCE_MS = 350;
 
+function toLocalInput(ms?: number): string {
+  if (!ms) return "";
+  const date = new Date(ms);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function fromLocalInput(value: string): number | undefined {
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : undefined;
+}
+
+/**
+ * Checkbox dropdown for repeatable filters. The menu stays open while you
+ * tick values, so a combination is one action rather than N navigations.
+ */
+function MultiSelect({
+  label,
+  allLabel,
+  options,
+  selected,
+  labelFor,
+  onChange,
+}: {
+  label: string;
+  allLabel: string;
+  options: readonly string[];
+  selected: string[];
+  labelFor: (value: string) => string;
+  onChange: (next: string[]) => void;
+}) {
+  // The parent already re-renders from the URL; keep a local copy so ticks
+  // register immediately even while the navigation is in flight. Re-sync when
+  // the URL's selection changes (render-time adjustment, no effect needed).
+  const selectedKey = selected.join(",");
+  const [draft, setDraft] = useState(selected);
+  const [syncedKey, setSyncedKey] = useState(selectedKey);
+
+  if (syncedKey !== selectedKey) {
+    setSyncedKey(selectedKey);
+    setDraft(selected);
+  }
+
+  function toggle(value: string) {
+    setDraft((current) =>
+      current.includes(value)
+        ? current.filter((item) => item !== value)
+        : [...current, value],
+    );
+  }
+
+  // Apply once the menu closes so ticking several values is a single
+  // navigation and the menu stays open while combining.
+  function commit() {
+    if (draft.join(",") !== selectedKey) onChange(draft);
+  }
+
+  const allSelected = draft.length === 0;
+
+  return (
+    <DropdownMenu.Root
+      onOpenChange={(open) => {
+        if (!open) commit();
+      }}
+    >
+      <DropdownMenu.Trigger asChild>
+        <button
+          type="button"
+          aria-label={`${label} filter`}
+          className={cn(
+            fieldClass,
+            "inline-flex min-w-40 items-center justify-between gap-2 text-left",
+          )}
+        >
+          <span className="truncate">
+            {allSelected
+              ? allLabel
+              : draft.length === 1
+                ? labelFor(draft[0] ?? "")
+                : `${draft.length} selected`}
+          </span>
+          <ChevronDownIcon className="h-4 w-4 shrink-0 text-neutral-500" />
+        </button>
+      </DropdownMenu.Trigger>
+
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="start"
+          sideOffset={6}
+          className="z-[80] min-w-52 rounded-lg border border-neutral-700 bg-neutral-950 p-1 shadow-2xl"
+        >
+          <DropdownMenu.CheckboxItem
+            checked={allSelected}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={() => setDraft([])}
+            className="flex cursor-pointer items-center justify-between rounded px-2 py-1.5 text-sm text-neutral-200 outline-none data-[highlighted]:bg-neutral-800"
+          >
+            {allLabel}
+            <DropdownMenu.ItemIndicator>
+              <CheckIcon className="h-4 w-4" />
+            </DropdownMenu.ItemIndicator>
+          </DropdownMenu.CheckboxItem>
+
+          <DropdownMenu.Separator className="my-1 h-px bg-neutral-800" />
+
+          {options.map((value) => (
+            <DropdownMenu.CheckboxItem
+              key={value}
+              checked={draft.includes(value)}
+              onSelect={(event) => event.preventDefault()}
+              onCheckedChange={() => toggle(value)}
+              className="flex cursor-pointer items-center justify-between gap-4 rounded px-2 py-1.5 text-sm text-neutral-200 outline-none data-[highlighted]:bg-neutral-800"
+            >
+              {labelFor(value)}
+              <DropdownMenu.ItemIndicator>
+                <CheckIcon className="h-4 w-4" />
+              </DropdownMenu.ItemIndicator>
+            </DropdownMenu.CheckboxItem>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
 export function LogFilters({ query }: { query: LogQuery }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
-  const [service, setService] = useState(query.service);
-  const [level, setLevel] = useState(query.level);
-  const [range, setRange] = useState(query.range);
+  const isCustomRange = query.from != null && query.to != null;
+  const [range, setRange] = useState(isCustomRange ? "custom" : query.range);
+  const [showCustom, setShowCustom] = useState(isCustomRange);
+  const [fromInput, setFromInput] = useState(toLocalInput(query.from));
+  const [toInput, setToInput] = useState(toLocalInput(query.to));
   const [text, setText] = useState(query.text);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Keep local controls in sync with the server-rendered query without
-  // overwriting a choice while its navigation is still in flight.
+  // Keep the range and search controls in sync with the server-rendered query
+  // without overwriting a choice while its navigation is still in flight.
   useEffect(() => {
-    if (!isPending) setService(query.service);
-  }, [query.service, isPending]);
-
-  useEffect(() => {
-    if (!isPending) setLevel(query.level);
-  }, [query.level, isPending]);
-
-  useEffect(() => {
-    if (!isPending) setRange(query.range);
-  }, [query.range, isPending]);
+    if (!isPending) {
+      setRange(query.from != null && query.to != null ? "custom" : query.range);
+    }
+  }, [query.range, query.from, query.to, isPending]);
 
   useEffect(() => {
     if (!isPending && document.activeElement !== searchRef.current) {
@@ -66,13 +189,16 @@ export function LogFilters({ query }: { query: LogQuery }) {
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(searchParams.toString());
 
-    if (key === "q") {
-      if (value.trim()) next.set("q", value);
-      else next.delete("q");
-    } else {
-      next.set(key, value);
-    }
+    if (value.trim()) next.set(key, value);
+    else next.delete(key);
 
+    navigate(next);
+  }
+
+  function setList(key: string, values: string[]) {
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete(key);
+    for (const value of values) next.append(key, value);
     navigate(next);
   }
 
@@ -97,43 +223,29 @@ export function LogFilters({ query }: { query: LogQuery }) {
       method="get"
       className={cn(panelClass(), "flex flex-wrap items-end gap-3 p-4")}
     >
-      <label className="flex flex-col gap-1 text-xs text-neutral-400">
+      <div className="flex flex-col gap-1 text-xs text-neutral-400">
         Service
-        <select
-          name="service"
-          value={service}
-          onChange={(event) => {
-            setService(event.target.value);
-            setParam("service", event.target.value);
-          }}
-          className={fieldClass}
-        >
-          {LOG_SERVICES.map((value) => (
-            <option key={value} value={value}>
-              {LOG_SERVICE_LABEL[value] ?? value}
-            </option>
-          ))}
-        </select>
-      </label>
+        <MultiSelect
+          label="Service"
+          allLabel="All services"
+          options={LOG_SERVICES}
+          selected={query.services}
+          labelFor={(value) => LOG_SERVICE_LABEL[value] ?? value}
+          onChange={(next) => setList("service", next)}
+        />
+      </div>
 
-      <label className="flex flex-col gap-1 text-xs text-neutral-400">
+      <div className="flex flex-col gap-1 text-xs text-neutral-400">
         Level
-        <select
-          name="level"
-          value={level}
-          onChange={(event) => {
-            setLevel(event.target.value);
-            setParam("level", event.target.value);
-          }}
-          className={fieldClass}
-        >
-          {LOG_LEVELS.map((value) => (
-            <option key={value} value={value}>
-              {value === "all" ? "All levels" : value}
-            </option>
-          ))}
-        </select>
-      </label>
+        <MultiSelect
+          label="Level"
+          allLabel="All levels"
+          options={LOG_LEVELS}
+          selected={query.levels}
+          labelFor={(value) => value}
+          onChange={(next) => setList("level", next)}
+        />
+      </div>
 
       <label className="flex flex-col gap-1 text-xs text-neutral-400">
         Range
@@ -141,8 +253,20 @@ export function LogFilters({ query }: { query: LogQuery }) {
           name="range"
           value={range}
           onChange={(event) => {
-            setRange(event.target.value);
-            setParam("range", event.target.value);
+            const value = event.target.value;
+            setRange(value);
+
+            if (value === "custom") {
+              setShowCustom(true);
+              return;
+            }
+
+            setShowCustom(false);
+            const next = new URLSearchParams(searchParams.toString());
+            next.delete("from");
+            next.delete("to");
+            next.set("range", value);
+            navigate(next);
           }}
           className={fieldClass}
         >
@@ -151,8 +275,67 @@ export function LogFilters({ query }: { query: LogQuery }) {
               Last {value}
             </option>
           ))}
+          <option value="custom">Custom…</option>
         </select>
       </label>
+
+      {showCustom ? (
+        <div className="flex w-full flex-wrap items-end gap-2 border-t border-neutral-800 pt-3">
+          <label className="flex flex-col gap-1 text-xs text-neutral-400">
+            From
+            <input
+              type="datetime-local"
+              value={fromInput}
+              onChange={(event) => setFromInput(event.target.value)}
+              className={fieldClass}
+            />
+          </label>
+
+          <label className="flex flex-col gap-1 text-xs text-neutral-400">
+            To
+            <input
+              type="datetime-local"
+              value={toInput}
+              onChange={(event) => setToInput(event.target.value)}
+              className={fieldClass}
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={() => {
+              const from = fromLocalInput(fromInput);
+              const to = fromLocalInput(toInput);
+
+              if (from == null || to == null || from >= to) return;
+
+              const next = new URLSearchParams(searchParams.toString());
+              next.delete("range");
+              next.set("from", String(from));
+              next.set("to", String(to));
+              navigate(next);
+            }}
+            className="rounded-md border border-neutral-600 px-3 py-2 text-sm text-neutral-200 hover:border-neutral-400 hover:text-white"
+          >
+            Apply range
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowCustom(false);
+              setRange(query.range);
+              const next = new URLSearchParams(searchParams.toString());
+              next.delete("from");
+              next.delete("to");
+              navigate(next);
+            }}
+            className="rounded-md px-3 py-2 text-sm text-neutral-400 hover:text-white"
+          >
+            Clear
+          </button>
+        </div>
+      ) : null}
 
       <label className="flex min-w-[16rem] flex-1 flex-col gap-1 text-xs text-neutral-400">
         Search

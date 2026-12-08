@@ -1,9 +1,9 @@
 import {
-  rangeMs,
+  timeWindow,
   type LogQuery,
   type LogResult,
 } from "./types";
-import { parseJsonLine } from "./parse";
+import { parseLogLine } from "./parse";
 
 type LokiStream = {
   stream?: Record<string, string>;
@@ -17,9 +17,13 @@ type LokiResponse = {
 };
 
 /**
- * Queries the homelab Loki instance. The web container joins the observability
- * overlay in production, so no authentication is needed (Loki runs with
- * `auth_enabled: false`).
+ * Queries the configured Loki instance (any deployment exposing the
+ * `/loki/api/v1` API). The web container joins the observability network in
+ * the homelab deploy, but nothing here depends on that network.
+ *
+ * Levels are filtered after parsing, not in LogQL, so Postgres/Redis plain
+ * text lines are filtered the same way as pino JSON. That keeps the page
+ * self-contained: no log-shipper parsing pipeline is required.
  */
 export async function queryLoki(query: LogQuery): Promise<LogResult> {
   const baseUrl = process.env.LOKI_URL;
@@ -33,14 +37,22 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
 
   const stack = process.env.LOKI_STACK ?? "insertscout";
   const logql = buildLogQL(query, stack);
-  const end = BigInt(Date.now()) * 1_000_000n;
-  const start = end - BigInt(rangeMs(query.range)) * 1_000_000n;
+  const window = timeWindow(query);
+  const end = BigInt(window.end) * 1_000_000n;
+  const start = BigInt(window.start) * 1_000_000n;
+
+  // Level filtering happens locally, so fetch a margin when one is selected
+  // to avoid returning fewer entries than requested.
+  const fetchLimit =
+    query.levels.length === 0
+      ? query.limit
+      : Math.min(2000, Math.max(query.limit, query.limit * 5));
 
   const url = new URL("/loki/api/v1/query_range", baseUrl);
   url.searchParams.set("query", logql);
   url.searchParams.set("start", start.toString());
   url.searchParams.set("end", end.toString());
-  url.searchParams.set("limit", String(query.limit));
+  url.searchParams.set("limit", String(fetchLimit));
   url.searchParams.set("direction", "backward");
 
   let response: Response;
@@ -79,13 +91,16 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
   const entries = (payload.data?.result ?? [])
     .flatMap((stream) =>
       (stream.values ?? []).map(([timestamp, line]) =>
-        parseJsonLine(line, {
+        parseLogLine(line, {
           time: timestampToIso(timestamp),
           ...(stream.stream?.service
             ? { service: stream.stream.service }
             : {}),
         }),
       ),
+    )
+    .filter(
+      (entry) => query.levels.length === 0 || query.levels.includes(entry.level),
     )
     .sort((a, b) => b.time.localeCompare(a.time))
     .slice(0, query.limit);
@@ -94,28 +109,34 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
 }
 
 export function buildLogQL(query: LogQuery, stack = "insertscout"): string {
-  const selector = buildSelector(stack, query.service);
-  const filters: string[] = ["| json"];
-
-  if (query.level !== "all") {
-    filters.push(`| level="${escapeLogQL(query.level)}"`);
-  }
+  const selector = buildSelector(stack, query.services);
+  const filters: string[] = [];
 
   if (query.text.trim()) {
     filters.push(`|= "${escapeLogQL(query.text.trim())}"`);
   }
 
-  return `${selector} ${filters.join(" ")}`;
+  return [selector, ...filters].join(" ");
 }
 
-function buildSelector(stack: string, service: string): string {
+function buildSelector(stack: string, services: string[]): string {
   const base = `stack="${escapeLogQL(stack)}"`;
 
-  if (service === "all") {
+  if (services.length === 0) {
     return `{${base}}`;
   }
 
-  return `{${base}, service="${escapeLogQL(`${stack}_${service}`)}"}`;
+  const names = services.map(
+    (service) => `"${escapeLogQL(`${stack}_${service}`)}"`,
+  );
+
+  if (names.length === 1) {
+    return `{${base}, service=${names[0]}}`;
+  }
+
+  // Multiple services select as one stream regex.
+  const pattern = services.map((service) => `${stack}_${service}`).join("|");
+  return `{${base}, service=~"${escapeLogQL(pattern)}"}`;
 }
 
 function timestampToIso(timestamp: string): string {

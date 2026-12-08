@@ -64,6 +64,25 @@ gets large:
 rm -f .logs/dev.ndjson
 ```
 
+## Normalisation
+
+Every source is parsed into one model by `apps/web/src/lib/logs/parse.ts`
+before it reaches the table, so the page behaves the same with Loki, local
+files, or a partial setup:
+
+- pino JSON (web, worker) — level, message and fields as written.
+- Postgres native lines — `YYYY-MM-DD hh:mm:ss.SSS TZ [pid] LEVEL: message`,
+  with `ERROR`/`FATAL`/`PANIC` mapped to error, `WARNING` to warn and
+  `DEBUG*` to debug.
+- Redis native lines — `pid:role date level message`, plus the timestamp-less
+  boot lines (the pid/role prefix is dropped).
+- Anything else keeps its text and is labelled `raw` instead of `unknown`.
+
+Level filtering happens after parsing, not in LogQL, so plain-text database
+lines filter the same way as application logs and no log-shipper parsing
+pipeline is required. `LOKI_URL` only needs to expose the standard
+`/loki/api/v1` API with `stack` and `service` stream labels.
+
 ## Job correlation
 
 The worker wraps each job handler in an `AsyncLocalStorage` context containing

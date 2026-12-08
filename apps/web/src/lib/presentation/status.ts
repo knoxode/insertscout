@@ -130,17 +130,64 @@ export function roleLabel(role?: string | null): string {
   }
 }
 
-/** Pill colours for log levels (pino levels, lowercase). */
+/** Outline chip used for log levels (pino levels, lowercase). */
+const LEVEL_CHIP_BASE =
+  "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider";
+
 export function logLevelClass(level?: string | null): string {
   switch ((level ?? "").toLowerCase()) {
     case "fatal":
     case "error":
-      return `${PILL_BASE} bg-red-900 text-red-300`;
+      return `${LEVEL_CHIP_BASE} border-red-800/80 bg-red-950/40 text-red-300`;
     case "warn":
-      return `${PILL_BASE} bg-yellow-900 text-yellow-200`;
+      return `${LEVEL_CHIP_BASE} border-amber-700/70 bg-amber-950/30 text-amber-200`;
     case "info":
-      return `${PILL_BASE} bg-sky-900 text-sky-200`;
+      return `${LEVEL_CHIP_BASE} border-sky-800/70 bg-sky-950/30 text-sky-300`;
+    case "debug":
+    case "trace":
+      return `${LEVEL_CHIP_BASE} border-neutral-700/80 bg-neutral-900/60 text-neutral-400`;
+    case "raw":
+      // Plain-text line with no level of its own (native Postgres/Redis).
+      return `${LEVEL_CHIP_BASE} border-dashed border-neutral-700 bg-transparent text-neutral-400`;
     default:
-      return `${PILL_BASE} bg-neutral-800 text-neutral-300`;
+      return `${LEVEL_CHIP_BASE} border-neutral-700/80 bg-neutral-900/60 text-neutral-300`;
+  }
+}
+
+/** Left accent bar for a log row, keyed by level. */
+export function logLevelAccent(level?: string | null): string {
+  switch ((level ?? "").toLowerCase()) {
+    case "fatal":
+    case "error":
+      return "border-l-red-600/80";
+    case "warn":
+      return "border-l-amber-500/80";
+    case "info":
+      return "border-l-sky-600/70";
+    case "debug":
+    case "trace":
+      return "border-l-neutral-600/70";
+    case "raw":
+      return "border-l-neutral-700/60 border-l-dashed";
+    default:
+      return "border-l-neutral-700/60";
+  }
+}
+
+/** Solid level colour for charts (stacked log histogram). */
+export function logLevelColor(level?: string | null): string {
+  switch ((level ?? "").toLowerCase()) {
+    case "fatal":
+    case "error":
+      return "#ef4444";
+    case "warn":
+      return "#f59e0b";
+    case "info":
+      return "#0ea5e9";
+    case "debug":
+    case "trace":
+      return "#737373";
+    default:
+      return "#525252";
   }
 }

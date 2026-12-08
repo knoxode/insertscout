@@ -1,8 +1,8 @@
 import { open, stat } from "node:fs/promises";
 import { resolveLogFile } from "@insertscout/logger";
-import { parseJsonLine, parsePostgresLine, parseRedisLine } from "./parse";
+import { parseLogLine } from "./parse";
 import {
-  rangeMs,
+  timeWindow,
   type LogEntry,
   type LogQuery,
   type LogResult,
@@ -22,7 +22,7 @@ type LocalSource = {
 export async function queryLocalFile(query: LogQuery): Promise<LogResult> {
   const sources = localSources();
   const fallbackTime = new Date().toISOString();
-  const cutoff = Date.now() - rangeMs(query.range);
+  const { start, end } = timeWindow(query);
   const needle = query.text.trim().toLowerCase();
 
   const entries: LogEntry[] = [];
@@ -37,9 +37,11 @@ export async function queryLocalFile(query: LogQuery): Promise<LogResult> {
       const entry = source.parse(line, fallbackTime);
       const timestamp = Date.parse(entry.time);
 
-      if (Number.isFinite(timestamp) && timestamp < cutoff) continue;
-      if (query.level !== "all" && entry.level !== query.level) continue;
-      if (query.service !== "all" && entry.service !== query.service) continue;
+      if (Number.isFinite(timestamp) && (timestamp < start || timestamp > end)) {
+        continue;
+      }
+      if (query.levels.length > 0 && !query.levels.includes(entry.level)) continue;
+      if (query.services.length > 0 && !query.services.includes(entry.service)) continue;
       if (needle && !line.toLowerCase().includes(needle)) continue;
 
       entries.push(entry);
@@ -67,7 +69,7 @@ function localSources(): LocalSource[] {
   if (logFile) {
     sources.push({
       path: resolveLogFile(logFile),
-      parse: (line, time) => parseJsonLine(line, { time }),
+      parse: (line, time) => parseLogLine(line, { time }),
     });
   }
 
@@ -78,11 +80,11 @@ function localSources(): LocalSource[] {
 
   sources.push({
     path: resolveLogFile(postgresLog),
-    parse: parsePostgresLine,
+    parse: (line, time) => parseLogLine(line, { time, service: "db" }),
   });
   sources.push({
     path: resolveLogFile(redisLog),
-    parse: parseRedisLine,
+    parse: (line, time) => parseLogLine(line, { time, service: "redis" }),
   });
 
   return sources;

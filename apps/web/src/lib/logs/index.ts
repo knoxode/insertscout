@@ -8,7 +8,10 @@ export {
   LOG_SERVICE_LABEL,
   LOG_SERVICES,
   normalizeQuery,
+  queryToSearchParams,
+  timeWindow,
 } from "./types";
+
 export type { LogEntry, LogQuery, LogResult, LogSource } from "./types";
 
 /**
