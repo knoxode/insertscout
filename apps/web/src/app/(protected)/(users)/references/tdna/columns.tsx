@@ -70,6 +70,7 @@ export function tdnaColumns(userId: string): ColumnDef<TdnaAssembly>[] {
         const construct = row.original;
 
         if (construct.ownerUserId !== userId) return null;
+        if (construct.provenance !== "USER") return null;
 
         if (construct.isLocked) return null;
 

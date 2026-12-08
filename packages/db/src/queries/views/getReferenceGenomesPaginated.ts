@@ -19,6 +19,7 @@ export async function getReferenceGenomesPaginated(
   const offset = (page - 1) * pageSize;
 
   const visibility = and(
+    eq(genomeAssemblies.kind, "GENOME"),
     isNull(genomeAssemblies.deletedAt),
     or(
       eq(genomeAssemblies.ownerUserId, userId),

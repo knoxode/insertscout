@@ -50,6 +50,7 @@ export function genomeColumns(userId: string): ColumnDef<GenomeAssembly>[] {
         const assembly = row.original;
 
         if (assembly.ownerUserId !== userId) return null;
+        if (assembly.provenance !== "USER") return null;
 
         if (assembly.isLocked) {
           return (

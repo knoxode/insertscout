@@ -62,6 +62,7 @@ export function annotationColumns(
         const annotation = row.original;
 
         if (annotation.ownerUserId !== userId) return null;
+        if (annotation.provenance !== "USER") return null;
 
         return (
           <div className="flex justify-end">

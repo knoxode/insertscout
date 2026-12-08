@@ -37,6 +37,7 @@ export async function findOwnedAssemblyForDeletion(
       and(
         eq(genomeAssemblies.id, assemblyId),
         eq(genomeAssemblies.ownerUserId, userId),
+        eq(genomeAssemblies.provenance, "USER"),
         isNull(genomeAssemblies.deletedAt),
       ),
     )
@@ -56,6 +57,7 @@ export async function findOwnedAnnotationForDeletion(
       and(
         eq(genomeAnnotations.id, annotationId),
         eq(genomeAnnotations.ownerUserId, userId),
+        eq(genomeAnnotations.provenance, "USER"),
         isNull(genomeAnnotations.deletedAt),
       ),
     )
