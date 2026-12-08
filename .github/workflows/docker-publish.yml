@@ -21,12 +21,18 @@ jobs:
           - name: web
             dockerfile: ./apps/web/Dockerfile
             target: runner
+            cache_scope: web
+            write_cache: true
           - name: worker
             dockerfile: ./apps/worker/Dockerfile
             target: runner
+            cache_scope: worker
+            write_cache: true
           - name: migrate
             dockerfile: ./apps/web/Dockerfile
             target: migrate
+            cache_scope: web
+            write_cache: false
     steps:
       - uses: actions/checkout@v7
 
@@ -63,8 +69,10 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          # Registry cache shared with ci.yml so the scheduled/tag publish
+          # reuses the layers built by main instead of the 10 GB Actions cache.
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}
+          cache-to: ${{ matrix.write_cache && format('type=registry,ref=ghcr.io/{0}-buildcache:{1},mode=max,ignore-error=true', github.repository, matrix.cache_scope) || '' }}
           build-args: |
             SKIP_DB_INIT=1
 
