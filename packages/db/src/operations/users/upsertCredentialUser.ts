@@ -10,7 +10,10 @@ type UpsertCredentialUserArgs = {
   passwordHash: string;
   emailVerified?: boolean;
   onboardingCompleted?: boolean;
+  /** Legacy primary role kept for compatibility with the `role` column. */
   role?: string;
+  /** Full additive role set. When provided, it replaces the stored roles. */
+  roles?: string[];
 };
 
 export async function upsertCredentialUserDB({
@@ -20,18 +23,30 @@ export async function upsertCredentialUserDB({
   emailVerified = true,
   onboardingCompleted = true,
   role,
+  roles,
 }: UpsertCredentialUserArgs) {
+  const requestedRoles = roles?.filter(Boolean);
+  const primaryRole = role ?? requestedRoles?.[0];
+
   const existing = await db.query.user.findFirst({
     where: (u, { eq }) => eq(u.email, email),
   });
 
   if (existing) {
     const existingRoles = existing.roles ?? [];
-    // Do not clobber an explicitly assigned multi-role account.
-    const shouldReplaceRoles =
-      Boolean(role) &&
-      (existingRoles.length === 0 ||
-        (existingRoles.length === 1 && existingRoles[0] === "user"));
+    // An explicit roles array is authoritative for seeded/administrative
+    // accounts. A single legacy role only fills the default `['user']` set.
+    const shouldReplaceRoles = requestedRoles?.length
+      ? true
+      : Boolean(role) &&
+        (existingRoles.length === 0 ||
+          (existingRoles.length === 1 && existingRoles[0] === "user"));
+
+    const nextRoles = requestedRoles?.length
+      ? requestedRoles
+      : role
+        ? [role]
+        : undefined;
 
     await db
       .update(user)
@@ -39,8 +54,8 @@ export async function upsertCredentialUserDB({
         name,
         emailVerified,
         onboardingCompleted,
-        ...(role ? { role } : {}),
-        ...(shouldReplaceRoles && role ? { roles: [role] } : {}),
+        ...(primaryRole ? { role: primaryRole } : {}),
+        ...(shouldReplaceRoles && nextRoles ? { roles: nextRoles } : {}),
         updatedAt: new Date(),
       })
       .where(eq(user.id, existing.id));
@@ -77,7 +92,9 @@ export async function upsertCredentialUserDB({
       email,
       emailVerified,
       onboardingCompleted,
-      ...(role ? { role, roles: [role] } : {}),
+      ...(primaryRole
+        ? { role: primaryRole, roles: requestedRoles?.length ? requestedRoles : [primaryRole] }
+        : {}),
     });
 
     await tx.insert(account).values({

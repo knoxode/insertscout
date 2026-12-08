@@ -22,23 +22,26 @@ The project uses **Bun** for package management and local dev scripts, with
 
 ## Prerequisites
 
-- Nix with flakes and direnv (recommended), or Node 24 + Bun 1.4 + Docker
-- Docker with the Compose plugin
-- `openssl`
+- Nix with flakes and direnv (recommended). The dev shell provides Bun,
+  Node.js 24, Postgres 17, Redis and the bioinformatics tools.
+- `openssl`.
+- Docker is **not** required. It is an explicit fallback only.
 
 ## Development quickstart
 
 ```bash
 direnv allow          # or: nix develop
 
-# Starts Postgres + Redis, creates .env, generates secrets, runs migrations
+# Starts local Postgres + Redis, creates .env, generates secrets,
+# runs migrations and seeds the admin user
 ./scripts/bootstrap-dev.sh
 
-# Terminal 1
+# Full stack (web + worker)
 bun run dev
 
-# Terminal 2
-bun run dev:worker
+# Focused loops: the counterpart still runs locally so jobs and uploads work
+bun run dev:web       # web in the foreground, worker in the background
+bun run dev:worker    # worker in the foreground, web in the background
 ```
 
 Open <http://localhost:3000>.
@@ -56,6 +59,63 @@ It refuses a non-local database/Redis, runs the bootstrap, seeds the synthetic
 demo data, and starts both the web and worker processes. Log in at
 <http://localhost:3000/auth/login> with `dev@insertscout.local` /
 `dev-password`.
+
+### Background processes
+
+Background service output goes to `.dev/web.log` and `.dev/worker.log`.
+Add `--no-other` when you want two terminals and no automatic counterpart:
+
+```bash
+./scripts/dev.sh web --no-other
+./scripts/dev.sh worker --no-other
+```
+
+`dev:web:only` and `dev:worker:only` are equivalent for shell scripts.
+
+### Local services
+
+Development dependencies run as ordinary local processes from the Nix dev
+shell, not containers. State lives in `.dev/` (gitignored):
+
+```bash
+./scripts/dev-services.sh start     # Postgres + Redis
+./scripts/dev-services.sh status
+./scripts/dev-services.sh logs
+./scripts/dev-services.sh stop
+```
+
+Ports default to 5432 and 6379; override with `POSTGRES_PORT` and `REDIS_PORT`.
+`bootstrap-dev.sh` rewrites `DATABASE_URL`, `REDIS_*`, `STORAGE_LOC` and
+`LOG_FILE` in `.env` to local values, so `.env` is the single source of truth.
+
+### Environment safety
+
+Development must never touch production. Two independent guards enforce this:
+
+- `scripts/check-dev-env.sh` runs before `dev`, migrations, seeds and
+  integration tests.
+- `packages/db` and `packages/queue` refuse non-loopback hosts when
+  `NODE_ENV` is not `production`.
+
+If you genuinely need a throwaway remote database, set
+`ALLOW_REMOTE_DEV_DB=1` for that command only. Never set it in `.env`.
+
+### Without Nix
+
+Install Node.js 24, Bun 1.4, Postgres 17 and Redis, then run
+`./scripts/bootstrap-dev.sh`; it uses those binaries and the same local
+scripts. Docker is the last resort:
+
+```bash
+USE_DOCKER=1 ./scripts/bootstrap-dev.sh
+```
+
+## Release policy
+
+Do not merge to `main` or deploy to production without explicit approval from
+the developer you are working with. `main` is the deploy branch: a merge
+publishes `:main` images and triggers the Portainer webhook. Build and verify
+features locally first.
 
 ### Registering in development
 

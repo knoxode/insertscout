@@ -11,6 +11,9 @@ out/
 dist/
 *.tsbuildinfo
 
+# local development services (Postgres cluster, Redis AOF, logs)
+.dev/
+
 # nix / direnv
 .direnv/
 result
@@ -23,6 +26,7 @@ result-*
 !.env.prod.example
 
 # logs
+.logs/
 npm-debug.log*
 pnpm-debug.log*
 .logs/

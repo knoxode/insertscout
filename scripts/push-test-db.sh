@@ -16,6 +16,9 @@ if [ -z "${DATABASE_URL_TEST:-}" ]; then
   exit 1
 fi
 
+echo "Checking the test database is local-only..."
+CHECK_DATABASE_URL="${DATABASE_URL_TEST}" ./scripts/check-dev-env.sh
+
 echo "Stamping test database baseline (if needed)..."
 DATABASE_URL="$DATABASE_URL_TEST" bun --no-env-file run --filter @insertscout/db db:stamp-baseline
 

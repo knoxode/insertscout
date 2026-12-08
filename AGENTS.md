@@ -98,3 +98,4 @@ same scripts work without Docker.
 - Logging goes through `@insertscout/logger`. The admin log viewer reads Loki in
   production and `LOG_FILE` locally; see `docs/logging.md`.
 - Keep secrets out of logs. Add redaction paths for new sensitive fields.
+- Keep secrets out of logs. Add redaction paths for new sensitive fields.
