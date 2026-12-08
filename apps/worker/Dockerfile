@@ -8,21 +8,36 @@ FROM oven/bun:${BUN_VERSION} AS build-base
 WORKDIR /repo
 
 # -----------------------------
+# Dependencies
+# -----------------------------
+# Install from manifests only, so source edits do not invalidate this layer.
+FROM build-base AS deps
+
+COPY package.json bun.lock ./
+COPY apps/web/package.json apps/web/package.json
+COPY apps/worker/package.json apps/worker/package.json
+COPY packages/core/package.json packages/core/package.json
+COPY packages/db/package.json packages/db/package.json
+COPY packages/logger/package.json packages/logger/package.json
+COPY packages/storage/package.json packages/storage/package.json
+COPY packages/queue/package.json packages/queue/package.json
+
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
+
+# -----------------------------
 # Build
 # -----------------------------
 FROM build-base AS builder
 
-COPY package.json bun.lock tsconfig.json tsconfig.base.json ./
+COPY --from=deps /repo/ ./
+COPY tsconfig.json tsconfig.base.json ./
 COPY apps/worker apps/worker
-COPY apps/web/package.json apps/web/package.json
 COPY packages/core packages/core
 COPY packages/db packages/db
 COPY packages/logger packages/logger
 COPY packages/storage packages/storage
 COPY packages/queue packages/queue
-
-RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --frozen-lockfile
 
 RUN bun run --filter @insertscout/db build \
  && bun run --filter @insertscout/storage build \
