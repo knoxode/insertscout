@@ -1,56 +1,74 @@
 ---
 name: visual-check
-description: Verify a UI change in a real browser before asking for visual review. Use for pages, forms, navigation, and styling changes.
+description: Capture desktop and mobile screenshots of a route, check console and network errors, and report visual issues. Use for small UI changes before requesting visual review.
 ---
 
 # Visual check
 
-Run the app, drive the affected route in a real browser, and report what you
-saw. Do not ask for visual review from a screenshot you did not take.
+Use `scripts/visual-check.sh` to capture both viewports. Do not ask for visual
+review from a screenshot you did not take.
 
-## Start the app
+## Workflow
+
+1. Start the app if it is not already running:
+
+   ```sh
+   bun run dev:web
+   ```
+
+   Wait for `Ready` in `.dev/web.log`.
+
+2. Capture the route:
+
+   ```sh
+   ./scripts/visual-check.sh /<route> --name <short-name>
+   ```
+
+   - Desktop: 1440x900.
+   - Mobile: iPhone 15 (override with `--device "Pixel 9"`).
+   - Output: `.dev/visual/<name>/desktop.png`, `mobile.png`, `report.json`.
+
+3. Read `report.json`, then read both PNGs with the `read` tool.
+
+4. Check the list below.
+
+5. Report the route, viewports, screenshot paths, console/network errors, and
+   what changed for each viewport.
+
+## Authenticated routes
+
+If the report has `"authRedirect": true`, sign in once with a persistent
+profile:
 
 ```sh
-bun run dev:web
+agent-browser --profile insertscout open http://localhost:3000/auth/login
 ```
 
-This starts the web UI in the foreground and a local worker in the background.
-Wait for the Next.js ready line in `.dev/web.log` before browsing.
-
-## Drive the page
-
-Use the `next-devtools` MCP `browser_eval` tool first; it reports whether the
-CLI is ready. On NixOS, `agent-browser`'s managed Chrome is a generic Linux
-binary and will not run. Use Nixpkgs Chromium and pass its path:
+Then pass the profile to the script:
 
 ```sh
-nix shell nixpkgs#agent-browser nixpkgs#chromium -c bash -lc '
-  agent-browser --executable-path "$(command -v chromium)" open http://localhost:3000/<route>
-  agent-browser snapshot -i
-  agent-browser click @e5
-  agent-browser fill @e7 "value"
-  agent-browser screenshot /tmp/opencode/<route>.png
-'
-```
-
-If a local `agent-browser` wrapper is installed (for example
-`~/.local/bin/agent-browser`), the plain commands work too:
-
-```sh
-agent-browser open http://localhost:3000/<route>
-agent-browser snapshot -i
+./scripts/visual-check.sh /overview --name overview --profile insertscout
 ```
 
 ## Check
 
-- The page renders without a Next.js error overlay.
-- `get_errors` (or the browser console) has no new errors.
-- No failed requests in the network panel for the assets the page needs.
-- The changed control works: click, submit, empty state, and error state.
-- Narrow width, if the change is layout-related.
+- Content is present and not clipped at either width.
+- No horizontal scroll or overlapping controls on mobile.
+- Tap targets are usable (roughly 44px or more).
+- The changed control works: default, hover/focus, empty, error.
+- Images and fonts load; no broken icons.
+- No new console errors and no 4xx/5xx requests in `report.json`.
+- For layout changes, also capture a narrow desktop viewport:
 
-## Report
+  ```sh
+  ./scripts/visual-check.sh /<route> --name <name>-narrow --desktop 390x844 --no-mobile
+  ```
 
-List the route, the interaction, the result, and the screenshot path. If a check
-fails, fix it before reporting. Do not claim a visual change is correct from
-typecheck or unit tests alone.
+## Notes
+
+- The Next dev overlay and animations can make screenshots differ slightly
+  between runs. Treat the images as evidence, not as a pixel-perfect baseline.
+- `next-devtools` is for app-level signals (`get_errors`, `get_routes`,
+  `get_page_metadata`); this script is for the rendered page.
+- Next.js version-specific agent rules live in `apps/web/AGENTS.md`, generated
+  by `next dev`. Read them before changing Next code.
