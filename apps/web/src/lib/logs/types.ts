@@ -22,7 +22,16 @@ export type LogQuery = {
   from?: number;
   to?: number;
   limit: number;
+  /** Collapse consecutive identical lines (default on). */
+  group: boolean;
+  /** Wrap long messages (default on). */
+  wrap: boolean;
+  /** Message text size. */
+  font: LogFontSize;
 };
+
+export const LOG_FONT_SIZES = ["sm", "md", "lg"] as const;
+export type LogFontSize = (typeof LOG_FONT_SIZES)[number];
 
 export type LogResult = {
   entries: LogEntry[];
@@ -84,6 +93,9 @@ export function queryToSearchParams(query: LogQuery): URLSearchParams {
   if (query.to != null) params.set("to", String(query.to));
   if (query.text) params.set("q", query.text);
   if (query.limit !== 200) params.set("limit", String(query.limit));
+  if (!query.group) params.set("group", "0");
+  if (!query.wrap) params.set("wrap", "0");
+  if (query.font !== "md") params.set("font", query.font);
 
   return params;
 }
@@ -129,6 +141,8 @@ export function normalizeQuery(
   const windowValid =
     from != null && to != null && from < to && to - from <= 31 * 24 * 60 * 60 * 1000;
 
+  const font = one("font");
+
   return {
     services,
     levels,
@@ -138,6 +152,11 @@ export function normalizeQuery(
     limit: Number.isFinite(limitRaw)
       ? Math.min(500, Math.max(1, Math.floor(limitRaw)))
       : 200,
+    group: one("group") !== "0",
+    wrap: one("wrap") !== "0",
+    font: (LOG_FONT_SIZES as readonly string[]).includes(font ?? "")
+      ? (font as LogFontSize)
+      : "md",
   };
 }
 

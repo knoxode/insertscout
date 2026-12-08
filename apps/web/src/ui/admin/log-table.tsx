@@ -1,14 +1,22 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { ChevronRightIcon, CodeBracketIcon } from "@heroicons/react/24/outline";
+import {
+  ChevronRightIcon,
+  CodeBracketIcon,
+} from "@heroicons/react/24/outline";
 
 import { Panel, eyebrowClass } from "@/components/ui/panel";
 import {
   queryToSearchParams,
+  timeWindow,
   type LogEntry,
   type LogQuery,
 } from "@/lib/logs";
-import { logLevelAccent, logLevelClass } from "@/lib/presentation/status";
+import {
+  logLevelAccent,
+  logLevelClass,
+  logLevelColor,
+} from "@/lib/presentation/status";
 import { formatDateTime, formatShortDate, formatTime } from "@/lib/timeHelpers/time-helpers";
 import { cn } from "@/lib/utils";
 import { LogAutoRefresh } from "@/ui/admin/log-auto-refresh";
@@ -16,6 +24,12 @@ import { CopyButton } from "@/ui/admin/log-copy-button";
 
 const chipBase =
   "inline-flex items-center rounded-md border border-neutral-700/80 bg-neutral-900/60 px-2 py-0.5 text-xs font-medium uppercase tracking-wider text-neutral-300 transition-colors";
+
+const FONT_CLASS: Record<LogQuery["font"], string> = {
+  sm: "text-sm",
+  md: "text-base",
+  lg: "text-lg",
+};
 
 /** Adds or removes a value from a filter list. */
 export function toggleFilterValue(values: string[], value: string): string[] {
@@ -26,11 +40,13 @@ export function toggleFilterValue(values: string[], value: string): string[] {
 
 /**
  * Builds a filter URL from the current query, keeping the unrelated filters
- * intact so clicking a chip only changes that one dimension.
+ * intact so a click only changes that one dimension.
  */
 export function filterHref(
   query: LogQuery,
-  patch: Partial<Pick<LogQuery, "services" | "levels" | "from" | "to">>,
+  patch: Partial<
+    Pick<LogQuery, "services" | "levels" | "from" | "to" | "group" | "wrap" | "font">
+  >,
 ): string {
   const next = { ...query, ...patch };
   const search = queryToSearchParams(next).toString();
@@ -73,6 +89,111 @@ function groupEntries(entries: LogEntry[]): LogRow[] {
   return rows;
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Highlights the search term inside a message. */
+function highlight(message: string, needle: string) {
+  const term = needle.trim();
+  if (!term) return message;
+
+  const pattern = new RegExp(`(${escapeRegExp(term)})`, "gi");
+  return message.split(pattern).map((part, index) =>
+    part.toLowerCase() === term.toLowerCase() ? (
+      <mark
+        key={index}
+        className="rounded bg-amber-300/25 px-0.5 text-amber-100"
+      >
+        {part}
+      </mark>
+    ) : (
+      <Fragment key={index}>{part}</Fragment>
+    ),
+  );
+}
+
+const HISTOGRAM_BINS = 56;
+
+/** Stacked-by-level density bars for the selected window. */
+function LogHistogram({
+  entries,
+  query,
+}: {
+  entries: LogEntry[];
+  query: LogQuery;
+}) {
+  const { start, end } = timeWindow(query);
+  const span = Math.max(1, end - start);
+  const binWidth = span / HISTOGRAM_BINS;
+
+  const bins = Array.from({ length: HISTOGRAM_BINS }, () => new Map<string, number>());
+
+  for (const entry of entries) {
+    const time = Date.parse(entry.time);
+    if (!Number.isFinite(time)) continue;
+
+    const index = Math.min(
+      HISTOGRAM_BINS - 1,
+      Math.max(0, Math.floor((time - start) / binWidth)),
+    );
+    const counts = bins[index] ?? new Map<string, number>();
+    counts.set(entry.level, (counts.get(entry.level) ?? 0) + 1);
+  }
+
+  const totals = bins.map((counts) =>
+    [...counts.values()].reduce((sum, count) => sum + count, 0),
+  );
+  const max = Math.max(1, ...totals);
+
+  return (
+    <div className="border-b border-neutral-800/80 px-4 py-2">
+      <div className="flex h-12 items-end gap-px">
+        {bins.map((counts, index) => {
+          const from = Math.round(start + index * binWidth);
+          const to = Math.round(from + binWidth);
+          const total = totals[index] ?? 0;
+          const levels = [...counts.entries()];
+
+          return (
+            <Link
+              key={index}
+              href={filterHref(query, { from, to })}
+              title={
+                total === 0
+                  ? `${formatDateTime(from)} · no entries`
+                  : `${formatDateTime(from)} · ${levels
+                      .map(([level, count]) => `${level} ${count}`)
+                      .join(", ")}`
+              }
+              className="group/bin relative flex h-full flex-1 flex-col justify-end rounded-sm hover:bg-white/5"
+            >
+              {levels.map(([level, count]) => (
+                <span
+                  key={level}
+                  style={{
+                    height: `${Math.max(4, (count / max) * 100)}%`,
+                    backgroundColor: logLevelColor(level),
+                  }}
+                  className="w-full opacity-70 group-hover/bin:opacity-100"
+                />
+              ))}
+              {total === 0 ? (
+                <span className="h-px w-full bg-neutral-800" />
+              ) : null}
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="mt-1 flex justify-between text-[10px] uppercase tracking-wider text-neutral-600">
+        <span>{formatTime(start)}</span>
+        <span>{formatTime(end)}</span>
+      </div>
+    </div>
+  );
+}
+
 const LEVEL_ORDER = ["fatal", "error", "warn", "info", "debug", "trace", "raw"];
 
 export function LogTable({
@@ -82,7 +203,15 @@ export function LogTable({
   entries: LogEntry[];
   query: LogQuery;
 }) {
-  const rows = groupEntries(entries);
+  const rows = query.group
+    ? groupEntries(entries)
+    : entries.map((entry) => ({
+        entry,
+        count: 1,
+        newest: entry.time,
+        oldest: entry.time,
+      }));
+
   const counts = new Map<string, number>();
 
   for (const entry of entries) {
@@ -94,15 +223,18 @@ export function LogTable({
   );
 
   const exportParams = queryToSearchParams(query);
+  const messageText = FONT_CLASS[query.font];
 
   return (
     <Panel className="flex min-h-0 flex-1 flex-col overflow-hidden bg-neutral-950/90!">
+      <LogHistogram entries={entries} query={query} />
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800/80 px-4 py-2">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs text-neutral-500">
             {entries.length} {entries.length === 1 ? "entry" : "entries"}
             {rows.length !== entries.length
-              ? ` · ${rows.length} rows after grouping`
+              ? ` · ${rows.length} rows`
               : ""}
           </p>
 
@@ -129,8 +261,34 @@ export function LogTable({
           ) : null}
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1 text-xs text-neutral-500">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <ViewToggle
+            label="Group"
+            active={query.group}
+            href={filterHref(query, { group: !query.group })}
+          />
+          <ViewToggle
+            label="Wrap"
+            active={query.wrap}
+            href={filterHref(query, { wrap: !query.wrap })}
+          />
+          <div className="flex items-center overflow-hidden rounded-md border border-neutral-700/80">
+            {(["sm", "md", "lg"] as const).map((size) => (
+              <Link
+                key={size}
+                href={filterHref(query, { font: size })}
+                title={`${size === "sm" ? "Small" : size === "md" ? "Default" : "Large"} text`}
+                className={cn(
+                  "px-2 py-0.5 font-medium text-neutral-400 hover:bg-neutral-800 hover:text-white",
+                  query.font === size && "bg-neutral-800 text-white",
+                )}
+              >
+                {size === "sm" ? "A-" : size === "md" ? "A" : "A+"}
+              </Link>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1 text-neutral-500">
             <span>Export</span>
             {(["json", "csv"] as const).map((format) => {
               const params = new URLSearchParams(exportParams);
@@ -146,6 +304,7 @@ export function LogTable({
               );
             })}
           </div>
+
           <LogAutoRefresh />
         </div>
       </div>
@@ -226,10 +385,7 @@ export function LogTable({
                     <td className="px-3 py-2.5">
                       <Link
                         href={filterHref(query, {
-                          levels: toggleFilterValue(
-                            query.levels,
-                            entry.level,
-                          ),
+                          levels: toggleFilterValue(query.levels, entry.level),
                         })}
                         title={
                           levelActive
@@ -270,11 +426,27 @@ export function LogTable({
                       </Link>
                     </td>
 
-                    <td className="px-3 py-2.5 text-neutral-100">
-                      <div className="flex items-start gap-2">
+                    <td
+                      className={cn(
+                        "px-3 py-2.5 text-neutral-100",
+                        !query.wrap && "max-w-0",
+                      )}
+                    >
+                      <div className="flex w-full items-start gap-2">
                         <div className="min-w-0 flex-1">
-                          <p className="whitespace-pre-wrap text-base leading-relaxed break-words">
-                            {entry.message || (
+                          <p
+                            className={cn(
+                              messageText,
+                              "leading-relaxed",
+                              query.wrap
+                                ? "whitespace-pre-wrap break-words"
+                                : "truncate",
+                            )}
+                            title={query.wrap ? undefined : entry.message}
+                          >
+                            {entry.message ? (
+                              highlight(entry.message, query.text)
+                            ) : (
                               <span className="text-neutral-500">—</span>
                             )}
                           </p>
@@ -334,5 +506,31 @@ export function LogTable({
         </div>
       )}
     </Panel>
+  );
+}
+
+/** Small toolbar toggle rendered as a link so it stays server-rendered. */
+function ViewToggle({
+  label,
+  active,
+  href,
+}: {
+  label: string;
+  active: boolean;
+  href: string;
+}) {
+  return (
+    <Link
+      href={href}
+      title={`${active ? "Disable" : "Enable"} ${label.toLowerCase()} (currently ${active ? "on" : "off"})`}
+      className={cn(
+        "rounded-md border px-2 py-0.5 font-medium transition-colors",
+        active
+          ? "border-neutral-500 bg-neutral-800 text-white"
+          : "border-neutral-700/80 text-neutral-400 hover:border-neutral-500 hover:text-white",
+      )}
+    >
+      {label}
+    </Link>
   );
 }

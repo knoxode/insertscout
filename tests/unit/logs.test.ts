@@ -201,6 +201,9 @@ describe("normalizeQuery", () => {
       range: "1h",
       text: "",
       limit: 200,
+      group: true,
+      wrap: true,
+      font: "md",
     });
   });
 
@@ -229,6 +232,14 @@ describe("normalizeQuery", () => {
 
     expect(query.from).toBe(1767225600000);
     expect(query.to).toBe(1767312000000);
+  });
+
+  it("parses display preferences", () => {
+    const query = normalizeQuery({ group: "0", wrap: "0", font: "lg" });
+
+    expect(query.group).toBe(false);
+    expect(query.wrap).toBe(false);
+    expect(query.font).toBe("lg");
   });
 
   it("drops an inverted or oversized custom window", () => {

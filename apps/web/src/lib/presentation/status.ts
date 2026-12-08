@@ -173,3 +173,21 @@ export function logLevelAccent(level?: string | null): string {
       return "border-l-neutral-700/60";
   }
 }
+
+/** Solid level colour for charts (stacked log histogram). */
+export function logLevelColor(level?: string | null): string {
+  switch ((level ?? "").toLowerCase()) {
+    case "fatal":
+    case "error":
+      return "#ef4444";
+    case "warn":
+      return "#f59e0b";
+    case "info":
+      return "#0ea5e9";
+    case "debug":
+    case "trace":
+      return "#737373";
+    default:
+      return "#525252";
+  }
+}
