@@ -1,32 +1,35 @@
 import Link from "next/link";
 
 import { Panel, eyebrowClass } from "@/components/ui/panel";
-import { LOG_LEVELS, type LogEntry, type LogQuery } from "@/lib/logs";
+import type { LogEntry, LogQuery } from "@/lib/logs";
 import { logLevelClass } from "@/lib/presentation/status";
 import { formatDateTime, formatShortDate, formatTime } from "@/lib/timeHelpers/time-helpers";
 import { cn } from "@/lib/utils";
 import { LogAutoRefresh } from "@/ui/admin/log-auto-refresh";
 
-const FILTERABLE_LEVELS = new Set<string>(
-  LOG_LEVELS.filter((level) => level !== "all"),
-);
-
 const chipBase =
   "inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors";
 
+/** Adds or removes a value from a filter list. */
+export function toggleFilterValue(values: string[], value: string): string[] {
+  return values.includes(value)
+    ? values.filter((item) => item !== value)
+    : [...values, value];
+}
+
 /**
  * Builds a filter URL from the current query, keeping the unrelated filters
- * intact so clicking a chip only narrows what is already on screen.
+ * intact so clicking a chip only changes that one dimension.
  */
 export function filterHref(
   query: LogQuery,
-  patch: Partial<Pick<LogQuery, "service" | "level">>,
+  patch: Partial<Pick<LogQuery, "services" | "levels">>,
 ): string {
   const next = { ...query, ...patch };
   const params = new URLSearchParams();
 
-  if (next.service !== "all") params.set("service", next.service);
-  if (next.level !== "all") params.set("level", next.level);
+  for (const service of next.services) params.append("service", service);
+  for (const level of next.levels) params.append("level", level);
   if (next.range !== "1h") params.set("range", next.range);
   if (next.text) params.set("q", next.text);
   if (next.limit !== 200) params.set("limit", String(next.limit));
@@ -69,10 +72,8 @@ export function LogTable({
             </thead>
             <tbody>
               {entries.map((entry) => {
-                const levelFilterable =
-                  FILTERABLE_LEVELS.has(entry.level) &&
-                  query.level !== entry.level;
-                const serviceFilterable = query.service !== entry.service;
+                const levelActive = query.levels.includes(entry.level);
+                const serviceActive = query.services.includes(entry.service);
 
                 return (
                   <tr
@@ -93,41 +94,49 @@ export function LogTable({
                     </td>
 
                     <td className="px-3 py-2">
-                      {levelFilterable ? (
-                        <Link
-                          href={filterHref(query, { level: entry.level })}
-                          title={`Filter by level ${entry.level}`}
-                          className={cn(
-                            logLevelClass(entry.level),
-                            "hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-                          )}
-                        >
-                          {entry.level}
-                        </Link>
-                      ) : (
-                        <span className={logLevelClass(entry.level)}>
-                          {entry.level}
-                        </span>
-                      )}
+                      <Link
+                        href={filterHref(query, {
+                          levels: toggleFilterValue(
+                            query.levels,
+                            entry.level,
+                          ),
+                        })}
+                        title={
+                          levelActive
+                            ? `Remove ${entry.level} from the filter`
+                            : `Add ${entry.level} to the filter`
+                        }
+                        className={cn(
+                          logLevelClass(entry.level),
+                          "hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                          levelActive && "ring-1 ring-white/60",
+                        )}
+                      >
+                        {entry.level}
+                      </Link>
                     </td>
 
                     <td className="px-3 py-2">
-                      {serviceFilterable ? (
-                        <Link
-                          href={filterHref(query, { service: entry.service })}
-                          title={`Filter by ${entry.service}`}
-                          className={cn(
-                            chipBase,
-                            "bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-                          )}
-                        >
-                          {entry.service}
-                        </Link>
-                      ) : (
-                        <span className={cn(chipBase, "bg-neutral-800 text-neutral-200")}>
-                          {entry.service}
-                        </span>
-                      )}
+                      <Link
+                        href={filterHref(query, {
+                          services: toggleFilterValue(
+                            query.services,
+                            entry.service,
+                          ),
+                        })}
+                        title={
+                          serviceActive
+                            ? `Remove ${entry.service} from the filter`
+                            : `Add ${entry.service} to the filter`
+                        }
+                        className={cn(
+                          chipBase,
+                          "bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                          serviceActive && "bg-neutral-700 text-white",
+                        )}
+                      >
+                        {entry.service}
+                      </Link>
                     </td>
 
                     <td className="px-3 py-2 text-neutral-200">

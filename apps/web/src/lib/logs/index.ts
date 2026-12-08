@@ -8,8 +8,7 @@ export {
   LOG_SERVICE_LABEL,
   LOG_SERVICES,
   normalizeQuery,
-} from "./types";
-export type { LogEntry, LogQuery, LogResult, LogSource } from "./types";
+} from "./types";export type { LogEntry, LogQuery, LogResult, LogSource } from "./types";
 
 /**
  * Resolves the active log source once:

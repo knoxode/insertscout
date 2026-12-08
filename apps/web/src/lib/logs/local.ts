@@ -38,8 +38,8 @@ export async function queryLocalFile(query: LogQuery): Promise<LogResult> {
       const timestamp = Date.parse(entry.time);
 
       if (Number.isFinite(timestamp) && timestamp < cutoff) continue;
-      if (query.level !== "all" && entry.level !== query.level) continue;
-      if (query.service !== "all" && entry.service !== query.service) continue;
+      if (query.levels.length > 0 && !query.levels.includes(entry.level)) continue;
+      if (query.services.length > 0 && !query.services.includes(entry.service)) continue;
       if (needle && !line.toLowerCase().includes(needle)) continue;
 
       entries.push(entry);

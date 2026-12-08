@@ -43,7 +43,7 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
   // Level filtering happens locally, so fetch a margin when one is selected
   // to avoid returning fewer entries than requested.
   const fetchLimit =
-    query.level === "all"
+    query.levels.length === 0
       ? query.limit
       : Math.min(2000, Math.max(query.limit, query.limit * 5));
 
@@ -98,7 +98,9 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
         }),
       ),
     )
-    .filter((entry) => query.level === "all" || entry.level === query.level)
+    .filter(
+      (entry) => query.levels.length === 0 || query.levels.includes(entry.level),
+    )
     .sort((a, b) => b.time.localeCompare(a.time))
     .slice(0, query.limit);
 
@@ -106,7 +108,7 @@ export async function queryLoki(query: LogQuery): Promise<LogResult> {
 }
 
 export function buildLogQL(query: LogQuery, stack = "insertscout"): string {
-  const selector = buildSelector(stack, query.service);
+  const selector = buildSelector(stack, query.services);
   const filters: string[] = [];
 
   if (query.text.trim()) {
@@ -116,14 +118,24 @@ export function buildLogQL(query: LogQuery, stack = "insertscout"): string {
   return [selector, ...filters].join(" ");
 }
 
-function buildSelector(stack: string, service: string): string {
+function buildSelector(stack: string, services: string[]): string {
   const base = `stack="${escapeLogQL(stack)}"`;
 
-  if (service === "all") {
+  if (services.length === 0) {
     return `{${base}}`;
   }
 
-  return `{${base}, service="${escapeLogQL(`${stack}_${service}`)}"}`;
+  const names = services.map(
+    (service) => `"${escapeLogQL(`${stack}_${service}`)}"`,
+  );
+
+  if (names.length === 1) {
+    return `{${base}, service=${names[0]}}`;
+  }
+
+  // Multiple services select as one stream regex.
+  const pattern = services.map((service) => `${stack}_${service}`).join("|");
+  return `{${base}, service=~"${escapeLogQL(pattern)}"}`;
 }
 
 function timestampToIso(timestamp: string): string {

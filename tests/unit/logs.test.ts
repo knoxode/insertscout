@@ -154,8 +154,8 @@ describe("parseRedisLine", () => {
 
 describe("buildLogQL", () => {
   const base = {
-    service: "all",
-    level: "all",
+    services: [],
+    levels: [],
     text: "",
     range: "1h",
     limit: 100,
@@ -167,16 +167,22 @@ describe("buildLogQL", () => {
 
   it("keeps level filtering out of LogQL so every source works", () => {
     expect(
-      buildLogQL({ ...base, service: "worker", level: "error" }),
+      buildLogQL({ ...base, services: ["worker"], levels: ["error"] }),
     ).toBe('{stack="insertscout", service="insertscout_worker"}');
   });
 
   it("selects database and redis services", () => {
-    expect(buildLogQL({ ...base, service: "db" })).toBe(
+    expect(buildLogQL({ ...base, services: ["db"] })).toBe(
       '{stack="insertscout", service="insertscout_db"}',
     );
-    expect(buildLogQL({ ...base, service: "redis" })).toBe(
+    expect(buildLogQL({ ...base, services: ["redis"] })).toBe(
       '{stack="insertscout", service="insertscout_redis"}',
+    );
+  });
+
+  it("combines several services into one stream regex", () => {
+    expect(buildLogQL({ ...base, services: ["web", "worker"] })).toBe(
+      '{stack="insertscout", service=~"insertscout_web|insertscout_worker"}',
     );
   });
 
@@ -190,12 +196,29 @@ describe("buildLogQL", () => {
 describe("normalizeQuery", () => {
   it("applies defaults", () => {
     expect(normalizeQuery({})).toEqual({
-      service: "all",
-      level: "all",
+      services: [],
+      levels: [],
       range: "1h",
       text: "",
       limit: 200,
     });
+  });
+
+  it("reads repeated and comma-separated filter values", () => {
+    const query = normalizeQuery({
+      service: ["web", "worker"],
+      level: "info,warn",
+    });
+
+    expect(query.services).toEqual(["web", "worker"]);
+    expect(query.levels).toEqual(["info", "warn"]);
+  });
+
+  it("ignores the legacy 'all' value", () => {
+    const query = normalizeQuery({ service: "all", level: "all" });
+
+    expect(query.services).toEqual([]);
+    expect(query.levels).toEqual([]);
   });
 
   it("rejects unknown values and clamps the limit", () => {
@@ -206,8 +229,8 @@ describe("normalizeQuery", () => {
       limit: "9999",
     });
 
-    expect(query.service).toBe("all");
-    expect(query.level).toBe("all");
+    expect(query.services).toEqual([]);
+    expect(query.levels).toEqual([]);
     expect(query.range).toBe("1h");
     expect(query.limit).toBe(500);
   });

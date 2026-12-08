@@ -11,10 +11,10 @@ export type LogEntry = {
 };
 
 export type LogQuery = {
-  /** `all`, `web` or `worker`. */
-  service: string;
-  /** `all` or a pino level. */
-  level: string;
+  /** Empty means "all services". */
+  services: string[];
+  /** Empty means "all levels". */
+  levels: string[];
   text: string;
   /** `1h`, `6h`, `24h` or `7d`. */
   range: string;
@@ -31,18 +31,19 @@ export type LogResult = {
 export const LOG_RANGES = ["1h", "6h", "24h", "7d"] as const;
 export type LogRange = (typeof LOG_RANGES)[number];
 
+/** Levels that can be selected in the filter. */
 export const LOG_LEVELS = [
-  "all",
+  "trace",
   "debug",
   "info",
   "warn",
   "error",
+  "fatal",
 ] as const;
 
-export const LOG_SERVICES = ["all", "web", "worker", "db", "redis"] as const;
+export const LOG_SERVICES = ["web", "worker", "db", "redis"] as const;
 
 export const LOG_SERVICE_LABEL: Record<string, string> = {
-  all: "All services",
   web: "Web",
   worker: "Worker",
   db: "Postgres",
@@ -60,6 +61,20 @@ export function rangeMs(range: string): number {
   return RANGE_MS[range as LogRange] ?? RANGE_MS["1h"];
 }
 
+/** Reads a repeatable/comma-separated filter parameter into a list. */
+function listParam(
+  params: Record<string, string | string[] | undefined>,
+  key: string,
+): string[] {
+  const raw = params[key];
+  const values = Array.isArray(raw) ? raw : raw ? [raw] : [];
+
+  return values
+    .flatMap((value) => value.split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
 export function normalizeQuery(
   params: Record<string, string | string[] | undefined>,
 ): LogQuery {
@@ -68,16 +83,22 @@ export function normalizeQuery(
     return Array.isArray(value) ? value[0] : value;
   };
 
-  const service = one("service") ?? "all";
-  const level = one("level") ?? "all";
   const range = one("range") ?? "1h";
   const text = one("q") ?? "";
   const limitRaw = Number(one("limit") ?? 200);
 
+  // `all` was the old single-select value; ignore it so old links keep working.
+  const services = listParam(params, "service").filter((value) =>
+    (LOG_SERVICES as readonly string[]).includes(value),
+  );
+  const levels = listParam(params, "level").filter((value) =>
+    (LOG_LEVELS as readonly string[]).includes(value),
+  );
+
   return {
-    service: LOG_SERVICES.includes(service as never) ? service : "all",
-    level: LOG_LEVELS.includes(level as never) ? level : "all",
-    range: LOG_RANGES.includes(range as never) ? range : "1h",
+    services,
+    levels,
+    range: (LOG_RANGES as readonly string[]).includes(range) ? range : "1h",
     text: text.slice(0, 200),
     limit: Number.isFinite(limitRaw)
       ? Math.min(500, Math.max(1, Math.floor(limitRaw)))
