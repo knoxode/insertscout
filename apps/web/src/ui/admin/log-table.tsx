@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRightIcon } from "@heroicons/react/24/outline";
 
 import { Panel, eyebrowClass } from "@/components/ui/panel";
 import {
@@ -269,17 +270,27 @@ export function LogTable({
                           </p>
 
                           {Object.keys(entry.fields).length > 0 ? (
-                            <details className="mt-1">
-                              <summary className="flex cursor-pointer items-center gap-2 text-xs text-neutral-500 hover:text-neutral-300">
-                                fields
-                                <CopyButton
-                                  value={JSON.stringify(entry.fields, null, 2)}
-                                  label="Copy fields as JSON"
-                                />
+                            <details className="group/fields mt-1.5">
+                              <summary className="inline-flex cursor-pointer select-none items-center gap-1 rounded border border-neutral-700/80 bg-neutral-900/60 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider text-neutral-400 hover:border-neutral-500 hover:text-neutral-200">
+                                <ChevronRightIcon className="h-3 w-3 transition-transform group-open/fields:rotate-90" />
+                                Fields
+                                <span className="text-neutral-500">
+                                  ({Object.keys(entry.fields).length})
+                                </span>
                               </summary>
-                              <pre className="mt-2 overflow-x-auto rounded bg-black/40 p-2 text-xs text-neutral-400">
-                                {JSON.stringify(entry.fields, null, 2)}
-                              </pre>
+
+                              <div className="mt-2">
+                                <div className="mb-1 flex justify-end">
+                                  <CopyButton
+                                    className="opacity-100"
+                                    value={JSON.stringify(entry.fields, null, 2)}
+                                    label="Copy fields as JSON"
+                                  />
+                                </div>
+                                <pre className="overflow-x-auto rounded bg-black/40 p-2 text-xs text-neutral-400">
+                                  {JSON.stringify(entry.fields, null, 2)}
+                                </pre>
+                              </div>
                             </details>
                           ) : null}
                         </div>
