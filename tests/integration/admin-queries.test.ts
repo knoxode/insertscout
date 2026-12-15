@@ -220,7 +220,13 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await cleanup();
-  await db.$client.end();
+  // Deliberately no `db.$client.end()`. `db` is the process-wide pool created
+  // lazily in packages/db/src/db.ts and every integration file shares it, so
+  // closing it here made whichever file ran next fail with "Cannot use a pool
+  // after calling end on the pool". File order is filesystem-dependent, so that
+  // passed on one runner and failed on another. The pool belongs to the process,
+  // which exits when the run ends; a file must only end what it created itself
+  // (see tests/integration/db.test.ts, which owns its own Client).
 });
 
 describe("admin queries", () => {
