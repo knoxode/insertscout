@@ -51,12 +51,14 @@ jobs:
       # workflows build the same Dockerfiles from `main`, so a scheduled publish
       # warms exactly the layers the next CI build wants. This job's concurrency
       # group (`buildx-<scope>`) is shared with ci.yml, so two jobs never write
-      # the same scope at once; different scopes may overlap. The publish run
-      # also refreshes the ghcr registry cache (one upload a night) so the
-      # cold-runner fallback cannot rot. Local exports are never garbage
-      # collected, so the total is bounded here by evicting whole scopes; sizes
-      # are apparent sizes of this directory only and exclude Docker's image
-      # store and the builder container's own content store.
+      # the same scope at once; different scopes may overlap. This workflow is
+      # the only one that touches the ghcr registry cache: it exports it (one
+      # upload a night) and imports it only when the probe below finds it
+      # reachable, so the seed stays fresh without CI depending on it. Local
+      # exports are never garbage collected, so the total is bounded here by
+      # evicting whole scopes; sizes are apparent sizes of this directory only
+      # and exclude Docker's image store and the builder container's own content
+      # store.
       - name: Resolve and prune the local buildx cache
         id: cache
         run: |
@@ -106,7 +108,8 @@ jobs:
           fi
           echo "Local buildx cache after prune: ${used} bytes"
 
-          # This workflow refreshes the registry fallback; ci.yml only reads it.
+          # This workflow refreshes the registry seed for a rebuilt runner; CI
+          # never reads or writes it.
           if [ "${{ matrix.write_cache }}" = "true" ]; then
             {
               echo "exporters<<EOF"
@@ -138,6 +141,33 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # The registry cache is a cold-runner seed, not a dependency: a ghcr.io
+      # auth timeout in a cache import failed a CI build in run 49439413969
+      # (`failed to run Build function: DeadlineExceeded`). So probe it first
+      # and only offer the importer when it answers; a failed probe downgrades
+      # this publish to the local cache instead of failing it. Local stays
+      # first so the registry seed is never preferred.
+      - name: Compose the cache sources
+        id: cache_sources
+        run: |
+          set -euo pipefail
+          root="${{ steps.cache.outputs.root }}"
+          scope="${{ matrix.cache_scope }}"
+          registry=""
+          if timeout 20 docker buildx imagetools inspect \
+            "ghcr.io/${{ github.repository }}-buildcache:$scope" >/dev/null 2>&1; then
+            registry="type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:$scope"
+          else
+            echo "::warning::ghcr.io cache '$scope' is not reachable; this run uses the local buildx cache only."
+          fi
+          {
+            echo "sources<<EOF"
+            echo "type=local,src=$root/$scope"
+            if [ -n "$registry" ]; then echo "$registry"; fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "Registry cache fallback: ${registry:-none}"
+
       - name: Extract Docker metadata
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -156,11 +186,9 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Local disk cache first, then the ghcr registry cache that this
-          # workflow refreshes nightly. Both imports are best-effort.
-          cache-from: |
-            type=local,src=${{ steps.cache.outputs.root }}/${{ matrix.cache_scope }}
-            type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}
+          # Local first, registry second and only when the probe above found it
+          # reachable. The exporters below are also best-effort.
+          cache-from: ${{ steps.cache_sources.outputs.sources }}
           cache-to: ${{ steps.cache.outputs.exporters }}
           build-args: |
             SKIP_DB_INIT=1

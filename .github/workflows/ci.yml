@@ -359,10 +359,9 @@ jobs:
           name: insertscout-ci-${{ matrix.name }}
           cleanup: true
 
-      # Always log in: the registry cache fallback lives in ghcr.io. Fork pull
-      # requests get a read-only token, which is enough to import the cache but
-      # never writes it. A failed login only costs the fallback, not the job,
-      # because the local disk cache is tried first.
+      # Log in only for the push path: `main` publishes images to ghcr.io and
+      # the sign step needs the same token. No cache in this workflow uses the
+      # registry.
       - name: Log into registry
         continue-on-error: true
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -395,13 +394,13 @@ jobs:
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Local disk cache first, then the ghcr registry cache the publish
-          # workflow refreshes nightly. Both imports are best-effort, and this
-          # job only exports the local scope: the registry is written once a
-          # night by docker-publish.yml.
-          cache-from: |
-            type=local,src=${{ steps.cache.outputs.root }}/${{ matrix.cache_scope }}
-            type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}
+          # Local disk cache only. This workflow never contacts a registry for
+          # cache: a ghcr.io timeout in the fallback import failed the `web`
+          # build in run 49439413969 while its siblings passed. A rebuilt
+          # runner therefore starts cold here; the nightly publish warms the
+          # registry seed, and the host's Docker image store keeps the base
+          # images.
+          cache-from: type=local,src=${{ steps.cache.outputs.root }}/${{ matrix.cache_scope }}
           cache-to: ${{ matrix.write_cache && format('type=local,dest={0}/{1},mode=max,ignore-error=true', steps.cache.outputs.root, matrix.cache_scope) || '' }}
           build-args: |
             SKIP_DB_INIT=1

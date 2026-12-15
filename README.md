@@ -233,12 +233,15 @@ What that means in practice:
 - **Docker uses one shared daemon.** The buildx jobs use a fixed per-matrix
   builder name and remove the builder at the end of the job. Image layers are
   cached on the runner's disk in `~/.cache/buildx-cache/<scope>` (`mode=max`,
-  scopes `web` and `worker`, shared by `ci.yml` and the scheduled publish), and
-  the ghcr.io registry cache is imported as a cold fallback and refreshed once a
-  night by the publish workflow. Jobs that write the same scope are serialised
-  by a `buildx-<scope>` concurrency group in both workflows, because the local
-  exporter rewrites its index non-atomically. Nothing uses the GitHub Actions
-  cache: the repo's 10 GiB quota was already full of dead entries.
+  scopes `web` and `worker`). Jobs that write the same scope are serialised by a
+  `buildx-<scope>` concurrency group in both workflows, because the local
+  exporter rewrites its index non-atomically. **No CI build contacts a registry
+  for cache**: a ghcr.io auth timeout in the `cache-from` fallback failed the
+  `web` build in run 49439413969 while its siblings passed, so the registry
+  entry was removed from `ci.yml`. Only `docker-publish.yml` uses the ghcr cache
+  (`ghcr.io/<repo>-buildcache:<scope>`): it writes it once a night and imports it
+  only after a reachability probe, so a rebuilt runner can be warmed by a
+  publish run. Nothing uses the GitHub Actions cache.
 - **Caches live on the runner and are bounded there.** Dependencies come from
   the persistent Bun store in `~/.bun/install/cache`, evicted oldest-first to
   4 GiB on every job — size is the only policy, because Bun reuses entries by
@@ -246,8 +249,10 @@ What that means in practice:
   entries every job depends on. The buildx cache is bounded at 20 GiB before
   each build by evicting the largest scope through a container (buildkitd
   writes it as root, and `ghrunner` has no sudo); the job fails only if that
-  prune itself fails. Both are plain directories under `$HOME`, so a fresh
-  runner simply starts cold and the workflows still run.
+  prune itself fails. Both are plain directories under `$HOME`. A runner with a
+  fresh `$HOME` therefore builds CI cold from Docker's own image store, which
+  keeps the base images, until the next nightly publish repopulates the registry
+  seed — that is the accepted cost of not depending on a remote cache.
 
 ### While plex is down for maintenance
 
