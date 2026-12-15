@@ -233,11 +233,19 @@ What that means in practice:
 - **Docker uses one shared daemon and one runner process.** The buildx jobs use
   a fixed per-matrix builder name and remove the builder at the end of the job;
   that name would collide if a second runner process on the host ever ran the
-  same matrix entry concurrently, so plex runs exactly one. Image layers come
-  from the ghcr.io registry cache, not the 10 GB Actions cache.
-- **Dependency caches are bounded.** Dependencies are cached from `bun.lock` in
-  `~/.bun/install/cache`; the composite action drops entries untouched for 14
-  days and keeps the directory under 4 GiB.
+  same matrix entry concurrently, so plex runs exactly one. Image layers are
+  cached on the runner's disk in `~/.cache/buildx-cache/<scope>` (`mode=max`,
+  scopes `web` and `worker`, shared by `ci.yml` and the scheduled publish), and
+  the ghcr.io registry cache is read as a fallback when that directory is cold.
+  Nothing uses the GitHub Actions cache: the repo's 10 GiB quota was already
+  full of dead entries.
+- **Caches live on the runner and are bounded there.** Dependencies come from
+  the persistent Bun store in `~/.bun/install/cache`, pruned on every job
+  (entries untouched for 14 days, then oldest-first to 4 GiB); Docker layers are
+  bounded by a 20 GiB check that fails the build with the per-scope sizes rather
+  than deleting a directory another job might be writing. Both are plain
+  directories under `$HOME`, so a fresh runner simply starts cold and the
+  workflows still run.
 
 ### While plex is down for maintenance
 

@@ -1,6 +1,11 @@
-name: Setup Bun with cache
-description: Install Bun and workspace dependencies with a lockfile-based cache.
+name: Setup Bun from the persistent store
+description: Install Bun and workspace dependencies from the runner's persistent Bun store, pruned per run.
 
+# There is no remote cache. On the self-hosted runner $HOME persists between
+# jobs, so $HOME/.bun/install/cache is the cache: a warm install hardlinks from
+# it in about a second. The prune below is the only thing that manages it.
+# On a cold runner (fresh $HOME) the directory is absent, bun downloads exactly
+# what the lockfile needs, and nothing here fails.
 runs:
   using: composite
   steps:
@@ -9,47 +14,19 @@ runs:
       with:
         bun-version: 1.4.4
 
-    # The runner's $HOME survives between jobs, so the install store is usually
-    # already there: a warm install takes ~1 s because Bun hardlinks from it.
-    # Restoring the ~284 MB archive on top of that only downloads and extracts
-    # the same files again, and saving it on a miss is pointless when the repo's
-    # 10 GiB cache quota is already full. Restore only when the store is cold,
-    # which is the rebuilt-runner / first-run case.
-    - name: Check the persistent Bun install store
-      id: store
+    - name: Prune the persistent Bun install store
       shell: bash
+      # Composite actions have no `post:` hook, so the bound runs at the start
+      # of every job, before the install. The Actions cache service never
+      # deletes single entries and this store lives outside the workspace, so
+      # without this it would grow until it filled the plex VM.
       run: |
         set -euo pipefail
         cache="$HOME/.bun/install/cache"
-        if [ -n "$(ls -A "$cache" 2>/dev/null)" ]; then
-          echo "cold=false" >> "$GITHUB_OUTPUT"
-          echo "Bun store present ($(ls -A "$cache" | wc -l) entries); skipping the cache restore."
-        else
-          echo "cold=true" >> "$GITHUB_OUTPUT"
-          echo "Bun store is empty; restoring the archived cache."
-        fi
-
-    - name: Cache Bun install artifacts
-      if: steps.store.outputs.cold == 'true'
-      uses: actions/cache@v6
-      with:
-        path: ~/.bun/install/cache
-        key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
-        restore-keys: |
-          ${{ runner.os }}-bun-
-
-    - name: Prune the persistent Bun install cache
-      shell: bash
-      # Composite actions have no `post:` hook, so the bound runs as the last
-      # step before the install. It must stay after the cache restore: pruning
-      # first only deleted entries that the restore immediately re-extracted.
-      # On the self-hosted runner $HOME is the runner root and survives between
-      # jobs, and the Actions cache service never deletes single entries, so an
-      # unbounded `~/.bun/install/cache` would slowly fill the plex VM.
-      run: |
-        set -euo pipefail
-        cache="$HOME/.bun/install/cache"
-        [ -d "$cache" ] || exit 0
+        [ -d "$cache" ] || {
+          echo "No Bun store yet; bun install will populate it."
+          exit 0
+        }
 
         # Entries untouched for 14 days cannot be reused by a current lockfile.
         find "$cache" -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf -- {} +
@@ -69,7 +46,7 @@ runs:
           total_kib=$((total_kib - entry_kib))
           removed=$((removed + 1))
         done
-        echo "Bun install cache: $(du -sk "$cache" | cut -f1) KiB, ${removed} entries trimmed"
+        echo "Bun install store: $(du -sk "$cache" | cut -f1) KiB, ${removed} entries trimmed"
 
     - name: Install dependencies
       shell: bash

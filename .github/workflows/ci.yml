@@ -281,6 +281,29 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Layers are cached on the runner's disk, not in the GitHub cache: plex
+      # persists, so a warm build imports them for free and the repo's 10 GiB
+      # Actions-cache quota stays for nothing but dead entries. The registry
+      # cache below is kept as the cold fallback. `mkdir -p` keeps a fresh
+      # runner working; the guard fails loudly instead of letting the cache
+      # grow into the disk the live stack runs on, and never deletes anything
+      # while a build may be writing to it.
+      - name: Resolve the local buildx cache and check its size
+        id: cache
+        run: |
+          set -euo pipefail
+          root="$HOME/.cache/buildx-cache"
+          scope="${{ matrix.cache_scope }}"
+          mkdir -p "$root/$scope"
+          echo "root=$root" >> "$GITHUB_OUTPUT"
+          used=$(du -sb "$root" 2>/dev/null | cut -f1 || echo 0)
+          echo "Local buildx cache: ${used:-0} bytes under $root"
+          if [ "${used:-0}" -gt "$((20 * 1024 * 1024 * 1024))" ]; then
+            echo "::error::The local buildx cache is ${used} bytes, over the 20 GiB budget. Delete a scope directory under $root on the runner; CI will not delete one while a build may be writing to it."
+            du -sh "$root"/* 2>/dev/null | sort -h || true
+            exit 1
+          fi
+
       - name: Install cosign
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -297,9 +320,10 @@ jobs:
           name: insertscout-ci-${{ matrix.name }}
           cleanup: true
 
-      # Always log in: the registry cache below lives in ghcr.io. Fork pull
-      # requests get a read-only token, which is enough to restore the cache
-      # but never writes it. A failed login only costs the cache, not the job.
+      # Always log in: the registry cache fallback lives in ghcr.io. Fork pull
+      # requests get a read-only token, which is enough to import the cache but
+      # never writes it. A failed login only costs the fallback, not the job,
+      # because the local disk cache is tried first.
       - name: Log into registry
         continue-on-error: true
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -332,12 +356,13 @@ jobs:
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Registry cache instead of the 10 GB Actions cache quota: the
-          # Docker layer cache alone was pushing this repo over the limit,
-          # which evicted entries and forced full rebuilds. Only `main`
-          # refreshes it; pull requests restore it read-only.
-          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}
-          cache-to: ${{ matrix.write_cache && github.event_name == 'push' && github.ref == 'refs/heads/main' && format('type=registry,ref=ghcr.io/{0}-buildcache:{1},mode=max,ignore-error=true', github.repository, matrix.cache_scope) || '' }}
+          # Local disk cache first (free and warm on the persistent runner),
+          # then the ghcr registry cache as the cold-runner fallback. Both
+          # exporters are best-effort: a cache failure never fails the build.
+          cache-from: |
+            type=local,src=${{ steps.cache.outputs.root }}/${{ matrix.cache_scope }}
+            type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}
+          cache-to: ${{ matrix.write_cache && format('type=local,dest={0}/{1},mode=max,ignore-error=true', steps.cache.outputs.root, matrix.cache_scope) || '' }}
           build-args: |
             SKIP_DB_INIT=1
 

@@ -41,6 +41,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Same local disk cache and the same `web`/`worker` scopes as ci.yml: both
+      # workflows build the same Dockerfiles from `main`, so a scheduled publish
+      # warms exactly the layers the next CI build wants. That is safe only
+      # because the host runs one runner process, so two jobs never write the
+      # same scope at once. Registry cache stays as the cold fallback; a fresh
+      # runner just gets an empty directory.
+      - name: Resolve the local buildx cache and check its size
+        id: cache
+        run: |
+          set -euo pipefail
+          root="$HOME/.cache/buildx-cache"
+          scope="${{ matrix.cache_scope }}"
+          mkdir -p "$root/$scope"
+          echo "root=$root" >> "$GITHUB_OUTPUT"
+          used=$(du -sb "$root" 2>/dev/null | cut -f1 || echo 0)
+          echo "Local buildx cache: ${used:-0} bytes under $root"
+          if [ "${used:-0}" -gt "$((20 * 1024 * 1024 * 1024))" ]; then
+            echo "::error::The local buildx cache is ${used} bytes, over the 20 GiB budget. Delete a scope directory under $root on the runner; CI will not delete one while a build may be writing to it."
+            du -sh "$root"/* 2>/dev/null | sort -h || true
+            exit 1
+          fi
+
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
@@ -79,10 +101,12 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Registry cache shared with ci.yml so the scheduled/tag publish
-          # reuses the layers built by main instead of the 10 GB Actions cache.
-          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}
-          cache-to: ${{ matrix.write_cache && format('type=registry,ref=ghcr.io/{0}-buildcache:{1},mode=max,ignore-error=true', github.repository, matrix.cache_scope) || '' }}
+          # Local disk cache shared with ci.yml, then the ghcr registry cache as
+          # the cold-runner fallback. Both exporters are best-effort.
+          cache-from: |
+            type=local,src=${{ steps.cache.outputs.root }}/${{ matrix.cache_scope }}
+            type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}
+          cache-to: ${{ matrix.write_cache && format('type=local,dest={0}/{1},mode=max,ignore-error=true', steps.cache.outputs.root, matrix.cache_scope) || '' }}
           build-args: |
             SKIP_DB_INIT=1
 
