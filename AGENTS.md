@@ -101,6 +101,15 @@ branch and PR; add commits instead of opening a PR per small fix. Split only
 when changes are independently revertible/reviewable or need separate visual
 review, so the CI/build matrix stays at one run.
 
+## CI runs on the plex runner
+
+Workflows run on the repo-scoped self-hosted runner `plex-insertscout` on
+`plex`, not on `ubuntu-latest`, so CI waits while plex is down; do not cancel a
+queued run for that reason. The host provides Docker, `minimap2`, `samtools`,
+`curl` and `jq` but no `sudo`, so a workflow must not install system packages:
+change `knoxode/homelab-ag` `scripts/runner-bootstrap.sh` instead. `README.md`
+("Where CI runs") covers how to inspect and rerun a run.
+
 ## Production is gated
 
 `main` is the deploy branch: a merge publishes `:main` images and triggers the
