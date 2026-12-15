@@ -352,16 +352,26 @@ docker build -f apps/web/Dockerfile --target migrate -t insertscout-migrate .
 `docker-compose.prod.yml` is the live `insertscout` stack. It is a Portainer
 Git-based stack tracking this file on `main`; the repository compose file is
 the source of truth. The stack has no polling interval; the CI deploy job calls
-the stack webhook for an immediate update. The old `locatdna-dev-db` stack has
-been retired.
+the stack webhook for an immediate update.
+
+**The datastores are not part of this stack.** Postgres and Valkey are provided
+by the shared `swarm-db` stack on the external `db_internal` overlay
+(`postgres:5432` and `valkey:6379`, services `swarm-db_postgres` and
+`swarm-db_valkey` on plex). `web`, `worker` and `migrate` join that network and
+address the shared hosts by name: `DATABASE_URL` is built from the
+`POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` variables of the Portainer
+stack environment, and Redis uses `REDIS_PASSWORD` against `valkey`. No new
+variables are required. The former per-stack `db` and `redis` services, their
+`/opt/locatdna-dev-db` and `/opt/locatdna-dev-redis` bind mounts and their host
+ports are gone, so a redeploy can no longer revert the app to local databases.
 
 The `migrate` service is defined with 0 replicas so a one-shot task cannot make
 the Portainer deployment look failed. Scale it to 1 when you want to run it, or
 use the pre-deploy command; Docker Swarm does not order it after the database:
 
 ```bash
-docker run --rm --network insertscout_locatdna_internal \
-  -e DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}" \
+docker run --rm --network db_internal \
+  -e DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}" \
   ghcr.io/knoxode/insertscout-migrate:main
 ```
 
