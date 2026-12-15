@@ -5,7 +5,7 @@
 # fallback (see `USE_DOCKER=1` in bootstrap-dev.sh).
 #
 # Usage:
-#   ./scripts/dev-services.sh start
+#   ./scripts/dev-services.sh start [postgres|redis]
 #   ./scripts/dev-services.sh stop
 #   ./scripts/dev-services.sh restart
 #   ./scripts/dev-services.sh status
@@ -186,12 +186,24 @@ stop_redis() {
 
 case "${1:-start}" in
   start)
-    start_postgres
-    start_redis
+    target="${2:-all}"
+    case "$target" in
+      all) start_postgres; start_redis ;;
+      postgres|db) start_postgres ;;
+      redis) start_redis ;;
+      *)
+        echo "usage: $0 start [postgres|redis]" >&2
+        exit 2
+        ;;
+    esac
     echo
     echo "Local development services are running."
-    echo "  DATABASE_URL=postgresql://insertscout:insertscout@$PG_DB_HOST:$PGPORT/insertscout"
-    echo "  REDIS_HOST=$REDIS_DB_HOST REDIS_PORT=$REDIS_PORT"
+    if [ "$target" != "redis" ]; then
+      echo "  DATABASE_URL=postgresql://insertscout:insertscout@$PG_DB_HOST:$PGPORT/insertscout"
+    fi
+    if [ "$target" != "postgres" ] && [ "$target" != "db" ]; then
+      echo "  REDIS_HOST=$REDIS_DB_HOST REDIS_PORT=$REDIS_PORT"
+    fi
     ;;
   stop)
     if port_in_use 3000; then

@@ -42,7 +42,14 @@ bun run dev
 # Focused loops: the counterpart still runs locally so jobs and uploads work
 bun run dev:web       # web in the foreground, worker in the background
 bun run dev:worker    # worker in the foreground, web in the background
+
+# UI-only loop: no worker, no Redis/BullMQ
+bun run dev:ui
 ```
+
+For layout, styling or component work, use `bun run dev:ui` and start only
+Postgres if the route reads data (`./scripts/dev-services.sh start postgres`).
+Do not start the full stack for visual-only checks.
 
 Open <http://localhost:3000>.
 
@@ -79,6 +86,7 @@ shell, not containers. State lives in `.dev/` (gitignored):
 
 ```bash
 ./scripts/dev-services.sh start     # Postgres + Redis
+./scripts/dev-services.sh start postgres  # Postgres only (UI checks)
 ./scripts/dev-services.sh status
 ./scripts/dev-services.sh logs
 ./scripts/dev-services.sh stop
@@ -171,7 +179,8 @@ shell and the Docker worker image.
 ## Useful commands
 
 ```bash
-bun run dev                 # web dev server
+bun run dev                 # web + worker dev servers
+bun run dev:ui              # web UI only, no worker
 bun run dev:worker          # worker dev server
 bun run dev:services        # start Postgres + Redis
 bun run dev:services:down   # stop Postgres + Redis
