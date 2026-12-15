@@ -114,8 +114,10 @@ USE_DOCKER=1 ./scripts/bootstrap-dev.sh
 
 Do not merge to `main` or deploy to production without explicit approval from
 the developer you are working with. `main` is the deploy branch: a merge
-publishes `:main` images and triggers the Portainer webhook. Build and verify
-features locally first.
+publishes `:main` images and triggers the Portainer webhook. Images go out only
+on a push to `main`, on the nightly `Docker Publish` schedule and on `v*.*.*`
+tags — never on a push to a feature branch. Build and verify features locally
+first.
 
 ### Registering in development
 
@@ -194,8 +196,9 @@ created with `db:push` can be marked as already baselined with
 migrating.
 
 The development database is `insertscout`; the automated-test database is
-`insertscout_test`. Both live in the Postgres container from
-`docker-compose.dev.yml`.
+`insertscout_test`. `scripts/dev-services.sh` creates both in its Nix-native
+Postgres; with `USE_DOCKER=1` they live in the Postgres container from
+`docker-compose.dev.yml` instead.
 
 ## CI
 
@@ -227,9 +230,10 @@ What that means in practice:
 - **Job state is reset, not inherited.** `actions/checkout` still resets the
   workspace (`git clean -ffdx`), and job-level `env:` wins over a leftover
   `.env`.
-- **Postgres runs as a service container on a port Docker picks.** 5432 is taken
-  by the live stack, so the integration job derives `DATABASE_URL` and
-  `DATABASE_URL_TEST` from `${{ job.services.postgres.ports['5432'] }}`.
+- **Postgres runs as a service container on a port Docker picks.** 5432 already
+  hosts the live database on plex, so the integration job derives
+  `DATABASE_URL` and `DATABASE_URL_TEST` from
+  `${{ job.services.postgres.ports['5432'] }}`.
 - **Docker uses one shared daemon.** The buildx jobs use a fixed per-matrix
   builder name and remove the builder at the end of the job. Image layers are
   cached on the runner's disk in `~/.cache/buildx-cache/<scope>` (`mode=max`,
@@ -252,7 +256,11 @@ What that means in practice:
   prune itself fails. Both are plain directories under `$HOME`. A runner with a
   fresh `$HOME` therefore builds CI cold from Docker's own image store, which
   keeps the base images, until the next nightly publish repopulates the registry
-  seed — that is the accepted cost of not depending on a remote cache.
+  seed — that is the accepted cost of not depending on a remote cache. The
+  measured effect of keeping both caches on the runner: validation jobs that
+  took 200–280 s now finish in 16–39 s. A cold `$HOME` pays the old cost again
+  until the caches refill, and its first Docker build is slow; later builds
+  report `CACHED` for unchanged layers.
 
 ### While plex is down for maintenance
 
@@ -361,7 +369,11 @@ by the shared `swarm-db` stack on the external `db_internal` overlay
 address the shared hosts by name: `DATABASE_URL` is built from the
 `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` variables of the Portainer
 stack environment, and Redis uses `REDIS_PASSWORD` against `valkey`. No new
-variables are required. The former per-stack `db` and `redis` services, their
+variables are required. The shared Postgres database is `locatdna-db`, owned by
+role `shaiikura`; Valkey serves DB index 0, and the app sets no database index,
+so every consumer on that server shares index 0. `db_internal` is declared
+`external: true`, so the `swarm-db` stack must already be deployed on plex
+before this stack starts. The former per-stack `db` and `redis` services, their
 `/opt/locatdna-dev-db` and `/opt/locatdna-dev-redis` bind mounts and their host
 ports are gone, so a redeploy can no longer revert the app to local databases.
 
