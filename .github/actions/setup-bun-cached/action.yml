@@ -9,7 +9,28 @@ runs:
       with:
         bun-version: 1.4.4
 
+    # The runner's $HOME survives between jobs, so the install store is usually
+    # already there: a warm install takes ~1 s because Bun hardlinks from it.
+    # Restoring the ~284 MB archive on top of that only downloads and extracts
+    # the same files again, and saving it on a miss is pointless when the repo's
+    # 10 GiB cache quota is already full. Restore only when the store is cold,
+    # which is the rebuilt-runner / first-run case.
+    - name: Check the persistent Bun install store
+      id: store
+      shell: bash
+      run: |
+        set -euo pipefail
+        cache="$HOME/.bun/install/cache"
+        if [ -n "$(ls -A "$cache" 2>/dev/null)" ]; then
+          echo "cold=false" >> "$GITHUB_OUTPUT"
+          echo "Bun store present ($(ls -A "$cache" | wc -l) entries); skipping the cache restore."
+        else
+          echo "cold=true" >> "$GITHUB_OUTPUT"
+          echo "Bun store is empty; restoring the archived cache."
+        fi
+
     - name: Cache Bun install artifacts
+      if: steps.store.outputs.cold == 'true'
       uses: actions/cache@v6
       with:
         path: ~/.bun/install/cache
@@ -52,4 +73,6 @@ runs:
 
     - name: Install dependencies
       shell: bash
-      run: bun install --frozen-lockfile
+      # `time` is instrumentation only: it puts the real install duration in the
+      # job log so the remaining per-job fixed cost can be attributed.
+      run: time bun install --frozen-lockfile
