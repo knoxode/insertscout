@@ -1,5 +1,11 @@
 name: CI
 
+# Every job runs on the repo-scoped self-hosted runner `plex-insertscout` on
+# the plex Proxmox VM (labels `self-hosted` and `insertscout-ci`), not on
+# GitHub-hosted `ubuntu-latest`. The runner is persistent and has Docker but no
+# sudo, so nothing here may install system packages; see README.md "Where CI
+# runs" for what the host provides and what to do while plex is offline.
+
 on:
   push:
     branches: [main]
@@ -17,7 +23,7 @@ jobs:
 
   lint:
     name: Computational / Lint
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
     steps:
       - uses: actions/checkout@v7
       - uses: biomejs/setup-biome@v2.8.0
@@ -29,7 +35,7 @@ jobs:
 
   typecheck:
     name: Computational / Typecheck
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun-cached
@@ -38,7 +44,7 @@ jobs:
 
   migration-drift:
     name: Computational / Migration drift
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun-cached
@@ -51,7 +57,7 @@ jobs:
 
   unit:
     name: Computational / Unit tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun-cached
@@ -62,7 +68,7 @@ jobs:
 
   integration:
     name: Computational / Integration tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
     services:
       postgres:
         image: postgres:17-alpine
@@ -101,7 +107,7 @@ jobs:
 
   biology:
     name: Biological / Synthetic inference
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
     steps:
       - uses: actions/checkout@v7
       - name: Cache alignment tools
@@ -128,7 +134,7 @@ jobs:
       - unit
       - integration
       - biology
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
     steps:
       - name: Require all computational and biological validation
         run: echo "All validation jobs passed."
@@ -144,7 +150,7 @@ jobs:
   docker:
     name: Build / Docker (${{ matrix.name }})
     needs: quality
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
     permissions:
       contents: read
       packages: write
@@ -237,7 +243,7 @@ jobs:
     name: Deploy / Portainer
     needs: docker
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
     steps:
       - name: Resolve Portainer webhook from Infisical
         id: resolve
