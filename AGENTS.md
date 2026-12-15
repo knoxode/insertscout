@@ -105,13 +105,17 @@ review, so the CI/build matrix stays at one run.
 
 Workflows run on the repo-scoped self-hosted runner `plex-insertscout` on
 `plex`, not on `ubuntu-latest`, so CI waits while plex is down; do not cancel a
-queued run for that reason. The bootstrap installs `gh`, `shellcheck`,
-`minimap2` and `samtools` (base image: `curl`, `jq`, Docker) and `ghrunner` has
-no `sudo`, so a workflow must not install system packages: change
-`knoxode/homelab-ag` `scripts/runner-bootstrap.sh` instead. Because jobs execute
-on the production host, the repository must require approval for workflow runs
-from all outside collaborators. `README.md` ("Where CI runs", "Fork pull
-requests") covers how to inspect and rerun a run.
+queued run for that reason. The runner sits on the production host and its user
+is in the host `docker` group, so every self-hosted job is gated on
+`github.event.pull_request.head.repo.full_name == github.repository`: a fork pull
+request runs no job and never gets a green "Validation gate". Validate a fork by
+cherry-picking it onto a branch here — there is no approve-and-run path, and the
+outside-collaborator approval setting stays as defence in depth. The bootstrap
+installs `gh`, `shellcheck`, `minimap2` and `samtools` (base image: `curl`,
+`jq`, Docker) and `ghrunner` has no `sudo`, so a workflow must not install
+system packages: change `knoxode/homelab-ag` `scripts/runner-bootstrap.sh`
+instead. `README.md` ("Where CI runs", "Fork pull requests") covers how to
+inspect and rerun a run.
 
 ## Production is gated
 

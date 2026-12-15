@@ -23,6 +23,10 @@ jobs:
 
   lint:
     name: Computational / Lint
+    # A fork PR must never be scheduled on this runner: it sits on the
+    # production host and its user is in the host's docker group. Every
+    # self-hosted job carries this gate; the lint guard below enforces that.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, insertscout-ci]
     timeout-minutes: 15
     steps:
@@ -40,6 +44,22 @@ jobs:
             exit 1
           fi
           echo "No GitHub-hosted runner in .github/workflows/."
+      # The fork gate is the only thing between a public pull request and the
+      # production host, so count job-level self-hosted `runs-on` lines against
+      # job-level fork gates. `deploy` is push-to-main only and needs no gate.
+      - name: Fail if a self-hosted job is missing the fork gate
+        run: |
+          set -euo pipefail
+          file=.github/workflows/ci.yml
+          host=$(grep -cE '^    runs-on: \[self-hosted' "$file" || true)
+          gated=$(grep -cE '^    if: .*head\.repo\.full_name == github\.repository' "$file" || true)
+          push_only=$(grep -cE "^    if: github\.event_name == 'push'" "$file" || true)
+          echo "self-hosted jobs: ${host}, fork gates: ${gated}, push-only jobs: ${push_only}"
+          if [ "$gated" -ne $((host - push_only)) ]; then
+            echo "::error::Every self-hosted job in ci.yml needs the fork gate (found ${gated} for $((host - push_only)) jobs)."
+            exit 1
+          fi
+          echo "Every self-hosted job carries the fork gate."
       - uses: biomejs/setup-biome@v2.8.0
         with:
           version: 2.6.8
@@ -49,6 +69,7 @@ jobs:
 
   typecheck:
     name: Computational / Typecheck
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, insertscout-ci]
     timeout-minutes: 15
     steps:
@@ -59,6 +80,7 @@ jobs:
 
   migration-drift:
     name: Computational / Migration drift
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, insertscout-ci]
     timeout-minutes: 15
     steps:
@@ -74,6 +96,7 @@ jobs:
 
   unit:
     name: Computational / Unit tests
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, insertscout-ci]
     timeout-minutes: 20
     steps:
@@ -86,6 +109,7 @@ jobs:
 
   integration:
     name: Computational / Integration tests
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, insertscout-ci]
     timeout-minutes: 20
     services:
@@ -151,6 +175,7 @@ jobs:
 
   biology:
     name: Biological / Synthetic inference
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, insertscout-ci]
     timeout-minutes: 20
     steps:
@@ -188,6 +213,9 @@ jobs:
 
   quality:
     name: Validation gate
+    # Skipped on a fork PR because every job it needs is skipped: a fork gets no
+    # validation run at all, and the gate must never report green for that.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     needs:
       - lint
       - typecheck
@@ -210,6 +238,7 @@ jobs:
 
   docker:
     name: Build / Docker (${{ matrix.name }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     needs: quality
     runs-on: [self-hosted, insertscout-ci]
     timeout-minutes: 45

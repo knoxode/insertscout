@@ -260,11 +260,26 @@ missed scheduled run waits for the next night or the next release tag.
 
 ### Fork pull requests
 
-These workflows now execute on the production host, next to the live stack, so
-the repository must require approval for workflow runs from **all** outside
-collaborators (Settings → Actions → General). Treat that as a requirement of the
-self-hosted setup: a fork pull request must never run a job on plex without a
-maintainer approving it first.
+The runner sits on the production host and its user is in the host's `docker`
+group, so nothing from outside this repository may ever execute there. That is
+enforced in the workflow, not by policy: every self-hosted job in
+`.github/workflows/ci.yml` carries the same gate.
+
+```yaml
+if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+```
+
+A pull request from a fork therefore runs no job at all. `quality` needs those
+jobs, so it reports *skipped* — "Validation gate" never turns green for a fork
+PR, and no validation happens. `deploy` is push-to-`main` only and cannot be
+fork-triggered. The runner is repo-scoped (`plex-insertscout`) and only takes
+jobs labelled `self-hosted, insertscout-ci` from this repository, and the `lint`
+job fails the build if a self-hosted job ever loses its gate.
+
+To validate a fork contribution, cherry-pick it onto a branch in this repository
+and open the pull request here; there is no approve-and-run path. Keep "require
+approval for workflow runs from all outside collaborators"
+(Settings → Actions → General) as defence in depth.
 
 ## Roles
 
