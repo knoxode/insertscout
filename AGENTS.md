@@ -126,11 +126,14 @@ CI runs", "Fork pull requests") covers how to inspect and rerun a run.
 ## Production is gated
 
 `main` is the deploy branch: a merge publishes `:main` images and triggers the
-Portainer webhook for stack 52. The stack does not run its own databases:
-Postgres and Valkey come from the shared `swarm-db` stack over the external
-`db_internal` network, using only the variables already in the Portainer stack
-environment (see README "Production deployment"). Never add `db` or `redis`
-services back to `docker-compose.prod.yml`.
+Portainer webhook for stack 52. A push to any other branch publishes and deploys
+nothing; images otherwise come only from the nightly `Docker Publish` schedule
+and `v*.*.*` tags. The stack defines no databases of its own: Postgres and
+Valkey come from the shared `swarm-db` stack over the external `db_internal`
+network (`external: true`, so it must already exist on plex), using only the
+variables already in the Portainer stack environment (see README "Production
+deployment"). Never add `db` or `redis` services back to
+`docker-compose.prod.yml`.
 
 **Do not merge to `main`, push a release tag, or deploy without explicit
 approval from the developer you are working with.** Build on a branch, verify
