@@ -34,7 +34,9 @@ jobs:
       # The plex runner is the only execution path: a job that drifts back to a
       # GitHub-hosted runner would quietly run somewhere else. Catch it here.
       # The pattern is anchored to the start of the line so this step's own
-      # command line cannot match it.
+      # command line cannot match it. Known limits: it sees only the inline
+      # `runs-on:` form, so a block list (`runs-on:` then `- ubuntu-latest`) or a
+      # dynamic `${{ matrix.os }}` escapes. A tripwire, not a boundary.
       - name: Fail if a job targets a GitHub-hosted runner
         run: |
           set -euo pipefail
@@ -47,6 +49,8 @@ jobs:
       # The fork gate is the only thing between a public pull request and the
       # production host, so count job-level self-hosted `runs-on` lines against
       # job-level fork gates. `deploy` is push-to-main only and needs no gate.
+      # It only reads ci.yml: a fork PR that adds or edits workflow files is
+      # handled by the repository approval setting, not by this check.
       - name: Fail if a self-hosted job is missing the fork gate
         run: |
           set -euo pipefail
@@ -149,6 +153,13 @@ jobs:
             echo "::error::Refusing to run: the Postgres service resolved to port '${PGPORT:-<empty>}', not a Docker-assigned port."
             exit 1
           fi
+          # A malformed context value must never be concatenated into a URL.
+          case "$PGPORT" in
+            *[!0-9]*)
+              echo "::error::Refusing to run: the Postgres service port '${PGPORT}' is not numeric."
+              exit 1
+              ;;
+          esac
           url="postgresql://insertscout:insertscout@127.0.0.1:${PGPORT}"
           echo "Containerised Postgres is published on 127.0.0.1:${PGPORT}"
           {

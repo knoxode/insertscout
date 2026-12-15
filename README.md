@@ -260,26 +260,48 @@ missed scheduled run waits for the next night or the next release tag.
 
 ### Fork pull requests
 
-The runner sits on the production host and its user is in the host's `docker`
-group, so nothing from outside this repository may ever execute there. That is
-enforced in the workflow, not by policy: every self-hosted job in
-`.github/workflows/ci.yml` carries the same gate.
+Plex is a production host and the runner's user is in the host's `docker` group,
+so nothing from outside this repository should ever execute there. Three layers
+stand in the way, and they are not interchangeable.
 
-```yaml
-if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-```
+1. **The job gate stops an ordinary fork PR.** Every self-hosted job in
+   `.github/workflows/ci.yml` carries the same `if:`:
 
-A pull request from a fork therefore runs no job at all. `quality` needs those
-jobs, so it reports *skipped* — "Validation gate" never turns green for a fork
-PR, and no validation happens. `deploy` is push-to-`main` only and cannot be
-fork-triggered. The runner is repo-scoped (`plex-insertscout`) and only takes
-jobs labelled `self-hosted, insertscout-ci` from this repository, and the `lint`
-job fails the build if a self-hosted job ever loses its gate.
+   ```yaml
+   if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+   ```
 
-To validate a fork contribution, cherry-pick it onto a branch in this repository
-and open the pull request here; there is no approve-and-run path. Keep "require
-approval for workflow runs from all outside collaborators"
-(Settings → Actions → General) as defence in depth.
+   An outside pull request that does not touch workflows therefore schedules no
+   job on plex at all.
+2. **A fork PR that edits workflows is stopped by a repository setting.** A
+   `pull_request` run executes *the pull request's own copy* of the workflow
+   files, so a fork can rewrite `ci.yml` — or add another workflow with
+   `runs-on: [self-hosted, insertscout-ci]` — and that copy decides what runs.
+   The job gate cannot stop this, and the `lint` counter cannot see it either,
+   because it only reads `ci.yml`. The control is **Actions → General → "Require
+   approval for all outside collaborators"** (`all_external_contributors`). It is
+   a hard prerequisite for running CI here, not an optional extra: if that
+   setting is ever relaxed, a fork PR that edits workflows reaches plex as soon
+   as someone approves the run.
+3. **Code review is the tripwire for merges.** `.github/CODEOWNERS` requires a
+   `@knoxode` review for `.github/workflows/` and `.github/actions/`. It stops a
+   workflow-editing fork PR from *merging* unreviewed; it does not stop it being
+   approved and run.
+
+Operational rules:
+
+- **Reject, never approve, a fork PR that touches `.github/workflows/`.**
+  Approving the run does not rescue it — the gates are still false, so the run is
+  all-skipped — but approval is what schedules it on plex in the first place.
+- **Never merge a fork PR.** Its "Validation gate" check reports *skipped*, and
+  GitHub counts a skipped required check as passing, so the `Protect Main`
+  ruleset does not block the merge — while a merge to `main` publishes images and
+  fires the deploy. Validate a fork contribution by cherry-picking it onto a
+  branch in this repository and opening the pull request here.
+
+The runner is repo-scoped (`plex-insertscout`): it only accepts jobs from this
+repository. Its `insertscout-ci` label is not a filter — a job that asks for
+`self-hosted` alone still matches this runner, so labels keep nothing out.
 
 ## Roles
 
