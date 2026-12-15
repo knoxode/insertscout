@@ -69,6 +69,7 @@ jobs:
   integration:
     name: Computational / Integration tests
     runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17-alpine
@@ -76,18 +77,37 @@ jobs:
           POSTGRES_USER: insertscout
           POSTGRES_PASSWORD: insertscout
           POSTGRES_DB: insertscout
+        # Container port only: Docker publishes it on a free host port. The
+        # plex runner already runs the live insertscout Postgres on 5432, so a
+        # fixed host port made the service container fail to start there. The
+        # URLs below are derived from whatever port Docker picks, which works
+        # on a hosted runner in exactly the same way.
         ports:
-          - 5432:5432
+          - 5432
         options: >-
           --health-cmd "pg_isready -U insertscout"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      DATABASE_URL: postgresql://insertscout:insertscout@localhost:5432/insertscout
-      DATABASE_URL_TEST: postgresql://insertscout:insertscout@localhost:5432/insertscout_test
     steps:
       - uses: actions/checkout@v7
+
+      # The `job` context is not available in a job-level `env:` block, so the
+      # service port is resolved here and exported for the later steps.
+      # Exported variables win over a leftover `.env`: check-dev-env.sh keeps
+      # explicit values and `bun --env-file` does not overwrite the environment.
+      - name: Derive the Postgres URLs from the published service port
+        env:
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          set -euo pipefail
+          url="postgresql://insertscout:insertscout@localhost:${PGPORT}"
+          echo "Containerised Postgres is published on localhost:${PGPORT}"
+          {
+            echo "DATABASE_URL=${url}/insertscout"
+            echo "DATABASE_URL_TEST=${url}/insertscout_test"
+          } >> "$GITHUB_ENV"
+
       - uses: ./.github/actions/setup-bun-cached
       - name: Create test database
         run: |
@@ -110,11 +130,27 @@ jobs:
     runs-on: [self-hosted, insertscout-ci]
     steps:
       - uses: actions/checkout@v7
-      - name: Cache alignment tools
-        uses: awalsh128/cache-apt-pkgs-action@v2
-        with:
-          packages: minimap2 samtools
-          version: 1.0
+
+      # The suite skips itself when minimap2 or samtools is missing, so a host
+      # without them would produce a green job that tested nothing. Assert the
+      # tools first and fail with a message that says where to fix it. The job
+      # cannot install them: the plex runner preinstalls both system-wide
+      # (knoxode/homelab-ag scripts/runner-bootstrap.sh) and ghrunner has no sudo.
+      - name: Require minimap2 and samtools on the runner host
+        run: |
+          set -euo pipefail
+          status=0
+          for tool in minimap2 samtools; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              echo "::error::${tool} is not on PATH. Install it in the runner host bootstrap, not in this workflow."
+              status=1
+            elif ! "$tool" --version; then
+              echo "::error::${tool} is on PATH but '${tool} --version' failed."
+              status=1
+            fi
+          done
+          exit "$status"
+
       - uses: ./.github/actions/setup-bun-cached
       - name: Build workspace packages
         run: bun run build:packages
