@@ -1,5 +1,11 @@
 name: CI
 
+# Every job runs on the repo-scoped self-hosted runner `plex-insertscout` on
+# the plex Proxmox VM (labels `self-hosted` and `insertscout-ci`), not on
+# GitHub-hosted `ubuntu-latest`. The runner is persistent and has Docker but no
+# sudo, so nothing here may install system packages; see README.md "Where CI
+# runs" for what the host provides and what to do while plex is offline.
+
 on:
   push:
     branches: [main]
@@ -17,9 +23,47 @@ jobs:
 
   lint:
     name: Computational / Lint
-    runs-on: ubuntu-latest
+    # A fork PR must never be scheduled on this runner: it sits on the
+    # production host and its user is in the host's docker group. Every
+    # self-hosted job carries this gate; the lint guard below enforces that.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      # The plex runner is the only execution path: a job that drifts back to a
+      # GitHub-hosted runner would quietly run somewhere else. Catch it here.
+      # The pattern is anchored to the start of the line so this step's own
+      # command line cannot match it. Known limits: it sees only the inline
+      # `runs-on:` form, so a block list (`runs-on:` then `- ubuntu-latest`) or a
+      # dynamic `${{ matrix.os }}` escapes. A tripwire, not a boundary.
+      - name: Fail if a job targets a GitHub-hosted runner
+        run: |
+          set -euo pipefail
+          pattern="^[[:space:]]*runs-on:[[:space:]]*\[?['\"]?(ubuntu|windows|macos)"
+          if grep -rnE "$pattern" .github/workflows/; then
+            echo "::error::Workflows must run on the plex runner. Use [self-hosted, insertscout-ci]."
+            exit 1
+          fi
+          echo "No GitHub-hosted runner in .github/workflows/."
+      # The fork gate is the only thing between a public pull request and the
+      # production host, so count job-level self-hosted `runs-on` lines against
+      # job-level fork gates. `deploy` is push-to-main only and needs no gate.
+      # It only reads ci.yml: a fork PR that adds or edits workflow files is
+      # handled by the repository approval setting, not by this check.
+      - name: Fail if a self-hosted job is missing the fork gate
+        run: |
+          set -euo pipefail
+          file=.github/workflows/ci.yml
+          host=$(grep -cE '^    runs-on: \[self-hosted' "$file" || true)
+          gated=$(grep -cE '^    if: .*head\.repo\.full_name == github\.repository' "$file" || true)
+          push_only=$(grep -cE "^    if: github\.event_name == 'push'" "$file" || true)
+          echo "self-hosted jobs: ${host}, fork gates: ${gated}, push-only jobs: ${push_only}"
+          if [ "$gated" -ne $((host - push_only)) ]; then
+            echo "::error::Every self-hosted job in ci.yml needs the fork gate (found ${gated} for $((host - push_only)) jobs)."
+            exit 1
+          fi
+          echo "Every self-hosted job carries the fork gate."
       - uses: biomejs/setup-biome@v2.8.0
         with:
           version: 2.6.8
@@ -29,7 +73,9 @@ jobs:
 
   typecheck:
     name: Computational / Typecheck
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun-cached
@@ -38,20 +84,25 @@ jobs:
 
   migration-drift:
     name: Computational / Migration drift
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun-cached
+      # No DATABASE_URL: drizzle-kit generate only reads the schema. On plex a
+      # localhost:5432 URL would name the live database, so never hand this job
+      # one that a future push or migrate could connect with.
       - name: Generate migrations and fail on uncommitted drift
-        env:
-          DATABASE_URL: postgresql://insertscout:insertscout@localhost:5432/insertscout
         run: |
           bun run --filter @insertscout/db db:generate
           git diff --exit-code -- packages/db/drizzle
 
   unit:
     name: Computational / Unit tests
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun-cached
@@ -62,7 +113,9 @@ jobs:
 
   integration:
     name: Computational / Integration tests
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17-alpine
@@ -70,18 +123,50 @@ jobs:
           POSTGRES_USER: insertscout
           POSTGRES_PASSWORD: insertscout
           POSTGRES_DB: insertscout
+        # Two constraints on plex. Host port 5432 belongs to the live
+        # insertscout Postgres, so the host port is Docker-assigned; and the
+        # service must not be reachable from the LAN, so it binds to loopback
+        # only. The URL below uses 127.0.0.1 rather than localhost so a
+        # resolution to ::1 cannot miss the IPv4-only binding.
         ports:
-          - 5432:5432
+          - "127.0.0.1::5432"
         options: >-
           --health-cmd "pg_isready -U insertscout"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      DATABASE_URL: postgresql://insertscout:insertscout@localhost:5432/insertscout
-      DATABASE_URL_TEST: postgresql://insertscout:insertscout@localhost:5432/insertscout_test
     steps:
       - uses: actions/checkout@v7
+
+      # The `job` context is not available in a job-level `env:` block, so the
+      # service port is resolved here and exported for the later steps.
+      # Exported variables win over a leftover `.env`: check-dev-env.sh keeps
+      # explicit values and `bun --env-file` does not overwrite the environment.
+      - name: Derive the Postgres URLs from the published service port
+        env:
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          set -euo pipefail
+          # 5432 is the live insertscout database on plex. Anything but a
+          # Docker-assigned ephemeral port means the suite would run against it.
+          if [ -z "${PGPORT:-}" ] || [ "$PGPORT" = "5432" ]; then
+            echo "::error::Refusing to run: the Postgres service resolved to port '${PGPORT:-<empty>}', not a Docker-assigned port."
+            exit 1
+          fi
+          # A malformed context value must never be concatenated into a URL.
+          case "$PGPORT" in
+            *[!0-9]*)
+              echo "::error::Refusing to run: the Postgres service port '${PGPORT}' is not numeric."
+              exit 1
+              ;;
+          esac
+          url="postgresql://insertscout:insertscout@127.0.0.1:${PGPORT}"
+          echo "Containerised Postgres is published on 127.0.0.1:${PGPORT}"
+          {
+            echo "DATABASE_URL=${url}/insertscout"
+            echo "DATABASE_URL_TEST=${url}/insertscout_test"
+          } >> "$GITHUB_ENV"
+
       - uses: ./.github/actions/setup-bun-cached
       - name: Create test database
         run: |
@@ -101,14 +186,32 @@ jobs:
 
   biology:
     name: Biological / Synthetic inference
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: Cache alignment tools
-        uses: awalsh128/cache-apt-pkgs-action@v2
-        with:
-          packages: minimap2 samtools
-          version: 1.0
+
+      # The suite skips itself when minimap2 or samtools is missing, so a host
+      # without them would produce a green job that tested nothing. Assert the
+      # tools first and fail with a message that says where to fix it. The job
+      # cannot install them: the plex runner preinstalls both system-wide
+      # (knoxode/homelab-ag scripts/runner-bootstrap.sh) and ghrunner has no sudo.
+      - name: Require minimap2 and samtools on the runner host
+        run: |
+          set -euo pipefail
+          status=0
+          for tool in minimap2 samtools; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              echo "::error::${tool} is not on PATH. Install it in the runner host bootstrap, not in this workflow."
+              status=1
+            elif ! "$tool" --version; then
+              echo "::error::${tool} is on PATH but '${tool} --version' failed."
+              status=1
+            fi
+          done
+          exit "$status"
+
       - uses: ./.github/actions/setup-bun-cached
       - name: Build workspace packages
         run: bun run build:packages
@@ -121,6 +224,9 @@ jobs:
 
   quality:
     name: Validation gate
+    # Skipped on a fork PR because every job it needs is skipped: a fork gets no
+    # validation run at all, and the gate must never report green for that.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     needs:
       - lint
       - typecheck
@@ -128,7 +234,7 @@ jobs:
       - unit
       - integration
       - biology
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
     steps:
       - name: Require all computational and biological validation
         run: echo "All validation jobs passed."
@@ -143,12 +249,21 @@ jobs:
 
   docker:
     name: Build / Docker (${{ matrix.name }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     needs: quality
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
       id-token: write
+    # One writer per cache scope at a time, across every workflow that uses it:
+    # the local buildx exporter rewrites index.json non-atomically, so two jobs
+    # must never export into the same directory. `cancel-in-progress: false`
+    # queues instead of cancelling a build of the same scope.
+    concurrency:
+      group: buildx-${{ matrix.cache_scope }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
@@ -173,6 +288,61 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Layers live on the runner's disk, not in the GitHub cache: plex persists,
+      # so a warm build imports them for free. Local exports are never garbage
+      # collected, so the total is bounded here, before the build, by evicting
+      # whole scopes. Sizes are apparent sizes of this directory only: Docker's
+      # image store and the builder container's own content store are not
+      # included, so this is not the true peak on the shared disk.
+      - name: Resolve and prune the local buildx cache
+        id: cache
+        run: |
+          set -euo pipefail
+          root="$HOME/.cache/buildx-cache"
+          scope="${{ matrix.cache_scope }}"
+          mkdir -p "$root/$scope"
+          echo "root=$root" >> "$GITHUB_OUTPUT"
+
+          # buildkitd writes the bind-mounted cache as root, so ghrunner cannot
+          # delete it directly and has no sudo: prune through a container with
+          # the Docker access this job already has.
+          wipe() {
+            docker run --rm -v "$root:/c" busybox rm -rf "/c/$1"
+          }
+
+          cache_size() {
+            local bytes
+            bytes=$(du -sb "$root" 2>/dev/null | cut -f1)
+            case "$bytes" in ''|*[!0-9]*) bytes=0 ;; esac
+            printf '%s' "$bytes"
+          }
+
+          # A scope directory is only written by the job that owns it, and
+          # same-scope builds are serialised by this job's concurrency group
+          # (buildx-<scope>), so evicting a scope cannot race a writer of that
+          # scope. Largest first keeps the number of wipes at one or two.
+          budget=$((20 * 1024 * 1024 * 1024))
+          used=$(cache_size)
+          echo "Local buildx cache: ${used} bytes under $root (apparent size)"
+          while [ "$used" -gt "$budget" ]; do
+            victim=$(du -sb "$root"/* 2>/dev/null | sort -rn | head -n 1 | cut -f2-)
+            [ -n "$victim" ] || break
+            echo "Local buildx cache over budget: wiping $victim"
+            if ! wipe "$(basename "$victim")"; then
+              echo "::error::Could not prune $victim with docker. On plex run: sudo rm -rf '$victim'"
+              exit 1
+            fi
+            after=$(cache_size)
+            [ "$after" -lt "$used" ] || break
+            used=$after
+          done
+          mkdir -p "$root/$scope"
+          if [ "$used" -gt "$budget" ]; then
+            echo "::error::The local buildx cache is still ${used} bytes after evicting every scope. On plex run: sudo rm -rf '$root'"
+            exit 1
+          fi
+          echo "Local buildx cache after prune: ${used} bytes"
+
       - name: Install cosign
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -181,10 +351,17 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # The three matrix entries share one Docker daemon on a persistent
+          # runner. A fixed per-entry name keeps `docker buildx ls` readable and
+          # `cleanup` (already the action default) removes the builder in its
+          # post step, so no BuildKit containers accumulate between jobs.
+          name: insertscout-ci-${{ matrix.name }}
+          cleanup: true
 
-      # Always log in: the registry cache below lives in ghcr.io. Fork pull
-      # requests get a read-only token, which is enough to restore the cache
-      # but never writes it. A failed login only costs the cache, not the job.
+      # Log in only for the push path: `main` publishes images to ghcr.io and
+      # the sign step needs the same token. No cache in this workflow uses the
+      # registry.
       - name: Log into registry
         continue-on-error: true
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -217,12 +394,14 @@ jobs:
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Registry cache instead of the 10 GB Actions cache quota: the
-          # Docker layer cache alone was pushing this repo over the limit,
-          # which evicted entries and forced full rebuilds. Only `main`
-          # refreshes it; pull requests restore it read-only.
-          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}
-          cache-to: ${{ matrix.write_cache && github.event_name == 'push' && github.ref == 'refs/heads/main' && format('type=registry,ref=ghcr.io/{0}-buildcache:{1},mode=max,ignore-error=true', github.repository, matrix.cache_scope) || '' }}
+          # Local disk cache only. This workflow never contacts a registry for
+          # cache: a ghcr.io timeout in the fallback import failed the `web`
+          # build in run 49439413969 while its siblings passed. A rebuilt
+          # runner therefore starts cold here; the nightly publish warms the
+          # registry seed, and the host's Docker image store keeps the base
+          # images.
+          cache-from: type=local,src=${{ steps.cache.outputs.root }}/${{ matrix.cache_scope }}
+          cache-to: ${{ matrix.write_cache && format('type=local,dest={0}/{1},mode=max,ignore-error=true', steps.cache.outputs.root, matrix.cache_scope) || '' }}
           build-args: |
             SKIP_DB_INIT=1
 
@@ -237,8 +416,24 @@ jobs:
     name: Deploy / Portainer
     needs: docker
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 10
     steps:
+      # This job only needs curl and jq. ubuntu-latest preinstalls both; the
+      # plex runner has what its bootstrap installs, so say which tool is
+      # missing instead of failing inside the webhook call.
+      - name: Require curl and jq
+        run: |
+          set -euo pipefail
+          status=0
+          for tool in curl jq; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              echo "::error::${tool} is not on PATH. Install it in the runner host bootstrap (knoxode/homelab-ag scripts/runner-bootstrap.sh)."
+              status=1
+            fi
+          done
+          exit "$status"
+
       - name: Resolve Portainer webhook from Infisical
         id: resolve
         env:

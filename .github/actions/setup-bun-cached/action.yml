@@ -1,6 +1,11 @@
-name: Setup Bun with cache
-description: Install Bun and workspace dependencies with a lockfile-based cache.
+name: Setup Bun from the persistent store
+description: Install Bun and workspace dependencies from the runner's persistent Bun store, pruned per run.
 
+# There is no remote cache. On the self-hosted runner $HOME persists between
+# jobs, so $HOME/.bun/install/cache is the cache: a warm install hardlinks from
+# it in about a second. The prune below is the only thing that manages it.
+# On a cold runner (fresh $HOME) the directory is absent, bun downloads exactly
+# what the lockfile needs, and nothing here fails.
 runs:
   using: composite
   steps:
@@ -9,14 +14,43 @@ runs:
       with:
         bun-version: 1.4.4
 
-    - name: Cache Bun install artifacts
-      uses: actions/cache@v6
-      with:
-        path: ~/.bun/install/cache
-        key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
-        restore-keys: |
-          ${{ runner.os }}-bun-
+    - name: Prune the persistent Bun install store
+      shell: bash
+      # Composite actions have no `post:` hook, so the bound runs at the start
+      # of every job. Size is the single policy: an age pass would be wrong,
+      # because Bun reuses entries by hardlink, which updates ctime but not the
+      # source file's mtime, so an entry every job depends on still looks
+      # untouched and would be deleted on day 15 only to be re-downloaded.
+      # The store lives outside the workspace, so nothing else bounds it.
+      run: |
+        set -euo pipefail
+        cache="$HOME/.bun/install/cache"
+        [ -d "$cache" ] || {
+          echo "No Bun store yet; bun install will populate it."
+          exit 0
+        }
+
+        # Keep the store under 4 GiB by dropping the oldest entries. `find …
+        # -printf` + `mapfile` instead of piping `ls` through `head`: it cannot
+        # fail on hidden-only entries and it handles paths with spaces.
+        budget_kib=$((4 * 1024 * 1024))
+        total_kib=$(du -sk "$cache" | cut -f1)
+        case "$total_kib" in ''|*[!0-9]*) total_kib=0 ;; esac
+        removed=0
+        mapfile -t entries < <(find "$cache" -mindepth 1 -maxdepth 1 -printf '%T@ %p\n' | sort -n)
+        for line in "${entries[@]}"; do
+          [ "$total_kib" -gt "$budget_kib" ] || break
+          entry="${line#* }"
+          entry_kib=$(du -sk "$entry" | cut -f1)
+          case "$entry_kib" in ''|*[!0-9]*) entry_kib=0 ;; esac
+          rm -rf -- "$entry"
+          total_kib=$((total_kib - entry_kib))
+          removed=$((removed + 1))
+        done
+        echo "Bun install store: $(du -sk "$cache" | cut -f1) KiB, ${removed} entries trimmed"
 
     - name: Install dependencies
       shell: bash
-      run: bun install --frozen-lockfile
+      # `time` is instrumentation only: it puts the real install duration in the
+      # job log so the remaining per-job fixed cost can be attributed.
+      run: time bun install --frozen-lockfile

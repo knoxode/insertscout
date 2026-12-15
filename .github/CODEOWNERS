@@ -1,0 +1,8 @@
+# Change-control tripwire, not an execution boundary. Requiring a @knoxode review
+# stops a workflow-editing pull request from MERGING unreviewed; it does not stop
+# that pull request from being approved and run first. The execution boundary for
+# outside contributions is the repository setting "Require approval for all
+# outside collaborators" (all_external_contributors) plus the per-job fork gate in
+# .github/workflows/ci.yml.
+/.github/workflows/ @knoxode
+/.github/actions/ @knoxode

@@ -208,8 +208,115 @@ GitHub Actions separates validation from builds:
 - **Builds** — the application build and Docker images only run after the gate
   passes.
 
-Dependencies are cached from `bun.lock`, alignment tools and Next.js build
-output are cached, and Docker layers use the GitHub Actions cache.
+### Where CI runs
+
+Every job runs on the repo-scoped self-hosted runner `plex-insertscout` on the
+`plex` Proxmox VM (labels `self-hosted`, `linux`, `x64`, `insertscout-ci`), not
+on GitHub-hosted `ubuntu-latest`. The host is provisioned by `knoxode/homelab-ag`
+(`scripts/runner-bootstrap.sh`); it has Docker with buildx but no `sudo`, so a
+workflow must never install system packages itself. The runner is persistent:
+`$HOME` is the runner root and keeps `~/.bun`, `~/.local` and the workspace
+between jobs.
+
+What that means in practice:
+
+- **The host provides the tools.** The bootstrap installs `gh`, `shellcheck`,
+  `minimap2` and `samtools`; `curl` and `jq` come from the base image. The
+  biology job fails with an explicit error when the alignment tools are missing,
+  instead of skipping the suite and reporting green.
+- **Job state is reset, not inherited.** `actions/checkout` still resets the
+  workspace (`git clean -ffdx`), and job-level `env:` wins over a leftover
+  `.env`.
+- **Postgres runs as a service container on a port Docker picks.** 5432 is taken
+  by the live stack, so the integration job derives `DATABASE_URL` and
+  `DATABASE_URL_TEST` from `${{ job.services.postgres.ports['5432'] }}`.
+- **Docker uses one shared daemon.** The buildx jobs use a fixed per-matrix
+  builder name and remove the builder at the end of the job. Image layers are
+  cached on the runner's disk in `~/.cache/buildx-cache/<scope>` (`mode=max`,
+  scopes `web` and `worker`). Jobs that write the same scope are serialised by a
+  `buildx-<scope>` concurrency group in both workflows, because the local
+  exporter rewrites its index non-atomically. **No CI build contacts a registry
+  for cache**: a ghcr.io auth timeout in the `cache-from` fallback failed the
+  `web` build in run 49439413969 while its siblings passed, so the registry
+  entry was removed from `ci.yml`. Only `docker-publish.yml` uses the ghcr cache
+  (`ghcr.io/<repo>-buildcache:<scope>`): it writes it once a night and imports it
+  only after a reachability probe, so a rebuilt runner can be warmed by a
+  publish run. Nothing uses the GitHub Actions cache.
+- **Caches live on the runner and are bounded there.** Dependencies come from
+  the persistent Bun store in `~/.bun/install/cache`, evicted oldest-first to
+  4 GiB on every job — size is the only policy, because Bun reuses entries by
+  hardlink, which does not update their mtime, so an age rule would delete
+  entries every job depends on. The buildx cache is bounded at 20 GiB before
+  each build by evicting the largest scope through a container (buildkitd
+  writes it as root, and `ghrunner` has no sudo); the job fails only if that
+  prune itself fails. Both are plain directories under `$HOME`. A runner with a
+  fresh `$HOME` therefore builds CI cold from Docker's own image store, which
+  keeps the base images, until the next nightly publish repopulates the registry
+  seed — that is the accepted cost of not depending on a remote cache.
+
+### While plex is down for maintenance
+
+A push or pull request is not lost while the runner is offline: its run stays
+`queued` and starts when the runner reconnects. Do not cancel it for that reason
+and do not re-push to wake it.
+
+```bash
+gh run list --workflow=ci.yml --limit 10   # queued and running CI runs
+gh run view <run-id>                       # including why a run is waiting
+gh run watch <run-id>                      # follow it once plex is back
+gh run rerun <run-id> --failed             # retry after a host fix
+```
+
+Inspect the runner service and its listener log on plex, and repair the host with
+`scripts/runner-bootstrap.sh` from `knoxode/homelab-ag`. A push to `main`
+publishes images and triggers the deploy; `Docker Publish` also publishes on its
+nightly schedule and on `v*.*.*` tags, and cannot be started by hand, so a
+missed scheduled run waits for the next night or the next release tag.
+
+### Fork pull requests
+
+Plex is a production host and the runner's user is in the host's `docker` group,
+so nothing from outside this repository should ever execute there. Three layers
+stand in the way, and they are not interchangeable.
+
+1. **The job gate stops an ordinary fork PR.** Every self-hosted job in
+   `.github/workflows/ci.yml` carries the same `if:`:
+
+   ```yaml
+   if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+   ```
+
+   An outside pull request that does not touch workflows therefore schedules no
+   job on plex at all.
+2. **A fork PR that edits workflows is stopped by a repository setting.** A
+   `pull_request` run executes *the pull request's own copy* of the workflow
+   files, so a fork can rewrite `ci.yml` — or add another workflow with
+   `runs-on: [self-hosted, insertscout-ci]` — and that copy decides what runs.
+   The job gate cannot stop this, and the `lint` counter cannot see it either,
+   because it only reads `ci.yml`. The control is **Actions → General → "Require
+   approval for all outside collaborators"** (`all_external_contributors`). It is
+   a hard prerequisite for running CI here, not an optional extra: if that
+   setting is ever relaxed, a fork PR that edits workflows reaches plex as soon
+   as someone approves the run.
+3. **Code review is the tripwire for merges.** `.github/CODEOWNERS` requires a
+   `@knoxode` review for `.github/workflows/` and `.github/actions/`. It stops a
+   workflow-editing fork PR from *merging* unreviewed; it does not stop it being
+   approved and run.
+
+Operational rules:
+
+- **Reject, never approve, a fork PR that touches `.github/workflows/`.**
+  Approving the run does not rescue it — the gates are still false, so the run is
+  all-skipped — but approval is what schedules it on plex in the first place.
+- **Never merge a fork PR.** Its "Validation gate" check reports *skipped*, and
+  GitHub counts a skipped required check as passing, so the `Protect Main`
+  ruleset does not block the merge — while a merge to `main` publishes images and
+  fires the deploy. Validate a fork contribution by cherry-picking it onto a
+  branch in this repository and opening the pull request here.
+
+The runner is repo-scoped (`plex-insertscout`): it only accepts jobs from this
+repository. Its `insertscout-ci` label is not a filter — a job that asks for
+`self-hosted` alone still matches this runner, so labels keep nothing out.
 
 ## Roles
 
@@ -266,8 +373,9 @@ at `/deploy` under the `INSERTSCOUT` key using the `backup` identity (the former
 calls it with `?pull=true` so Portainer pulls the new `:main` images and
 redeploys the stack.
 
-The webhook is reachable from GitHub-hosted runners through the restricted
-`hooks.tha.haus` route. No GitHub Actions webhook secret is used.
+The webhook URL is resolved at run time from Infisical, so the job makes no
+assumption about where it runs; it now runs on the plex runner and calls the
+webhook from inside the homelab network.
 
 If the Infisical credentials are not configured, the deploy job fails rather
 than silently leaving the stack on an old image.

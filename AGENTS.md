@@ -101,6 +101,28 @@ branch and PR; add commits instead of opening a PR per small fix. Split only
 when changes are independently revertible/reviewable or need separate visual
 review, so the CI/build matrix stays at one run.
 
+## CI runs on the plex runner
+
+Workflows run on the repo-scoped self-hosted runner `plex-insertscout` on
+`plex`, not on `ubuntu-latest`, so CI waits while plex is down; do not cancel a
+queued run for that reason. Plex is a production host and `ghrunner` is in its
+`docker` group, so outside code is kept off it in layers: every self-hosted job
+is gated on `github.event.pull_request.head.repo.full_name ==
+github.repository`, which stops an ordinary fork PR; the repository setting
+"Require approval for all outside collaborators" (`all_external_contributors`)
+is a **hard prerequisite**, because a `pull_request` run executes the pull
+request's own workflow files and a fork can point them at the runner; and
+`.github/CODEOWNERS` requires a `@knoxode` review for workflow and action
+changes. Reject — never approve — a fork PR that touches `.github/workflows/`,
+and never merge any fork PR: its "Validation gate" is *skipped*, GitHub counts a
+skipped required check as passing, so `Protect Main` will not block the merge
+while merging to `main` publishes images and deploys. Validate a fork by
+cherry-picking it onto a branch in this repository. The bootstrap installs `gh`,
+`shellcheck`, `minimap2` and `samtools` (base image: `curl`, `jq`, Docker) and
+`ghrunner` has no `sudo`, so a workflow must not install system packages: change
+`knoxode/homelab-ag` `scripts/runner-bootstrap.sh` instead. `README.md` ("Where
+CI runs", "Fork pull requests") covers how to inspect and rerun a run.
+
 ## Production is gated
 
 `main` is the deploy branch: a merge publishes `:main` images and triggers the
