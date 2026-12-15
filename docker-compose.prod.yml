@@ -1,92 +1,16 @@
 
 services:
-  db:
-    image: postgres:16.12-alpine
-    hostname: locatdna-dev-db
-
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-
-    volumes:
-      - type: bind
-        source: /opt/locatdna-dev-db
-        target: /var/lib/postgresql/data
-
-    ports:
-      - target: 5432
-        published: 5432
-        protocol: tcp
-        mode: host
-
-    networks:
-      locatdna_internal:
-        aliases:
-          - db
-
-    deploy:
-      placement:
-        constraints:
-          - node.role == worker
-
-      restart_policy:
-        condition: any
-        delay: 5s
-        max_attempts: 5
-
-  redis:
-    image: redis:7.2.1-alpine
-    hostname: locatdna-dev-redis
-
-    command:
-      - redis-server
-      - --appendonly
-      - "yes"
-      - --save
-      - "900"
-      - "1"
-      - --requirepass
-      - ${REDIS_PASSWORD}
-
-    volumes:
-      - type: bind
-        source: /opt/locatdna-dev-redis
-        target: /data
-
-    ports:
-      - target: 6379
-        published: 6379
-        protocol: tcp
-        mode: host
-
-    networks:
-      locatdna_internal:
-        aliases:
-          - redis
-
-    deploy:
-      placement:
-        constraints:
-          - node.role == worker
-
-      restart_policy:
-        condition: any
-        delay: 5s
-        max_attempts: 5
-
   migrate:
     image: ghcr.io/knoxode/insertscout-migrate:main
     hostname: locatdna-dev-migrate
 
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Shared Postgres from the swarm-db stack, reached over db_internal.
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
 
     networks:
       - locatdna_internal
-
-    depends_on:
-      - db
+      - db_internal
 
     deploy:
       # On-demand one-shot. Scale to 1 to run a migration, then back to 0.
@@ -105,7 +29,9 @@ services:
     image: ghcr.io/knoxode/insertscout-web:main
     hostname: locatdna-dev-web
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Shared Postgres and Valkey from the swarm-db stack, reached over
+      # db_internal. Credentials come from the Portainer stack environment.
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       PUBLIC_API_BASE: ${BETTER_AUTH_URL}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
@@ -113,8 +39,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
+      REDIS_HOST: valkey
+      REDIS_PORT: "6379"
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       STORAGE_LOC: ${STORAGE_LAYER_LOC}
       WORKER_WEBHOOK_TOKEN: ${WORKER_WEBHOOK_TOKEN}
@@ -128,11 +54,10 @@ services:
         target: /data
     networks:
       - locatdna_internal
+      - db_internal
       - proxy
       - observability
     depends_on:
-      - db
-      - redis
       - migrate
     deploy:
       placement:
@@ -155,11 +80,11 @@ services:
     image: ghcr.io/knoxode/insertscout-worker:main
     hostname: locatdna-dev-worker
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       PUBLIC_API_BASE: ${BETTER_AUTH_URL}
 
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
+      REDIS_HOST: valkey
+      REDIS_PORT: "6379"
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       STORAGE_LOC: ${STORAGE_LAYER_LOC}
       WORKER_CONCURRENCY: 1
@@ -174,9 +99,8 @@ services:
         target: /data
     networks:
       - locatdna_internal
+      - db_internal
     depends_on:
-      - db
-      - redis
       - migrate
     deploy:
       placement:
@@ -191,6 +115,11 @@ networks:
   locatdna_internal:
     driver: overlay
     attachable: true
+
+  # Shared datastores provided by the swarm-db stack (postgres:5432,
+  # valkey:6379). Created by that stack, so it must already exist.
+  db_internal:
+    external: true
 
   proxy:
     external: true
