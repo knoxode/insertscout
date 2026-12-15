@@ -17,13 +17,28 @@ import type {
 } from "../../../apps/worker/jobs/bioAnalysisPipeline/postAlignAnalysis/types";
 import type { ExtractOpts } from "../../../apps/worker/jobs/bioAnalysisPipeline/types";
 
-const hasTools = (() => {
-  const minimap = spawnSync("minimap2", ["--version"], { stdio: "ignore" });
-  const samtools = spawnSync("samtools", ["--version"], { stdio: "ignore" });
-  return minimap.status === 0 && samtools.status === 0;
+const missingTools = (() => {
+  const missing: string[] = [];
+  if (spawnSync("minimap2", ["--version"], { stdio: "ignore" }).status !== 0) {
+    missing.push("minimap2");
+  }
+  if (spawnSync("samtools", ["--version"], { stdio: "ignore" }).status !== 0) {
+    missing.push("samtools");
+  }
+  return missing;
 })();
 
-const describeOrSkip = hasTools ? describe : describe.skip;
+// A developer machine may skip this suite; CI must not. The workflow preflight
+// fails with a clearer message, and this keeps the two from drifting apart: if
+// the suite ever needs another binary, CI fails here instead of reporting a
+// green job that tested nothing.
+if (missingTools.length > 0 && process.env.CI) {
+  throw new Error(
+    `Biological validation cannot run in CI without ${missingTools.join(", ")}`,
+  );
+}
+
+const describeOrSkip = missingTools.length === 0 ? describe : describe.skip;
 
 const RB = BORDER_LIBRARY.find((motif) => motif.type === "RB")!.sequence;
 const LB = BORDER_LIBRARY.find((motif) => motif.type === "LB")!.sequence;

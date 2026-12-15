@@ -4,35 +4,6 @@ description: Install Bun and workspace dependencies with a lockfile-based cache.
 runs:
   using: composite
   steps:
-    - name: Prune the persistent Bun install cache
-      shell: bash
-      # Composite actions have no `post:` hook, so the bound runs here, before
-      # the cache is restored. On the self-hosted runner $HOME is the runner
-      # root and survives between jobs; nothing else ever deletes from this
-      # directory (the Actions cache service only evicts whole entries), so an
-      # unbounded `~/.bun/install/cache` would slowly fill the plex VM.
-      run: |
-        set -euo pipefail
-        cache="$HOME/.bun/install/cache"
-        [ -d "$cache" ] || exit 0
-
-        # Entries untouched for 14 days cannot be reused by a current lockfile.
-        find "$cache" -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf -- {} +
-
-        # Then keep the directory under 4 GiB by dropping the oldest entries.
-        budget_kib=$((4 * 1024 * 1024))
-        total_kib=$(du -sk "$cache" | cut -f1)
-        removed=0
-        while [ "$total_kib" -gt "$budget_kib" ]; do
-          entry=$(ls -1dt -- "$cache"/* 2>/dev/null | tail -n 1)
-          [ -n "$entry" ] || break
-          entry_kib=$(du -sk "$entry" | cut -f1)
-          rm -rf -- "$entry"
-          total_kib=$((total_kib - entry_kib))
-          removed=$((removed + 1))
-        done
-        echo "Bun install cache: $(du -sk "$cache" | cut -f1) KiB, ${removed} entries trimmed"
-
     - name: Setup Bun
       uses: oven-sh/setup-bun@v2
       with:
@@ -45,6 +16,39 @@ runs:
         key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
         restore-keys: |
           ${{ runner.os }}-bun-
+
+    - name: Prune the persistent Bun install cache
+      shell: bash
+      # Composite actions have no `post:` hook, so the bound runs as the last
+      # step before the install. It must stay after the cache restore: pruning
+      # first only deleted entries that the restore immediately re-extracted.
+      # On the self-hosted runner $HOME is the runner root and survives between
+      # jobs, and the Actions cache service never deletes single entries, so an
+      # unbounded `~/.bun/install/cache` would slowly fill the plex VM.
+      run: |
+        set -euo pipefail
+        cache="$HOME/.bun/install/cache"
+        [ -d "$cache" ] || exit 0
+
+        # Entries untouched for 14 days cannot be reused by a current lockfile.
+        find "$cache" -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf -- {} +
+
+        # Then keep the directory under 4 GiB by dropping the oldest entries.
+        # `find … -printf` + `mapfile` instead of piping `ls` through `head`:
+        # it cannot fail on hidden-only entries and it handles paths with spaces.
+        budget_kib=$((4 * 1024 * 1024))
+        total_kib=$(du -sk "$cache" | cut -f1)
+        removed=0
+        mapfile -t entries < <(find "$cache" -mindepth 1 -maxdepth 1 -printf '%T@ %p\n' | sort -n)
+        for line in "${entries[@]}"; do
+          [ "$total_kib" -gt "$budget_kib" ] || break
+          entry="${line#* }"
+          entry_kib=$(du -sk "$entry" | cut -f1)
+          rm -rf -- "$entry"
+          total_kib=$((total_kib - entry_kib))
+          removed=$((removed + 1))
+        done
+        echo "Bun install cache: $(du -sk "$cache" | cut -f1) KiB, ${removed} entries trimmed"
 
     - name: Install dependencies
       shell: bash

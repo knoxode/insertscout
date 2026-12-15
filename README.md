@@ -220,19 +220,21 @@ between jobs.
 
 What that means in practice:
 
-- **The host provides the tools.** `minimap2` and `samtools` are installed
-  system-wide for the biological suite, `curl` and `jq` for the deploy job. The
-  biology job fails with an explicit error when they are missing, instead of
-  skipping the suite and reporting green.
+- **The host provides the tools.** The bootstrap installs `gh`, `shellcheck`,
+  `minimap2` and `samtools`; `curl` and `jq` come from the base image. The
+  biology job fails with an explicit error when the alignment tools are missing,
+  instead of skipping the suite and reporting green.
 - **Job state is reset, not inherited.** `actions/checkout` still resets the
   workspace (`git clean -ffdx`), and job-level `env:` wins over a leftover
   `.env`.
 - **Postgres runs as a service container on a port Docker picks.** 5432 is taken
   by the live stack, so the integration job derives `DATABASE_URL` and
   `DATABASE_URL_TEST` from `${{ job.services.postgres.ports['5432'] }}`.
-- **Docker uses one shared daemon.** The buildx jobs use a per-matrix builder
-  name and remove the builder at the end of the job; image layers come from the
-  ghcr.io registry cache, not the 10 GB Actions cache.
+- **Docker uses one shared daemon and one runner process.** The buildx jobs use
+  a fixed per-matrix builder name and remove the builder at the end of the job;
+  that name would collide if a second runner process on the host ever ran the
+  same matrix entry concurrently, so plex runs exactly one. Image layers come
+  from the ghcr.io registry cache, not the 10 GB Actions cache.
 - **Dependency caches are bounded.** Dependencies are cached from `bun.lock` in
   `~/.bun/install/cache`; the composite action drops entries untouched for 14
   days and keeps the directory under 4 GiB.
@@ -251,10 +253,18 @@ gh run rerun <run-id> --failed             # retry after a host fix
 ```
 
 Inspect the runner service and its listener log on plex, and repair the host with
-`scripts/runner-bootstrap.sh` from `knoxode/homelab-ag`. Images are only
-published and deployed on a push to `main`; the scheduled `Docker Publish`
-workflow cannot be started by hand, so a missed scheduled run waits for the next
-night or the next release tag.
+`scripts/runner-bootstrap.sh` from `knoxode/homelab-ag`. A push to `main`
+publishes images and triggers the deploy; `Docker Publish` also publishes on its
+nightly schedule and on `v*.*.*` tags, and cannot be started by hand, so a
+missed scheduled run waits for the next night or the next release tag.
+
+### Fork pull requests
+
+These workflows now execute on the production host, next to the live stack, so
+the repository must require approval for workflow runs from **all** outside
+collaborators (Settings → Actions → General). Treat that as a requirement of the
+self-hosted setup: a fork pull request must never run a job on plex without a
+maintainer approving it first.
 
 ## Roles
 

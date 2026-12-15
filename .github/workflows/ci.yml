@@ -24,8 +24,22 @@ jobs:
   lint:
     name: Computational / Lint
     runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      # The plex runner is the only execution path: a job that drifts back to a
+      # GitHub-hosted runner would quietly run somewhere else. Catch it here.
+      # The pattern is anchored to the start of the line so this step's own
+      # command line cannot match it.
+      - name: Fail if a job targets a GitHub-hosted runner
+        run: |
+          set -euo pipefail
+          pattern="^[[:space:]]*runs-on:[[:space:]]*\[?['\"]?(ubuntu|windows|macos)"
+          if grep -rnE "$pattern" .github/workflows/; then
+            echo "::error::Workflows must run on the plex runner. Use [self-hosted, insertscout-ci]."
+            exit 1
+          fi
+          echo "No GitHub-hosted runner in .github/workflows/."
       - uses: biomejs/setup-biome@v2.8.0
         with:
           version: 2.6.8
@@ -36,6 +50,7 @@ jobs:
   typecheck:
     name: Computational / Typecheck
     runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun-cached
@@ -45,12 +60,14 @@ jobs:
   migration-drift:
     name: Computational / Migration drift
     runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun-cached
+      # No DATABASE_URL: drizzle-kit generate only reads the schema. On plex a
+      # localhost:5432 URL would name the live database, so never hand this job
+      # one that a future push or migrate could connect with.
       - name: Generate migrations and fail on uncommitted drift
-        env:
-          DATABASE_URL: postgresql://insertscout:insertscout@localhost:5432/insertscout
         run: |
           bun run --filter @insertscout/db db:generate
           git diff --exit-code -- packages/db/drizzle
@@ -58,6 +75,7 @@ jobs:
   unit:
     name: Computational / Unit tests
     runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun-cached
@@ -77,13 +95,13 @@ jobs:
           POSTGRES_USER: insertscout
           POSTGRES_PASSWORD: insertscout
           POSTGRES_DB: insertscout
-        # Container port only: Docker publishes it on a free host port. The
-        # plex runner already runs the live insertscout Postgres on 5432, so a
-        # fixed host port made the service container fail to start there. The
-        # URLs below are derived from whatever port Docker picks, which works
-        # on a hosted runner in exactly the same way.
+        # Two constraints on plex. Host port 5432 belongs to the live
+        # insertscout Postgres, so the host port is Docker-assigned; and the
+        # service must not be reachable from the LAN, so it binds to loopback
+        # only. The URL below uses 127.0.0.1 rather than localhost so a
+        # resolution to ::1 cannot miss the IPv4-only binding.
         ports:
-          - 5432
+          - "127.0.0.1::5432"
         options: >-
           --health-cmd "pg_isready -U insertscout"
           --health-interval 5s
@@ -101,8 +119,14 @@ jobs:
           PGPORT: ${{ job.services.postgres.ports['5432'] }}
         run: |
           set -euo pipefail
-          url="postgresql://insertscout:insertscout@localhost:${PGPORT}"
-          echo "Containerised Postgres is published on localhost:${PGPORT}"
+          # 5432 is the live insertscout database on plex. Anything but a
+          # Docker-assigned ephemeral port means the suite would run against it.
+          if [ -z "${PGPORT:-}" ] || [ "$PGPORT" = "5432" ]; then
+            echo "::error::Refusing to run: the Postgres service resolved to port '${PGPORT:-<empty>}', not a Docker-assigned port."
+            exit 1
+          fi
+          url="postgresql://insertscout:insertscout@127.0.0.1:${PGPORT}"
+          echo "Containerised Postgres is published on 127.0.0.1:${PGPORT}"
           {
             echo "DATABASE_URL=${url}/insertscout"
             echo "DATABASE_URL_TEST=${url}/insertscout_test"
@@ -128,6 +152,7 @@ jobs:
   biology:
     name: Biological / Synthetic inference
     runs-on: [self-hosted, insertscout-ci]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
