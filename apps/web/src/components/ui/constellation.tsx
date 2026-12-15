@@ -3,6 +3,16 @@
 import { useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
 
+/**
+ * Constellation background.
+ *
+ * Based on a community shadcn.io-style `ConstellationBackground` snippet that
+ * appears verbatim in several public repositories (for example
+ * silensses-maker/front_BES and xMargi/Simulador-De-Emprestimos). This is not
+ * the current shadcn.io Pro WebGL2 constellation. Keep the existing look; see
+ * `docs/backgrounds.md` for source, attribution and motion notes.
+ */
+
 export interface ConstellationBackgroundProps {
   className?: string
   children?: React.ReactNode
@@ -59,7 +69,7 @@ export function ConstellationBackground({
     canvas.height = height
 
     let animationId = 0
-    let running = true
+    let running = false
     let mouseX = -1000
     let mouseY = -1000
 
@@ -104,51 +114,25 @@ export function ConstellationBackground({
       height = nextHeight
       canvas.width = width
       canvas.height = height
+
+      // Resizing clears the canvas. In reduced-motion mode there is no next
+      // animation frame to repaint it, so draw the still frame again.
+      if (!running) redraw()
     }
 
     const ro = new ResizeObserver(handleResize)
     ro.observe(container)
 
-    // Animation
-    const animate = () => {
-      if (!running) return
-      animationId = requestAnimationFrame(animate)
+    const reducedMotionQuery = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    )
+    let reducedMotion = reducedMotionQuery.matches
+    let redraw = () => {}
+
+    // Draw the current node positions. Kept separate so reduced-motion users
+    // get one still frame instead of a running animation loop.
+    const draw = () => {
       ctx.clearRect(0, 0, width, height)
-
-      // Update and draw nodes
-      for (const node of nodes) {
-        // Mouse repulsion
-        if (mouseRadius > 0) {
-          const dx = node.x - mouseX
-          const dy = node.y - mouseY
-          const dist = Math.sqrt(dx * dx + dy * dy)
-          if (dist < mouseRadius && dist > 0) {
-            const force = ((mouseRadius - dist) / mouseRadius) * 0.02
-            node.vx += (dx / dist) * force
-            node.vy += (dy / dist) * force
-          }
-        }
-
-        // Apply velocity with damping
-        node.x += node.vx
-        node.y += node.vy
-        node.vx *= 0.99
-        node.vy *= 0.99
-
-        // Add slight random movement
-        node.vx += (Math.random() - 0.5) * 0.01
-        node.vy += (Math.random() - 0.5) * 0.01
-
-        // Bounce off edges
-        if (node.x < 0 || node.x > width) {
-          node.vx *= -1
-          node.x = Math.max(0, Math.min(width, node.x))
-        }
-        if (node.y < 0 || node.y > height) {
-          node.vy *= -1
-          node.y = Math.max(0, Math.min(height, node.y))
-        }
-      }
 
       // Draw connections
       ctx.strokeStyle = lineColor
@@ -199,7 +183,57 @@ export function ConstellationBackground({
       }
     }
 
+    redraw = draw
+
+    const updateNodes = () => {
+      for (const node of nodes) {
+        // Mouse repulsion
+        if (mouseRadius > 0) {
+          const dx = node.x - mouseX
+          const dy = node.y - mouseY
+          const dist = Math.sqrt(dx * dx + dy * dy)
+          if (dist < mouseRadius && dist > 0) {
+            const force = ((mouseRadius - dist) / mouseRadius) * 0.02
+            node.vx += (dx / dist) * force
+            node.vy += (dy / dist) * force
+          }
+        }
+
+        // Apply velocity with damping
+        node.x += node.vx
+        node.y += node.vy
+        node.vx *= 0.99
+        node.vy *= 0.99
+
+        // Add slight random movement
+        node.vx += (Math.random() - 0.5) * 0.01
+        node.vy += (Math.random() - 0.5) * 0.01
+
+        // Bounce off edges
+        if (node.x < 0 || node.x > width) {
+          node.vx *= -1
+          node.x = Math.max(0, Math.min(width, node.x))
+        }
+        if (node.y < 0 || node.y > height) {
+          node.vy *= -1
+          node.y = Math.max(0, Math.min(height, node.y))
+        }
+      }
+    }
+
+    const animate = () => {
+      if (!running) return
+      animationId = requestAnimationFrame(animate)
+      updateNodes()
+      draw()
+    }
+
     const start = () => {
+      if (reducedMotion) {
+        draw()
+        return
+      }
+
       if (running) return
       running = true
       animationId = requestAnimationFrame(animate)
@@ -215,19 +249,33 @@ export function ConstellationBackground({
       else start()
     }
 
+    const handleReducedMotion = (event: MediaQueryListEvent) => {
+      reducedMotion = event.matches
+
+      if (reducedMotion) {
+        stop()
+        draw()
+        return
+      }
+
+      start()
+    }
+
     // A Hyprland workspace switch can blur/occlude the window without resizing
     // it. Pause instead of letting the animation run unseen and then catch up.
     document.addEventListener("visibilitychange", handleVisibility)
     window.addEventListener("blur", stop)
     window.addEventListener("focus", start)
+    reducedMotionQuery.addEventListener("change", handleReducedMotion)
 
-    animationId = requestAnimationFrame(animate)
+    start()
 
     return () => {
       stop()
       document.removeEventListener("visibilitychange", handleVisibility)
       window.removeEventListener("blur", stop)
       window.removeEventListener("focus", start)
+      reducedMotionQuery.removeEventListener("change", handleReducedMotion)
       container.removeEventListener("mousemove", handleMouseMove)
       container.removeEventListener("mouseleave", handleMouseLeave)
       ro.disconnect()
