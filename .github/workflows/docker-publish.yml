@@ -19,6 +19,12 @@ jobs:
       contents: read
       packages: write
       id-token: write
+    # Same serialisation as ci.yml: one writer per cache scope across every
+    # workflow, because the local buildx exporter rewrites index.json
+    # non-atomically. Different scopes may still overlap.
+    concurrency:
+      group: buildx-${{ matrix.cache_scope }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
@@ -43,11 +49,15 @@ jobs:
 
       # Same local disk cache and the same `web`/`worker` scopes as ci.yml: both
       # workflows build the same Dockerfiles from `main`, so a scheduled publish
-      # warms exactly the layers the next CI build wants. That is safe only
-      # because the host runs one runner process, so two jobs never write the
-      # same scope at once. Registry cache stays as the cold fallback; a fresh
-      # runner just gets an empty directory.
-      - name: Resolve the local buildx cache and check its size
+      # warms exactly the layers the next CI build wants. This job's concurrency
+      # group (`buildx-<scope>`) is shared with ci.yml, so two jobs never write
+      # the same scope at once; different scopes may overlap. The publish run
+      # also refreshes the ghcr registry cache (one upload a night) so the
+      # cold-runner fallback cannot rot. Local exports are never garbage
+      # collected, so the total is bounded here by evicting whole scopes; sizes
+      # are apparent sizes of this directory only and exclude Docker's image
+      # store and the builder container's own content store.
+      - name: Resolve and prune the local buildx cache
         id: cache
         run: |
           set -euo pipefail
@@ -55,12 +65,55 @@ jobs:
           scope="${{ matrix.cache_scope }}"
           mkdir -p "$root/$scope"
           echo "root=$root" >> "$GITHUB_OUTPUT"
-          used=$(du -sb "$root" 2>/dev/null | cut -f1 || echo 0)
-          echo "Local buildx cache: ${used:-0} bytes under $root"
-          if [ "${used:-0}" -gt "$((20 * 1024 * 1024 * 1024))" ]; then
-            echo "::error::The local buildx cache is ${used} bytes, over the 20 GiB budget. Delete a scope directory under $root on the runner; CI will not delete one while a build may be writing to it."
-            du -sh "$root"/* 2>/dev/null | sort -h || true
+
+          # buildkitd writes the bind-mounted cache as root, so ghrunner cannot
+          # delete it directly and has no sudo: prune through a container with
+          # the Docker access this job already has.
+          wipe() {
+            docker run --rm -v "$root:/c" busybox rm -rf "/c/$1"
+          }
+
+          cache_size() {
+            local bytes
+            bytes=$(du -sb "$root" 2>/dev/null | cut -f1)
+            case "$bytes" in ''|*[!0-9]*) bytes=0 ;; esac
+            printf '%s' "$bytes"
+          }
+
+          # A scope directory is only written by the job that owns it, and
+          # same-scope builds are serialised by this job's concurrency group
+          # (buildx-<scope>), so evicting a scope cannot race a writer of that
+          # scope. Largest first keeps the number of wipes at one or two.
+          budget=$((20 * 1024 * 1024 * 1024))
+          used=$(cache_size)
+          echo "Local buildx cache: ${used} bytes under $root (apparent size)"
+          while [ "$used" -gt "$budget" ]; do
+            victim=$(du -sb "$root"/* 2>/dev/null | sort -rn | head -n 1 | cut -f2-)
+            [ -n "$victim" ] || break
+            echo "Local buildx cache over budget: wiping $victim"
+            if ! wipe "$(basename "$victim")"; then
+              echo "::error::Could not prune $victim with docker. On plex run: sudo rm -rf '$victim'"
+              exit 1
+            fi
+            after=$(cache_size)
+            [ "$after" -lt "$used" ] || break
+            used=$after
+          done
+          mkdir -p "$root/$scope"
+          if [ "$used" -gt "$budget" ]; then
+            echo "::error::The local buildx cache is still ${used} bytes after evicting every scope. On plex run: sudo rm -rf '$root'"
             exit 1
+          fi
+          echo "Local buildx cache after prune: ${used} bytes"
+
+          # This workflow refreshes the registry fallback; ci.yml only reads it.
+          if [ "${{ matrix.write_cache }}" = "true" ]; then
+            {
+              echo "exporters<<EOF"
+              echo "type=local,dest=$root/$scope,mode=max,ignore-error=true"
+              echo "type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:$scope,mode=max,ignore-error=true"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
           fi
 
       - name: Install cosign
@@ -71,8 +124,10 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
-          # Distinct from the ci.yml builder names: a publish run can overlap a
-          # CI run, and both use the same Docker daemon on the plex runner.
+          # Distinct from the ci.yml builder names: runs for *different* cache
+          # scopes can overlap on the shared daemon (same-scope runs are
+          # serialised by this job's concurrency group), so the names must not
+          # collide.
           name: insertscout-publish-${{ matrix.name }}
           cleanup: true
 
@@ -101,12 +156,12 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Local disk cache shared with ci.yml, then the ghcr registry cache as
-          # the cold-runner fallback. Both exporters are best-effort.
+          # Local disk cache first, then the ghcr registry cache that this
+          # workflow refreshes nightly. Both imports are best-effort.
           cache-from: |
             type=local,src=${{ steps.cache.outputs.root }}/${{ matrix.cache_scope }}
             type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}
-          cache-to: ${{ matrix.write_cache && format('type=local,dest={0}/{1},mode=max,ignore-error=true', steps.cache.outputs.root, matrix.cache_scope) || '' }}
+          cache-to: ${{ steps.cache.outputs.exporters }}
           build-args: |
             SKIP_DB_INIT=1
 

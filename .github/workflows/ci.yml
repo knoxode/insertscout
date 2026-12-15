@@ -257,6 +257,13 @@ jobs:
       contents: read
       packages: write
       id-token: write
+    # One writer per cache scope at a time, across every workflow that uses it:
+    # the local buildx exporter rewrites index.json non-atomically, so two jobs
+    # must never export into the same directory. `cancel-in-progress: false`
+    # queues instead of cancelling a build of the same scope.
+    concurrency:
+      group: buildx-${{ matrix.cache_scope }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
@@ -281,14 +288,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Layers are cached on the runner's disk, not in the GitHub cache: plex
-      # persists, so a warm build imports them for free and the repo's 10 GiB
-      # Actions-cache quota stays for nothing but dead entries. The registry
-      # cache below is kept as the cold fallback. `mkdir -p` keeps a fresh
-      # runner working; the guard fails loudly instead of letting the cache
-      # grow into the disk the live stack runs on, and never deletes anything
-      # while a build may be writing to it.
-      - name: Resolve the local buildx cache and check its size
+      # Layers live on the runner's disk, not in the GitHub cache: plex persists,
+      # so a warm build imports them for free. Local exports are never garbage
+      # collected, so the total is bounded here, before the build, by evicting
+      # whole scopes. Sizes are apparent sizes of this directory only: Docker's
+      # image store and the builder container's own content store are not
+      # included, so this is not the true peak on the shared disk.
+      - name: Resolve and prune the local buildx cache
         id: cache
         run: |
           set -euo pipefail
@@ -296,13 +302,46 @@ jobs:
           scope="${{ matrix.cache_scope }}"
           mkdir -p "$root/$scope"
           echo "root=$root" >> "$GITHUB_OUTPUT"
-          used=$(du -sb "$root" 2>/dev/null | cut -f1 || echo 0)
-          echo "Local buildx cache: ${used:-0} bytes under $root"
-          if [ "${used:-0}" -gt "$((20 * 1024 * 1024 * 1024))" ]; then
-            echo "::error::The local buildx cache is ${used} bytes, over the 20 GiB budget. Delete a scope directory under $root on the runner; CI will not delete one while a build may be writing to it."
-            du -sh "$root"/* 2>/dev/null | sort -h || true
+
+          # buildkitd writes the bind-mounted cache as root, so ghrunner cannot
+          # delete it directly and has no sudo: prune through a container with
+          # the Docker access this job already has.
+          wipe() {
+            docker run --rm -v "$root:/c" busybox rm -rf "/c/$1"
+          }
+
+          cache_size() {
+            local bytes
+            bytes=$(du -sb "$root" 2>/dev/null | cut -f1)
+            case "$bytes" in ''|*[!0-9]*) bytes=0 ;; esac
+            printf '%s' "$bytes"
+          }
+
+          # A scope directory is only written by the job that owns it, and
+          # same-scope builds are serialised by this job's concurrency group
+          # (buildx-<scope>), so evicting a scope cannot race a writer of that
+          # scope. Largest first keeps the number of wipes at one or two.
+          budget=$((20 * 1024 * 1024 * 1024))
+          used=$(cache_size)
+          echo "Local buildx cache: ${used} bytes under $root (apparent size)"
+          while [ "$used" -gt "$budget" ]; do
+            victim=$(du -sb "$root"/* 2>/dev/null | sort -rn | head -n 1 | cut -f2-)
+            [ -n "$victim" ] || break
+            echo "Local buildx cache over budget: wiping $victim"
+            if ! wipe "$(basename "$victim")"; then
+              echo "::error::Could not prune $victim with docker. On plex run: sudo rm -rf '$victim'"
+              exit 1
+            fi
+            after=$(cache_size)
+            [ "$after" -lt "$used" ] || break
+            used=$after
+          done
+          mkdir -p "$root/$scope"
+          if [ "$used" -gt "$budget" ]; then
+            echo "::error::The local buildx cache is still ${used} bytes after evicting every scope. On plex run: sudo rm -rf '$root'"
             exit 1
           fi
+          echo "Local buildx cache after prune: ${used} bytes"
 
       - name: Install cosign
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -356,9 +395,10 @@ jobs:
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Local disk cache first (free and warm on the persistent runner),
-          # then the ghcr registry cache as the cold-runner fallback. Both
-          # exporters are best-effort: a cache failure never fails the build.
+          # Local disk cache first, then the ghcr registry cache the publish
+          # workflow refreshes nightly. Both imports are best-effort, and this
+          # job only exports the local scope: the registry is written once a
+          # night by docker-publish.yml.
           cache-from: |
             type=local,src=${{ steps.cache.outputs.root }}/${{ matrix.cache_scope }}
             type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:${{ matrix.cache_scope }}

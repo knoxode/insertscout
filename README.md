@@ -230,22 +230,24 @@ What that means in practice:
 - **Postgres runs as a service container on a port Docker picks.** 5432 is taken
   by the live stack, so the integration job derives `DATABASE_URL` and
   `DATABASE_URL_TEST` from `${{ job.services.postgres.ports['5432'] }}`.
-- **Docker uses one shared daemon and one runner process.** The buildx jobs use
-  a fixed per-matrix builder name and remove the builder at the end of the job;
-  that name would collide if a second runner process on the host ever ran the
-  same matrix entry concurrently, so plex runs exactly one. Image layers are
+- **Docker uses one shared daemon.** The buildx jobs use a fixed per-matrix
+  builder name and remove the builder at the end of the job. Image layers are
   cached on the runner's disk in `~/.cache/buildx-cache/<scope>` (`mode=max`,
   scopes `web` and `worker`, shared by `ci.yml` and the scheduled publish), and
-  the ghcr.io registry cache is read as a fallback when that directory is cold.
-  Nothing uses the GitHub Actions cache: the repo's 10 GiB quota was already
-  full of dead entries.
+  the ghcr.io registry cache is imported as a cold fallback and refreshed once a
+  night by the publish workflow. Jobs that write the same scope are serialised
+  by a `buildx-<scope>` concurrency group in both workflows, because the local
+  exporter rewrites its index non-atomically. Nothing uses the GitHub Actions
+  cache: the repo's 10 GiB quota was already full of dead entries.
 - **Caches live on the runner and are bounded there.** Dependencies come from
-  the persistent Bun store in `~/.bun/install/cache`, pruned on every job
-  (entries untouched for 14 days, then oldest-first to 4 GiB); Docker layers are
-  bounded by a 20 GiB check that fails the build with the per-scope sizes rather
-  than deleting a directory another job might be writing. Both are plain
-  directories under `$HOME`, so a fresh runner simply starts cold and the
-  workflows still run.
+  the persistent Bun store in `~/.bun/install/cache`, evicted oldest-first to
+  4 GiB on every job — size is the only policy, because Bun reuses entries by
+  hardlink, which does not update their mtime, so an age rule would delete
+  entries every job depends on. The buildx cache is bounded at 20 GiB before
+  each build by evicting the largest scope through a container (buildkitd
+  writes it as root, and `ghrunner` has no sudo); the job fails only if that
+  prune itself fails. Both are plain directories under `$HOME`, so a fresh
+  runner simply starts cold and the workflows still run.
 
 ### While plex is down for maintenance
 

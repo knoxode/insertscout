@@ -17,9 +17,11 @@ runs:
     - name: Prune the persistent Bun install store
       shell: bash
       # Composite actions have no `post:` hook, so the bound runs at the start
-      # of every job, before the install. The Actions cache service never
-      # deletes single entries and this store lives outside the workspace, so
-      # without this it would grow until it filled the plex VM.
+      # of every job. Size is the single policy: an age pass would be wrong,
+      # because Bun reuses entries by hardlink, which updates ctime but not the
+      # source file's mtime, so an entry every job depends on still looks
+      # untouched and would be deleted on day 15 only to be re-downloaded.
+      # The store lives outside the workspace, so nothing else bounds it.
       run: |
         set -euo pipefail
         cache="$HOME/.bun/install/cache"
@@ -28,20 +30,19 @@ runs:
           exit 0
         }
 
-        # Entries untouched for 14 days cannot be reused by a current lockfile.
-        find "$cache" -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf -- {} +
-
-        # Then keep the directory under 4 GiB by dropping the oldest entries.
-        # `find … -printf` + `mapfile` instead of piping `ls` through `head`:
-        # it cannot fail on hidden-only entries and it handles paths with spaces.
+        # Keep the store under 4 GiB by dropping the oldest entries. `find …
+        # -printf` + `mapfile` instead of piping `ls` through `head`: it cannot
+        # fail on hidden-only entries and it handles paths with spaces.
         budget_kib=$((4 * 1024 * 1024))
         total_kib=$(du -sk "$cache" | cut -f1)
+        case "$total_kib" in ''|*[!0-9]*) total_kib=0 ;; esac
         removed=0
         mapfile -t entries < <(find "$cache" -mindepth 1 -maxdepth 1 -printf '%T@ %p\n' | sort -n)
         for line in "${entries[@]}"; do
           [ "$total_kib" -gt "$budget_kib" ] || break
           entry="${line#* }"
           entry_kib=$(du -sk "$entry" | cut -f1)
+          case "$entry_kib" in ''|*[!0-9]*) entry_kib=0 ;; esac
           rm -rf -- "$entry"
           total_kib=$((total_kib - entry_kib))
           removed=$((removed + 1))
